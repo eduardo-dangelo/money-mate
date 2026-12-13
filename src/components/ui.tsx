@@ -1,0 +1,137 @@
+import { Ionicons } from '@expo/vector-icons';
+import { type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { formatGBP } from '../domain/money';
+import { fonts } from '../theme/fonts';
+import { colors, radii } from '../theme/tokens';
+
+export function AppMark({ size = 36 }: { size?: number }) {
+  return (
+    <View style={[styles.mark, { width: size, height: size, borderRadius: size * 0.28 }]}>
+      <Text style={[styles.markText, { fontSize: size * 0.58 }]}>M</Text>
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Money({ amount, size = 16, color = colors.pearl, weight = 'semibold' }: { amount: number; size?: number; color?: string; weight?: 'hero' | 'display' | 'semibold' | 'medium' }) {
+  const family = weight === 'hero' ? fonts.hero : weight === 'display' ? fonts.display : weight === 'medium' ? fonts.medium : fonts.semibold;
+  return (
+    <Text style={{ color, fontFamily: family, fontSize: size, letterSpacing: size * -0.03, fontVariant: ['tabular-nums'] }}>
+      {formatGBP(Math.abs(amount))}
+    </Text>
+  );
+}
+
+export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.primary, disabled && styles.disabled]}>
+      <Text style={styles.primaryText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Toggle({ value, onValueChange }: { value: boolean; onValueChange: (next: boolean) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      onPress={() => onValueChange(!value)}
+      style={[styles.toggle, { backgroundColor: value ? colors.mint : '#2C2840', alignItems: value ? 'flex-end' : 'flex-start' }]}
+    >
+      <View style={styles.knob} />
+    </Pressable>
+  );
+}
+
+export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  return (
+    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={styles.backdrop} />
+      <View style={styles.sheet}>{children}</View>
+    </Modal>
+  );
+}
+
+export function IconBubble({ name, tint }: { name: keyof typeof Ionicons.glyphMap; tint?: string }) {
+  return (
+    <View style={styles.bubble}>
+      <Ionicons color={tint ?? colors.lavender} name={name} size={18} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  mark: {
+    alignItems: 'center',
+    backgroundColor: colors.violet,
+    justifyContent: 'center',
+  },
+  markText: {
+    color: colors.pearl,
+    fontFamily: fonts.hero,
+    letterSpacing: -0.8,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: radii.card,
+    borderWidth: 1,
+    padding: 16,
+  },
+  primary: {
+    alignItems: 'center',
+    backgroundColor: colors.violet,
+    borderRadius: radii.pill,
+    elevation: 8,
+    paddingVertical: 16,
+    shadowColor: colors.violet,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+  },
+  disabled: { opacity: 0.45 },
+  primaryText: {
+    color: colors.pearl,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+  },
+  toggle: {
+    borderRadius: 16,
+    height: 32,
+    justifyContent: 'center',
+    padding: 3,
+    width: 52,
+  },
+  knob: {
+    backgroundColor: colors.pearl,
+    borderRadius: 13,
+    height: 26,
+    width: 26,
+  },
+  backdrop: {
+    backgroundColor: 'rgba(8, 6, 14, 0.62)',
+    flex: 1,
+  },
+  sheet: {
+    backgroundColor: '#14121F',
+    borderColor: colors.hairline,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    gap: 12,
+    padding: 20,
+    paddingBottom: 32,
+  },
+  bubble: {
+    alignItems: 'center',
+    backgroundColor: colors.inset,
+    borderRadius: 14,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+});
