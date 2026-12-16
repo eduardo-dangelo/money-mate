@@ -1,12 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Reanimated, {
+  Easing,
+  runOnJS,
+  useAnimatedProps,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { UploadEmpty } from '../../components/UploadEmpty';
 import { BankLogo } from '../../components/BankLogo';
+import { SlotMachineNumber } from '../../components/SlotMachineNumber';
+import { StaggerEnter } from '../../components/StaggerEnter';
 import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
@@ -114,6 +126,7 @@ function sparkLabelIndexes(count: number, slot: number): Set<number> {
 
 export default function SnapshotScreen() {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const { ledger, asOfISO, updateSettings } = useLedger();
   const name = ledger.profile.displayName || 'Sam';
 
@@ -129,6 +142,36 @@ export default function SnapshotScreen() {
   const [averagesTip, setAveragesTip] = useState(false);
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
+  const healthCardRef = useRef<View>(null);
+  const healthStartedRef = useRef(false);
+  const fuStartedRef = useRef(false);
+  const [healthPlayId, setHealthPlayId] = useState(0);
+  const [fuPlayId, setFuPlayId] = useState(0);
+  const [healthRecalculating, setHealthRecalculating] = useState(false);
+
+  const updateHealthVisibility = useCallback(() => {
+    if (healthStartedRef.current && fuStartedRef.current) return;
+    healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
+      if (height <= 0) return;
+      const visibleTop = Math.max(0, y);
+      const visibleBottom = Math.min(windowHeight, y + height);
+      const visibleRatio = Math.max(0, visibleBottom - visibleTop) / height;
+      if (visibleRatio < 0.8) return;
+      if (!healthStartedRef.current) {
+        healthStartedRef.current = true;
+        setHealthPlayId(1);
+      }
+      if (!fuStartedRef.current) {
+        fuStartedRef.current = true;
+        setFuPlayId(1);
+      }
+    });
+  }, [windowHeight]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(updateHealthVisibility);
+    return () => cancelAnimationFrame(frame);
+  }, [updateHealthVisibility]);
 
   const categoriesExpanded = ledger.settings.averagesCategoriesExpanded;
 
@@ -230,7 +273,6 @@ export default function SnapshotScreen() {
     );
   }
 
-  const showPlanLink = health.band === 'tight' || health.band === 'needs_care' || health.averageSurplusPence < 0;
   const score = health.score ?? 0;
   const sparkline =
     balanceStrip.length > 0 ? (
@@ -248,7 +290,11 @@ export default function SnapshotScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 110 }]}>
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 110 }]}
+      onScroll={updateHealthVisibility}
+      scrollEventThrottle={64}
+    >
       <View style={styles.header}>
         <View style={styles.brand}>
           <AppMark size={28} />
@@ -258,255 +304,294 @@ export default function SnapshotScreen() {
       <Text style={styles.title}>Hi {name}</Text>
       <Text style={styles.subtitle}>Your money at a glance.</Text>
 
-      {SPARKLINE_IN_CARD ? (
-        <Card>
-          {sparkline}
-          {accountsBlock}
-        </Card>
-      ) : (
-        <>
-          {sparkline}
-          <Card>{accountsBlock}</Card>
-        </>
-      )}
+      {SPARKLINE_IN_CARD ? null : sparkline}
 
-      <Card>
-        <SectionTitle
-          icon="heart-outline"
-          infoLabel="Account health tip"
-          onInfo={() => setHealthTip(true)}
-          title="Account health"
-        />
-        {health.needsIncome ? (
-          <Text style={styles.body}>{health.sentence}</Text>
+      <StaggerEnter>
+        {SPARKLINE_IN_CARD ? (
+          <Card>
+            {sparkline}
+            {accountsBlock}
+          </Card>
         ) : (
-          <>
-            <HealthGauge score={score} />
-            <View style={styles.bandRow}>
-              <View style={[styles.bandPill, { backgroundColor: `${bandColor(health.band)}22`, borderColor: bandColor(health.band) }]}>
-                <Text style={[styles.bandText, { color: bandColor(health.band) }]}>{bandLabel(health.band)}</Text>
-              </View>
-              <Text style={styles.gaugeEnds}>0 · 100</Text>
-            </View>
-            <Text style={styles.body}>{health.sentence}</Text>
-            {showPlanLink ? (
-              <Pressable onPress={() => router.push('/plan')} style={styles.planLink}>
-                <Text style={styles.planLinkText}>See your Plan →</Text>
-              </Pressable>
-            ) : null}
-            <View style={styles.fuBlock}>
-              <SectionTitle
-                icon="shield-outline"
-                infoLabel="FU money tip"
-                onInfo={() => setFuTip(true)}
-                title="FU money"
-              />
-              <Text style={styles.fuHero}>{fu.runwayMonths.toFixed(1)} months</Text>
-              <Text style={styles.fuFoot}>
-                {formatGBP(fu.totalBalancesPence)} across all your accounts ÷ {formatGBP(fu.averageMonthlySpendingPence)} average monthly
-                spending
-              </Text>
-            </View>
-          </>
+          <Card>{accountsBlock}</Card>
         )}
-      </Card>
 
-      <Card>
-        <SectionTitle
-          icon="stats-chart-outline"
-          infoLabel="Averages tip"
-          onInfo={() => setAveragesTip(true)}
-          title="Averages"
-        />
-        <View style={styles.filters}>
-          {(['day', 'week', 'month', 'year'] as const).map((option) => (
-            <Pressable key={option} onPress={() => setGranularity(option)} style={[styles.chip, granularity === option && styles.chipOn]}>
-              <Text style={[styles.chipText, granularity === option && styles.chipTextOn]}>
-                {option === 'day' ? 'Day' : option === 'week' ? 'Week' : option === 'month' ? 'Month' : 'Year'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.avgFigures}>
-          <View style={styles.avgPair}>
-            <PlainFigure
-              color={colors.mint}
-              delta={averages.incomeDelta}
-              label="Average in"
-              amount={averages.incomePence}
-            />
-            <PlainFigure
-              color={colors.coral}
-              delta={averages.spendingDelta}
-              label="Average out"
-              amount={averages.spendingPence}
-            />
-          </View>
-          <PlainFigure
-            color={colors.sky}
-            delta={averages.leftoverDelta}
-            label="Average left over"
-            amount={averages.leftoverPence}
-            signed
-            size="secondary"
-          />
-        </View>
-        <Pressable
-          onPress={() => updateSettings({ averagesCategoriesExpanded: !categoriesExpanded })}
-          style={styles.collapseHead}
-        >
-          <Text style={styles.collapseTitle}>Spending by category</Text>
-          <Ionicons color={colors.muted} name={categoriesExpanded ? 'chevron-up' : 'chevron-down'} size={18} />
-        </Pressable>
-        {categoriesExpanded ? (
-          <View style={styles.catList}>
-            {averages.categories.map((item, index) => (
-              <View
-                key={item.key}
-                style={[styles.catRow, index === averages.categories.length - 1 && styles.catRowLast]}
-              >
-                <View style={styles.catMain}>
-                  <View style={styles.catTop}>
-                    <Ionicons
-                      color={colors.lavender}
-                      name={CATEGORY_ICONS[item.key] ?? 'ellipse-outline'}
-                      size={16}
-                    />
-                    <Text style={styles.catLabel}>{item.label}</Text>
-                    <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
-                    <View style={styles.catAmount}>
-                      <Money amount={item.amountPence} size={15} />
-                      <Text style={styles.catPeriod}>{periodSuffix(granularity)}</Text>
+        <Card>
+          {health.needsIncome ? (
+            <>
+              <SectionTitle
+                icon="heart-outline"
+                infoLabel="Account health tip"
+                onInfo={() => setHealthTip(true)}
+                title="Account health"
+              />
+              <Text style={styles.body}>{health.sentence}</Text>
+            </>
+          ) : (
+            <>
+              <View ref={healthCardRef} onLayout={updateHealthVisibility}>
+                <HealthGauge
+                  actions={
+                    <View style={styles.healthActions}>
+                      <Pressable onPress={() => router.push('/health-analysis')} style={styles.planLink}>
+                        <Text style={styles.planLinkText}>See your full analysis →</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={healthRecalculating}
+                        onPress={() => {
+                          healthStartedRef.current = true;
+                          setHealthRecalculating(true);
+                          setHealthPlayId((current) => current + 1);
+                        }}
+                        style={styles.healthRecalc}
+                      >
+                        <Text style={styles.healthRecalcText}>Recalculate</Text>
+                        {healthRecalculating ? (
+                          <ActivityIndicator color={colors.muted} size="small" />
+                        ) : (
+                          <Ionicons color={colors.muted} name="refresh-outline" size={14} />
+                        )}
+                      </Pressable>
                     </View>
-                  </View>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
-                  </View>
-                </View>
+                  }
+                  band={health.band}
+                  onSettled={() => setHealthRecalculating(false)}
+                  playId={healthPlayId}
+                  recalculating={healthRecalculating}
+                  score={score}
+                  header={
+                    <SectionTitle
+                      icon="heart-outline"
+                      infoLabel="Account health tip"
+                      onInfo={() => setHealthTip(true)}
+                      title="Account health"
+                    />
+                  }
+                  footer={<Text style={styles.body}>{health.sentence}</Text>}
+                />
               </View>
+              <View style={styles.fuBlock}>
+                <SectionTitle
+                  icon="shield-outline"
+                  infoLabel="FU money tip"
+                  onInfo={() => setFuTip(true)}
+                  title="FU money"
+                />
+                <SlotMachineNumber
+                  decimals={1}
+                  fontSize={28}
+                  playId={fuPlayId}
+                  style={styles.fuHero}
+                  suffix="months"
+                  value={fu.runwayMonths}
+                />
+                <Text style={styles.fuFoot}>
+                  {formatGBP(fu.totalBalancesPence)} across all your accounts ÷ {formatGBP(fu.averageMonthlySpendingPence)} average monthly
+                  spending
+                </Text>
+              </View>
+            </>
+          )}
+        </Card>
+
+        <Card>
+          <SectionTitle
+            icon="stats-chart-outline"
+            infoLabel="Averages tip"
+            onInfo={() => setAveragesTip(true)}
+            title="Averages"
+          />
+          <View style={styles.filters}>
+            {(['day', 'week', 'month', 'year'] as const).map((option) => (
+              <Pressable key={option} onPress={() => setGranularity(option)} style={[styles.chip, granularity === option && styles.chipOn]}>
+                <Text style={[styles.chipText, granularity === option && styles.chipTextOn]}>
+                  {option === 'day' ? 'Day' : option === 'week' ? 'Week' : option === 'month' ? 'Month' : 'Year'}
+                </Text>
+              </Pressable>
             ))}
           </View>
-        ) : null}
-      </Card>
-
-      <Card>
-        <SectionTitle
-          icon="calculator-outline"
-          infoLabel="Totals tip"
-          onInfo={() => setTotalsTip(true)}
-          title="Totals"
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-          {totalsYears.map((year) => (
-            <Pressable
-              key={year}
-              onPress={() => {
-                setTotalsYear(year);
-                setTotalsMonth('all');
-              }}
-              style={[styles.chip, activeTotalsYear === year && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, activeTotalsYear === year && styles.chipTextOn]}>{year}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-          <Pressable onPress={() => setTotalsMonth('all')} style={[styles.chip, activeTotalsMonth === 'all' && styles.chipOn]}>
-            <Text style={[styles.chipText, activeTotalsMonth === 'all' && styles.chipTextOn]}>All year</Text>
-          </Pressable>
-          {totalsMonthsInYear.map((month) => (
-            <Pressable
-              key={month}
-              onPress={() => setTotalsMonth(month)}
-              style={[styles.chip, activeTotalsMonth === month && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, activeTotalsMonth === month && styles.chipTextOn]}>{formatMonthShort(month)}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-          <Pressable onPress={() => setTotalsAccounts([])} style={[styles.chip, totalsAccounts.length === 0 && styles.chipOn]}>
-            <Text style={[styles.chipText, totalsAccounts.length === 0 && styles.chipTextOn]}>All accounts</Text>
-          </Pressable>
-          {ledger.accounts.map((account) => {
-            const on = totalsAccounts.includes(account.id);
-            return (
-              <Pressable
-                key={account.id}
-                onPress={() =>
-                  setTotalsAccounts((current) => (on ? current.filter((id) => id !== account.id) : [...current, account.id]))
-                }
-                style={[styles.chip, on && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{account.name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        <View style={styles.avgFigures}>
-          <View style={styles.avgPair}>
-            <PlainFigure color={colors.mint} label="Total in" amount={totals.incomePence} />
-            <PlainFigure color={colors.coral} label="Total out" amount={totals.spendingPence} />
+          <View style={styles.avgFigures}>
+            <View style={styles.avgPair}>
+              <PlainFigure
+                color={colors.mint}
+                delta={averages.incomeDelta}
+                label="Average in"
+                amount={averages.incomePence}
+              />
+              <PlainFigure
+                color={colors.coral}
+                delta={averages.spendingDelta}
+                label="Average out"
+                amount={averages.spendingPence}
+              />
+            </View>
+            <PlainFigure
+              color={colors.sky}
+              delta={averages.leftoverDelta}
+              label="Average left over"
+              amount={averages.leftoverPence}
+              signed
+              size="secondary"
+            />
           </View>
-          <PlainFigure
-            color={colors.sky}
-            label="Leftover"
-            amount={totals.leftoverPence}
-            signed
-            size="secondary"
+          <Pressable
+            onPress={() => updateSettings({ averagesCategoriesExpanded: !categoriesExpanded })}
+            style={styles.collapseHead}
+          >
+            <Text style={styles.collapseTitle}>Spending by category</Text>
+            <Ionicons color={colors.muted} name={categoriesExpanded ? 'chevron-up' : 'chevron-down'} size={18} />
+          </Pressable>
+          {categoriesExpanded ? (
+            <View style={styles.catList}>
+              {averages.categories.map((item, index) => (
+                <View
+                  key={item.key}
+                  style={[styles.catRow, index === averages.categories.length - 1 && styles.catRowLast]}
+                >
+                  <View style={styles.catMain}>
+                    <View style={styles.catTop}>
+                      <Ionicons
+                        color={colors.lavender}
+                        name={CATEGORY_ICONS[item.key] ?? 'ellipse-outline'}
+                        size={16}
+                      />
+                      <Text style={styles.catLabel}>{item.label}</Text>
+                      <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
+                      <View style={styles.catAmount}>
+                        <Money amount={item.amountPence} size={15} />
+                        <Text style={styles.catPeriod}>{periodSuffix(granularity)}</Text>
+                      </View>
+                    </View>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Card>
+
+        <Card>
+          <SectionTitle
+            icon="calculator-outline"
+            infoLabel="Totals tip"
+            onInfo={() => setTotalsTip(true)}
+            title="Totals"
           />
-        </View>
-        <Text style={styles.note}>
-          {totals.monthCount} months · {totals.positiveMonths} of {totals.monthCount} left something over
-        </Text>
-      </Card>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+            {totalsYears.map((year) => (
+              <Pressable
+                key={year}
+                onPress={() => {
+                  setTotalsYear(year);
+                  setTotalsMonth('all');
+                }}
+                style={[styles.chip, activeTotalsYear === year && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, activeTotalsYear === year && styles.chipTextOn]}>{year}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+            <Pressable onPress={() => setTotalsMonth('all')} style={[styles.chip, activeTotalsMonth === 'all' && styles.chipOn]}>
+              <Text style={[styles.chipText, activeTotalsMonth === 'all' && styles.chipTextOn]}>All year</Text>
+            </Pressable>
+            {totalsMonthsInYear.map((month) => (
+              <Pressable
+                key={month}
+                onPress={() => setTotalsMonth(month)}
+                style={[styles.chip, activeTotalsMonth === month && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, activeTotalsMonth === month && styles.chipTextOn]}>{formatMonthShort(month)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+            <Pressable onPress={() => setTotalsAccounts([])} style={[styles.chip, totalsAccounts.length === 0 && styles.chipOn]}>
+              <Text style={[styles.chipText, totalsAccounts.length === 0 && styles.chipTextOn]}>All accounts</Text>
+            </Pressable>
+            {ledger.accounts.map((account) => {
+              const on = totalsAccounts.includes(account.id);
+              return (
+                <Pressable
+                  key={account.id}
+                  onPress={() =>
+                    setTotalsAccounts((current) => (on ? current.filter((id) => id !== account.id) : [...current, account.id]))
+                  }
+                  style={[styles.chip, on && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{account.name}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.avgFigures}>
+            <View style={styles.avgPair}>
+              <PlainFigure color={colors.mint} label="Total in" amount={totals.incomePence} />
+              <PlainFigure color={colors.coral} label="Total out" amount={totals.spendingPence} />
+            </View>
+            <PlainFigure
+              color={colors.sky}
+              label="Leftover"
+              amount={totals.leftoverPence}
+              signed
+              size="secondary"
+            />
+          </View>
+          <Text style={styles.note}>
+            {totals.monthCount} months · {totals.positiveMonths} of {totals.monthCount} left something over
+          </Text>
+        </Card>
 
-      <Card>
-        <SectionTitle
-          icon="pie-chart-outline"
-          infoLabel="Where money goes tip"
-          onInfo={() => setWhereTip(true)}
-          title="Where your money goes"
-        />
-        <View style={styles.filters}>
-          {(
-            [
-              ['month', 'Month'],
-              ['year', 'Year'],
-              ['all', 'All'],
-            ] as const
-          ).map(([id, label]) => (
-            <Pressable key={id} onPress={() => setWhereMode(id)} style={[styles.chip, whereMode === id && styles.chipOn]}>
-              <Text style={[styles.chipText, whereMode === id && styles.chipTextOn]}>{label}</Text>
+        <Card>
+          <SectionTitle
+            icon="pie-chart-outline"
+            infoLabel="Where money goes tip"
+            onInfo={() => setWhereTip(true)}
+            title="Where your money goes"
+          />
+          <View style={styles.filters}>
+            {(
+              [
+                ['month', 'Month'],
+                ['year', 'Year'],
+                ['all', 'All'],
+              ] as const
+            ).map(([id, label]) => (
+              <Pressable key={id} onPress={() => setWhereMode(id)} style={[styles.chip, whereMode === id && styles.chipOn]}>
+                <Text style={[styles.chipText, whereMode === id && styles.chipTextOn]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.spentLabel}>Total spent</Text>
+          <Money amount={whereTotals.spendingPence} size={28} weight="display" />
+          {whereCategories.map((item) => (
+            <View key={item.key} style={styles.shareRow}>
+              <View style={styles.shareCopy}>
+                <Text style={styles.catLabel}>{item.label}</Text>
+                <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
+              </View>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
+              </View>
+            </View>
+          ))}
+          <Text style={[styles.collapseTitle, { marginTop: 12 }]}>Top places</Text>
+          {merchants.map((item) => (
+            <Pressable key={item.key} onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)} style={styles.merchantRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.catLabel}>{item.label}</Text>
+                <Text style={styles.catShare}>
+                  {item.visits} visits · {Math.round(item.share * 100)}%
+                </Text>
+              </View>
+              <Money amount={item.amount} size={15} />
             </Pressable>
           ))}
-        </View>
-        <Text style={styles.spentLabel}>Total spent</Text>
-        <Money amount={whereTotals.spendingPence} size={28} weight="display" />
-        {whereCategories.map((item) => (
-          <View key={item.key} style={styles.shareRow}>
-            <View style={styles.shareCopy}>
-              <Text style={styles.catLabel}>{item.label}</Text>
-              <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
-            </View>
-            <View style={styles.track}>
-              <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
-            </View>
-          </View>
-        ))}
-        <Text style={[styles.collapseTitle, { marginTop: 12 }]}>Top places</Text>
-        {merchants.map((item) => (
-          <Pressable key={item.key} onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)} style={styles.merchantRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.catLabel}>{item.label}</Text>
-              <Text style={styles.catShare}>
-                {item.visits} visits · {Math.round(item.share * 100)}%
-              </Text>
-            </View>
-            <Money amount={item.amount} size={15} />
-          </Pressable>
-        ))}
-      </Card>
+        </Card>
+      </StaggerEnter>
 
       <Sheet onClose={() => setBalanceTip(false)} visible={balanceTip}>
         <Text style={styles.cardTitle}>Account balance over time</Text>
@@ -1059,24 +1144,180 @@ function PlainFigure({
   );
 }
 
-function HealthGauge({ score }: { score: number }) {
-  const width = 280;
-  const height = 18;
-  const marker = Math.min(Math.max(score, 0), 100) / 100;
-  const x = 8 + marker * (width - 16);
+const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
+
+function HealthGauge({
+  actions,
+  band,
+  playId,
+  recalculating,
+  score,
+  header,
+  footer,
+  onSettled,
+}: {
+  actions: ReactNode;
+  band: HealthBand | null;
+  playId: number;
+  recalculating: boolean;
+  score: number;
+  header: ReactNode;
+  footer: ReactNode;
+  onSettled?: () => void;
+}) {
+  const pieSize = 168;
+  const pieStroke = 14;
+  const pieRadius = (pieSize - pieStroke) / 2;
+  const pieCircumference = 2 * Math.PI * pieRadius;
+  /** Thin visible seed so the fill never starts blank. */
+  const seed = 0.04;
+  const target = Math.max(seed, Math.min(Math.max(score, 0), 100) / 100);
+  const progress = useSharedValue(0);
+  const revealOpacity = useSharedValue(0);
+  const [displayScore, setDisplayScore] = useState(0);
+  const [chromeReady, setChromeReady] = useState(false);
+  const onSettledRef = useRef(onSettled);
+  onSettledRef.current = onSettled;
+
+  useEffect(() => {
+    progress.value = 0;
+    setDisplayScore(0);
+    if (playId <= 0) {
+      revealOpacity.value = 0;
+      setChromeReady(false);
+      return;
+    }
+    const keepChrome = recalculating;
+    const notifySettled = () => onSettledRef.current?.();
+    const markChromeReady = () => setChromeReady(true);
+    if (!keepChrome) {
+      revealOpacity.value = 0;
+      setChromeReady(false);
+    }
+    progress.value = withTiming(
+      target,
+      {
+        duration: 3850,
+        // Ease-in-out with a very long decelerating tail so settling near the score dominates.
+        easing: Easing.bezier(0.33, 0.0, 0.04, 1),
+      },
+      (finished) => {
+        if (!finished) {
+          runOnJS(notifySettled)();
+          return;
+        }
+        if (keepChrome) {
+          runOnJS(notifySettled)();
+          return;
+        }
+        revealOpacity.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) }, (revealFinished) => {
+          if (revealFinished) {
+            runOnJS(markChromeReady)();
+            runOnJS(notifySettled)();
+          }
+        });
+      },
+    );
+  }, [playId, progress, recalculating, revealOpacity, target]);
+
+  const revealStyle = useAnimatedStyle(() => ({ opacity: revealOpacity.value }));
+  const skeletonStyle = useAnimatedStyle(() => ({ opacity: 1 - revealOpacity.value }));
+  const chromeInteractive = chromeReady || recalculating;
+
+  useAnimatedReaction(
+    () => Math.round(progress.value * 100),
+    (next, prev) => {
+      if (next !== prev) runOnJS(setDisplayScore)(next);
+    },
+    [progress],
+  );
+
+  const ringProps = useAnimatedProps(() => {
+    const visualProgress = Math.max(progress.value, seed);
+    return { strokeDashoffset: pieCircumference * (1 - visualProgress) };
+  });
+
   return (
-    <Svg height={36} width="100%" viewBox={`0 0 ${width} 36`}>
-      <Defs>
-        <LinearGradient id="healthFill" x1="0" x2="1" y1="0" y2="0">
-          <Stop offset="0" stopColor={colors.amber} />
-          <Stop offset="0.5" stopColor={colors.lavender} />
-          <Stop offset="1" stopColor={colors.mint} />
-        </LinearGradient>
-      </Defs>
-      <Rect fill={colors.inset} height={height} rx={9} width={width} x={0} y={9} />
-      <Rect fill="url(#healthFill)" height={height} rx={9} width={Math.max(x, 18)} x={0} y={9} />
-      <Line stroke={colors.pearl} strokeLinecap="round" strokeWidth={2.5} x1={x} x2={x} y1={4} y2={32} />
-    </Svg>
+    <View>
+      {header}
+
+      <View style={styles.healthPieWrap}>
+        <Svg height={pieSize} width={pieSize} viewBox={`0 0 ${pieSize} ${pieSize}`}>
+          <Defs>
+            <LinearGradient id="healthRing" x1="0" x2="1" y1="0" y2="1">
+              <Stop offset="0" stopColor={colors.amber} />
+              <Stop offset="0.5" stopColor={colors.lavender} />
+              <Stop offset="1" stopColor={colors.mint} />
+            </LinearGradient>
+          </Defs>
+          <Circle
+            cx={pieSize / 2}
+            cy={pieSize / 2}
+            fill="none"
+            r={pieRadius}
+            stroke={colors.inset}
+            strokeWidth={pieStroke}
+          />
+          <AnimatedCircle
+            animatedProps={ringProps}
+            cx={pieSize / 2}
+            cy={pieSize / 2}
+            fill="none"
+            r={pieRadius}
+            stroke="url(#healthRing)"
+            strokeDasharray={`${pieCircumference} ${pieCircumference}`}
+            strokeLinecap="round"
+            strokeWidth={pieStroke}
+            transform={`rotate(-90 ${pieSize / 2} ${pieSize / 2})`}
+          />
+        </Svg>
+        <Text style={styles.healthPieScore}>{displayScore}</Text>
+      </View>
+
+      <View>
+        <Reanimated.View pointerEvents="none" style={[styles.healthSkeletonLayer, skeletonStyle]}>
+          <HealthFooterSkeleton />
+        </Reanimated.View>
+        <Reanimated.View pointerEvents={chromeInteractive ? 'auto' : 'none'} style={revealStyle}>
+          <View style={styles.bandRow}>
+            <View style={[styles.bandPill, { backgroundColor: `${bandColor(band)}22`, borderColor: bandColor(band) }]}>
+              <Text style={[styles.bandText, { color: bandColor(band) }]}>{bandLabel(band)}</Text>
+            </View>
+            <View style={styles.healthScoreSlot}>
+              <Text style={styles.healthStatusScore}>{displayScore}</Text>
+              <Text style={styles.gaugeEnds}> · 100</Text>
+            </View>
+          </View>
+          {footer}
+          {actions}
+        </Reanimated.View>
+      </View>
+    </View>
+  );
+}
+
+function HealthFooterSkeleton() {
+  const pulse = useSharedValue(0.3);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <Reanimated.View style={pulseStyle}>
+      <View style={styles.bandRow}>
+        <View style={styles.skeletonPill} />
+        <View style={styles.skeletonStatusScore} />
+      </View>
+      <View style={styles.skeletonLine} />
+      <View style={[styles.skeletonLine, styles.skeletonLineMid]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineShort]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineTail]} />
+      <View style={styles.skeletonActions}>
+        <View style={styles.skeletonAnalysis} />
+        <View style={styles.skeletonRecalc} />
+      </View>
+    </Reanimated.View>
   );
 }
 
@@ -1096,17 +1337,69 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.pearl, flexShrink: 1, fontFamily: fonts.display, fontSize: 18 },
   cardTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18, marginBottom: 10 },
   body: { color: colors.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 21, marginTop: 8 },
+  healthPieWrap: { alignItems: 'center', justifyContent: 'center', marginBottom: 4, marginTop: 4 },
+  healthPieScore: {
+    color: colors.pearl,
+    fontFamily: fonts.hero,
+    fontSize: 40,
+    letterSpacing: -1,
+    position: 'absolute',
+    fontVariant: ['tabular-nums'],
+  },
+  healthSkeletonLayer: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+  skeletonPill: { backgroundColor: '#2A2640', borderRadius: 999, height: 28, width: 72 },
+  skeletonStatusScore: { backgroundColor: '#2A2640', borderRadius: 4, height: 12, width: 48 },
+  skeletonLine: {
+    backgroundColor: '#2A2640',
+    borderRadius: 6,
+    height: 12,
+    marginTop: 10,
+    width: '100%',
+  },
+  skeletonLineMid: { marginTop: 8, width: '92%' },
+  skeletonLineShort: { marginTop: 8, width: '78%' },
+  skeletonLineTail: { marginTop: 8, width: '58%' },
+  skeletonActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    paddingTop: 2,
+    width: '100%',
+  },
+  skeletonAnalysis: { backgroundColor: '#2A2640', borderRadius: 6, height: 14, width: 168 },
+  skeletonRecalc: { backgroundColor: '#2A2640', borderRadius: 6, height: 14, width: 88 },
+  healthScoreSlot: { alignItems: 'baseline', flexDirection: 'row' },
+  healthStatusScore: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
   bandRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 8 },
   bandPill: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 4 },
   bandText: { fontFamily: fonts.semibold, fontSize: 13 },
   gaugeEnds: { color: colors.muted, fontFamily: fonts.medium, fontSize: 12 },
-  planLink: { marginTop: 10 },
+  healthActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  planLink: { flexShrink: 1, paddingVertical: 2 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
+  healthRecalc: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  healthRecalcText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 12 },
   fuBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 6, marginTop: 14, paddingTop: 14 },
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
   accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   accountsIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fuHero: { color: colors.pearl, fontFamily: fonts.hero, fontSize: 28, letterSpacing: -0.8 },
+  fuHero: { marginTop: 0 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
   tipKicker: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12, marginTop: 2 },
   tipBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
