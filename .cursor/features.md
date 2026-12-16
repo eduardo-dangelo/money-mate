@@ -4,11 +4,60 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 <!-- Newest first -->
 
+### Four-tab navigation
+- Status: evolving
+- What: Snapshot, Trends, Plan, and Files without a global FAB; Files owns Add files.
+- Paths: `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/files.tsx`, `src/components/AddSheet.tsx`, `src/components/UploadEmpty.tsx`
+- Invariants: Tabs are Snapshot `/`, Trends `/trends`, Plan `/plan`, Files `/files`. No FAB or rail Add. Upload / photo / samples only from Files “Add files” and the empty inline upload area. Connect a bank stays Coming soon. Shortfalls use amber, never red (coral `#F07A7A` only for spending figures).
+- Updated: 2026-12-14
+
+### Snapshot
+- Status: evolving
+- What: Greeting → stock-style balance sparkline → Health & FU → Averages → Totals → Where your money goes.
+- Paths: `src/app/(tabs)/index.tsx`, `src/domain/engine/health.ts`, `src/domain/engine/fuMoney.ts`, `src/domain/engine/averages.ts`, `src/domain/engine/totalsPeriod.ts`
+- Invariants: No hero safe-to-spend, This month, Coming up, or How can I save. Home timeline is total balance (soft cubic history + short dashed look-ahead, month guides, direct-drag scrub, no horizontal chart scroll, All/5Y/1Y/year range chips). Idle marker is today’s combined total. Health shows band pill only (no numeric score). FU = total balances ÷ avg monthly spending. Transfers and repayments excluded from income/spend.
+- Updated: 2026-12-16
+
+### Trends charts and data table
+- Status: evolving
+- What: Balance timeline, totals bars, Charts | Data table switch, pivot CSV export.
+- Paths: `src/app/(tabs)/trends.tsx`, `src/domain/engine/balanceSeries.ts`, `src/domain/engine/totalsChart.ts`, `src/domain/engine/dataTable.ts`
+- Invariants: Overview Total violet / Bank lavender / Net mint on one £ axis. No monthly averages, FU, or where-money-goes on Trends. `Settings.trendsView` persists the switch.
+- Updated: 2026-12-14
+
+### Plan calculator
+- Status: evolving
+- What: Savings calculator with auto-suggested target plus projection and tweaks.
+- Paths: `src/app/(tabs)/plan.tsx`, `src/domain/engine/budget.ts`, `src/components/ProjectionCard.tsx`, `src/components/TweakList.tsx`
+- Invariants: No Goals UI or sim cards. Limit = avg income − monthly save. Suggested save = surplus × 1.1 → nearest £10 until user sets target. Sam seed £170 / limit £2,338.
+- Updated: 2026-12-14
+
+### Files library and viewer
+- Status: evolving
+- What: Month-grouped files with filters, retained originals, Original / What we found viewer, Delete and Re-scan, top Add files.
+- Paths: `src/app/(tabs)/files.tsx`, `src/app/file/[id].tsx`, `src/data/documentStore.ts`, `src/ingest/ingest.ts`
+- Invariants: Originals are stored under document storage via `localUri`. Connection model exists; connect UI gated by `BANK_CONNECTIONS_ENABLED`. Delete recalculates the ledger.
+- Updated: 2026-12-14
+
+### Sample ledgers
+- Status: evolving
+- What: Three Sam Jul–Dec 2026 datasets with balances, eToro, card links, and transfers.
+- Paths: `src/data/sample.ts`, `src/data/pdfSample.ts`
+- Invariants: Presets `one_bank`, `several_banks`, `full`. ≥2 surplus and ≥2 short months. Dec Bank £3,080 + eToro £4,085 = Total £7,165. FU 3.0 months; health 49 Tight; averages £2,508 / £2,352; all-time £15,048 / £14,112 / +£936.
+- Updated: 2026-12-14
+
+### iOS scene lifecycle
+- Status: evolving
+- What: The window is created from a UIScene so iOS 27 allows the app to launch.
+- Paths: `plugins/withIosScene.js`, `ios/MoneyMate/AppDelegate.swift`, `ios/MoneyMate/Info.plist`
+- Invariants: `UIApplicationSceneManifest` names `SceneDelegate`. React Native starts from `scene(_:willConnectTo:options:)`. Cold-start URLs go through the app delegate.
+- Updated: 2026-12-13
+
 ### iOS native modules
 - Status: evolving
-- What: App launch realizes `ExpoModulesProvider` so precompiled Expo modules, including `ExpoCrypto`, register.
-- Paths: `plugins/withExpoModulesProvider.js`, `app.json`, `ios/MoneyMate/AppDelegate.swift`
-- Invariants: `NSStringFromClass(ExpoModulesProvider.self)` runs before `startReactNative`. The ledger can load `expo-crypto` on device.
+- What: Expo modules build from source so `ExpoModulesProvider` registers and `ExpoCrypto` loads on device.
+- Paths: `plugins/withSourceExpoModules.js`, `app.json`, `ios/Podfile.properties.json`
+- Invariants: `EXPO_USE_PRECOMPILED_MODULES` stays `false`. App launch does not force-load `ExpoModulesProvider`. The ledger can load `expo-crypto` on device.
 - Updated: 2026-12-13
 
 ### iOS deployment target
@@ -18,37 +67,16 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Invariants: `RNSVG-RNSVGFilters` is not left at 12.4. The app target stays 16.4. The plugin re-applies the bump on prebuild.
 - Updated: 2026-12-13
 
-### Plan
-- Status: evolving
-- What: 3- and 6-month cash projection with live tweak toggles and a detail sheet for each saving.
-- Paths: `src/app/(tabs)/plan.tsx`, `src/components/ProjectionCard.tsx`, `src/components/TweakList.tsx`, `src/domain/engine/projection.ts`
-- Invariants: Toggle updates the chart locally with no network call. `improvedBy` equals active monthly saving times the horizon. End balance equals the baseline end plus that delta.
-- Updated: 2026-12-12
-
-### Snapshot
-- Status: evolving
-- What: Month snapshot with an on-track hero and a tight-month hero, category bars, and upcoming bills.
-- Paths: `src/app/(tabs)/index.tsx`, `src/components/HeroCard.tsx`, `src/components/MonthCard.tsx`, `src/components/ComingUpCard.tsx`
-- Invariants: Essentials, agreements, and everyday sum to going out. Coming in minus going out is the hero figure. Shortfalls use warm amber and include a next step.
-- Updated: 2026-12-12
-
-### Drop in
-- Status: evolving
-- What: Statement upload, sample UK months, per-file delete, and delete-all from help.
-- Paths: `src/app/(tabs)/drop-in.tsx`, `src/ingest/ingest.ts`, `src/data/storage.ts`, `src/data/sample.ts`
-- Invariants: Files are parsed on device first. Removing a file recalculates the snapshot. Delete all wipes the encrypted ledger. The app works with no AI key.
-- Updated: 2026-12-12
-
 ### Financial engine
 - Status: evolving
-- What: Pure pence maths for the month, recurring bills, finance agreements, tweaks, and the projection.
-- Paths: `src/domain/engine/prepare.ts`, `src/domain/engine/snapshot.ts`, `src/domain/engine/tweaks.ts`, `src/domain/engine/projection.ts`
-- Invariants: No LLM calls. Sample on-track month is £2,480 in, £2,168 out, £312 left. Six active months of £140 saved is £840, and the chart ends £180 versus £1,020.
-- Updated: 2026-12-12
+- What: Pure pence maths for health, FU, averages, totals, balance series, charts, table, budget, tweaks, projection.
+- Paths: `src/domain/engine/`
+- Invariants: No LLM calls. Sam FU 3.0 / health 49 / Plan £170·£2,338 locked in tests. Transfers and repayments excluded from income/spend averages and totals.
+- Updated: 2026-12-14
 
 ### Ingestion
 - Status: evolving
 - What: UK CSV adapters, PDF text extraction, merchant categories, and PII redaction before any optional AI call.
 - Paths: `src/ingest/csv.ts`, `src/ingest/pdfText.ts`, `src/ingest/pii.ts`, `src/ingest/ai.ts`, `src/domain/merchants.ts`
-- Invariants: Known bank headers parse without a model. Identifiers are stripped before an external call. Unreadable files fall back to a manual entry. Imports keep the last 12 months.
-- Updated: 2026-12-12
+- Invariants: Known bank headers parse without a model. Identifiers are stripped before an external call. Unreadable files fall back to a manual entry. Imports keep the last 12 months. Uploaded bytes are retained for viewing.
+- Updated: 2026-12-14
