@@ -263,6 +263,36 @@ describe('balance series', () => {
     expect(dec?.bankPence).toBe(gbp(3080));
     expect(dec?.totalPence).toBe(gbp(7165));
   });
+
+  test('windowed series does not invent months before the first ledger month', () => {
+    const ledger = buildSampleLedger('several_banks', AS_OF);
+    const { points } = buildBalanceSeries(ledger, AS_OF, 'month', {
+      fromMonth: '2026-01',
+      toMonth: '2026-12',
+    });
+    expect(points.map((point) => point.period)).toEqual([
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(points[0]?.period).toBe('2026-07');
+  });
+
+  test('all-time and year windows match when data starts mid-year', () => {
+    const ledger = buildSampleLedger('several_banks', AS_OF);
+    const allTime = buildBalanceSeries(ledger, AS_OF, 'month', {
+      fromMonth: '2026-07',
+      toMonth: '2026-12',
+    }).points.map((point) => point.period);
+    const year = buildBalanceSeries(ledger, AS_OF, 'month', {
+      fromMonth: '2026-01',
+      toMonth: '2026-12',
+    }).points.map((point) => point.period);
+    expect(year).toEqual(allTime);
+  });
 });
 
 describe('sample datasets', () => {

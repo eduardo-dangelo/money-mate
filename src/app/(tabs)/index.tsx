@@ -6,7 +6,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { UploadEmpty } from '../../components/UploadEmpty';
-import { AppMark, Card, Money, Sheet } from '../../components/ui';
+import { BankLogo } from '../../components/BankLogo';
+import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
 import { isSpending, txsInMonths } from '../../domain/engine/analysis';
@@ -17,6 +18,7 @@ import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
 import { buildPeriodTotals, type PeriodMode } from '../../domain/engine/totalsPeriod';
 import { formatGBP } from '../../domain/money';
+import type { DocumentType, Ledger } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
 import { colors } from '../../theme/tokens';
 
@@ -46,27 +48,68 @@ const SPARKLINE_IN_CARD = true;
 
 type SparklineRange = 'all' | '5y' | '1y' | 'ytd';
 
-const SPARKLINE_RANGES: { id: SparklineRange; label: (year: string) => string }[] = [
-  { id: 'all', label: () => 'All' },
-  { id: '5y', label: () => '5Y' },
-  { id: '1y', label: () => '1Y' },
-  { id: 'ytd', label: (year) => year },
-];
+function monthsBetween(fromMonth: string, toMonth: string): number {
+  const [fromYear, fromMo] = fromMonth.split('-').map(Number);
+  const [toYear, toMo] = toMonth.split('-').map(Number);
+  return (toYear! - fromYear!) * 12 + (toMo! - fromMo!);
+}
 
-function windowBalanceHistory(
-  points: { period: string; totalPence: number }[],
+function sparklineBounds(
   range: SparklineRange,
   asOfISO: string,
-): { period: string; totalPence: number }[] {
+  earliestMonth: string | null,
+): { fromMonth: string; toMonth: string } | null {
   const asOfMonth = monthKey(asOfISO);
-  if (range === 'all') return points;
+  if (!earliestMonth) return null;
+  if (range === 'all') return { fromMonth: earliestMonth, toMonth: asOfMonth };
   if (range === 'ytd') {
-    const year = asOfMonth.slice(0, 4);
-    return points.filter((point) => point.period.startsWith(year));
+    // Calendar year through as-of; series builder clips to real months only.
+    return { fromMonth: `${asOfMonth.slice(0, 4)}-01`, toMonth: asOfMonth };
   }
-  const monthsBack = range === '5y' ? 60 : 12;
-  const start = addMonths(`${asOfMonth}-01`, -(monthsBack - 1)).slice(0, 7);
-  return points.filter((point) => point.period >= start);
+  if (range === '1y') {
+    return { fromMonth: addMonths(asOfISO, -12).slice(0, 7), toMonth: asOfMonth };
+  }
+  return { fromMonth: addMonths(`${asOfMonth}-01`, -59).slice(0, 7), toMonth: asOfMonth };
+}
+
+function historySpansFiveYears(earliestMonth: string | null, latestMonth: string | null): boolean {
+  if (!earliestMonth || !latestMonth) return false;
+  return monthsBetween(earliestMonth, latestMonth) >= 60;
+}
+
+/** Trailing windows that start before the first real month are hidden. */
+function sparkRangeIsAvailable(
+  range: SparklineRange,
+  asOfISO: string,
+  earliestMonth: string | null,
+  latestMonth: string | null,
+  balanceMonths: string[],
+): boolean {
+  if (!earliestMonth || balanceMonths.length === 0) return false;
+  const asOfMonth = monthKey(asOfISO);
+  if (range === 'all') return true;
+  if (range === 'ytd') return balanceMonths.some((month) => month.startsWith(asOfMonth.slice(0, 4)));
+  if (range === '1y') {
+    const fromMonth = addMonths(asOfISO, -12).slice(0, 7);
+    return fromMonth >= earliestMonth;
+  }
+  if (range === '5y') {
+    if (!historySpansFiveYears(earliestMonth, latestMonth)) return false;
+    const fromMonth = addMonths(`${asOfMonth}-01`, -59).slice(0, 7);
+    return fromMonth >= earliestMonth;
+  }
+  return false;
+}
+
+function sparkLabelIndexes(count: number, slot: number): Set<number> {
+  if (count <= 0) return new Set();
+  if (count === 1) return new Set([0]);
+  const minPx = 44;
+  const step = Math.max(1, Math.ceil(minPx / Math.max(slot, 1)));
+  const indexes = new Set<number>();
+  for (let index = 0; index < count; index += step) indexes.add(index);
+  indexes.add(count - 1);
+  return indexes;
 }
 
 export default function SnapshotScreen() {
@@ -86,6 +129,7 @@ export default function SnapshotScreen() {
   const [averagesTip, setAveragesTip] = useState(false);
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
+  const [accountsSheet, setAccountsSheet] = useState(false);
 
   const categoriesExpanded = ledger.settings.averagesCategoriesExpanded;
 
@@ -107,14 +151,29 @@ export default function SnapshotScreen() {
 
   const health = useMemo(() => buildHealth(ledger, asOfISO), [asOfISO, ledger]);
   const fu = useMemo(() => buildFuMoney(ledger, asOfISO), [asOfISO, ledger]);
+  const balanceMonths = useMemo(
+    () => listMonths(ledger).filter((month) => month <= monthKey(asOfISO)),
+    [asOfISO, ledger],
+  );
+  const earliestBalanceMonth = balanceMonths[balanceMonths.length - 1] ?? null;
+  const latestBalanceMonth = balanceMonths[0] ?? null;
+  const availableSparkRanges = (['all', '5y', '1y', 'ytd'] as SparklineRange[]).filter((id) =>
+    sparkRangeIsAvailable(id, asOfISO, earliestBalanceMonth, latestBalanceMonth, balanceMonths),
+  );
+  const activeSparkRange: SparklineRange = availableSparkRanges.includes(sparkRange)
+    ? sparkRange
+    : (availableSparkRanges.find((id) => id === 'ytd') ?? availableSparkRanges[0] ?? 'all');
+
   const balanceStrip = useMemo(() => {
-    const { points } = buildBalanceSeries(ledger, asOfISO, 'month', { maxMonths: null });
-    const fullHistory = points.map((point) => ({
+    const bounds = sparklineBounds(activeSparkRange, asOfISO, earliestBalanceMonth);
+    if (!bounds) return [];
+    const { points } = buildBalanceSeries(ledger, asOfISO, 'month', {
+      fromMonth: bounds.fromMonth,
+      toMonth: bounds.toMonth,
+    });
+    const history = points.map((point) => ({
       period: point.period,
       totalPence: point.totalPence,
-    }));
-    const history = windowBalanceHistory(fullHistory, sparkRange, asOfISO).map((point) => ({
-      ...point,
       projected: false as const,
     }));
     const last = history[history.length - 1];
@@ -130,7 +189,7 @@ export default function SnapshotScreen() {
       };
     });
     return [...history, ...future];
-  }, [asOfISO, ledger, sparkRange]);
+  }, [activeSparkRange, asOfISO, earliestBalanceMonth, ledger]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(() => {
     const accounts = totalsAccounts.length ? totalsAccounts : null;
@@ -159,6 +218,7 @@ export default function SnapshotScreen() {
     () => topMerchantsForPeriod(ledger, whereTotals.months, null, 8),
     [ledger, whereTotals.months],
   );
+  const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
 
   if (ledger.documents.length === 0) {
     return (
@@ -177,12 +237,16 @@ export default function SnapshotScreen() {
     balanceStrip.length > 0 ? (
       <HomeBalanceTimeline
         asOfISO={asOfISO}
+        availableRanges={availableSparkRanges}
         onInfo={() => setBalanceTip(true)}
         onRangeChange={setSparkRange}
         points={balanceStrip}
-        range={sparkRange}
+        range={activeSparkRange}
       />
     ) : null;
+  const accountsBlock = (
+    <AccountsSourcesBlock onSeeAll={() => setAccountsSheet(true)} sources={accountSources} />
+  );
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 110 }]}>
@@ -195,7 +259,17 @@ export default function SnapshotScreen() {
       <Text style={styles.title}>Hi {name}</Text>
       <Text style={styles.subtitle}>Your money at a glance.</Text>
 
-      {sparkline ? (SPARKLINE_IN_CARD ? <Card>{sparkline}</Card> : sparkline) : null}
+      {SPARKLINE_IN_CARD ? (
+        <Card>
+          {sparkline}
+          {accountsBlock}
+        </Card>
+      ) : (
+        <>
+          {sparkline}
+          <Card>{accountsBlock}</Card>
+        </>
+      )}
 
       <Card>
         <SectionTitle
@@ -442,14 +516,26 @@ export default function SnapshotScreen() {
         </Text>
         <Text style={styles.tipKicker}>Range</Text>
         <Text style={styles.tipBody}>
-          All, 5Y, 1Y, or the current year — pick how much history the line shows. With less data on file, some ranges will look the same until
-          you add more statements.
+          All time is every month on file. The year chip covers that calendar year through today, using only real months — never a flat lead-in.
+          1Y and 5Y only appear when your history reaches back that far.
         </Text>
         <Text style={styles.tipKicker}>How to read it</Text>
         <Text style={styles.tipBody}>
           Drag across the line to read any month’s balance — the crosshair and figure follow your finger. The solid line is history; the dashed
           stretch is a short look-ahead from your usual monthly change. Release to return to today’s combined total.
         </Text>
+      </Sheet>
+
+      <Sheet onClose={() => setAccountsSheet(false)} visible={accountsSheet}>
+        <Text style={styles.cardTitle}>Accounts & sources</Text>
+        <Text style={styles.tipBody}>Banks, uploaded files, and anything you’ve added by hand.</Text>
+        <AccountsSourcesList
+          onOpenFile={(id) => {
+            setAccountsSheet(false);
+            router.push(`/file/${id}`);
+          }}
+          sources={accountSources}
+        />
       </Sheet>
 
       <Sheet onClose={() => setHealthTip(false)} visible={healthTip}>
@@ -549,6 +635,146 @@ export default function SnapshotScreen() {
   );
 }
 
+type AccountSourceKind = 'bank' | 'file' | 'manual';
+
+type AccountSourceItem = {
+  id: string;
+  kind: AccountSourceKind;
+  title: string;
+  subtitle: string;
+  documentId?: string;
+};
+
+function documentTypeLabel(type: DocumentType): string {
+  if (type === 'bank_statement') return 'Bank statement';
+  if (type === 'credit_card') return 'Credit card';
+  if (type === 'car_finance') return 'Car finance';
+  if (type === 'mortgage') return 'Mortgage';
+  return 'File';
+}
+
+function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
+  const banks: AccountSourceItem[] =
+    ledger.connections.length > 0
+      ? ledger.connections.map((connection) => ({
+          id: connection.id,
+          kind: 'bank',
+          title: connection.provider,
+          subtitle: connection.status === 'connected' ? 'Connected' : 'Bank connection',
+        }))
+      : [...new Set(ledger.accounts.filter((account) => account.type === 'current' || account.type === 'savings').map((account) => account.provider))].map(
+          (provider) => ({
+            id: `provider-${provider}`,
+            kind: 'bank' as const,
+            title: provider,
+            subtitle: 'Account',
+          }),
+        );
+
+  const files: AccountSourceItem[] = ledger.documents
+    .filter((document) => document.parserSource !== 'manual')
+    .map((document) => ({
+      id: document.id,
+      kind: 'file' as const,
+      title: document.filename,
+      subtitle: documentTypeLabel(document.documentType),
+      documentId: document.id,
+    }));
+
+  const manuals: AccountSourceItem[] = ledger.documents
+    .filter((document) => document.parserSource === 'manual')
+    .map((document) => ({
+      id: document.id,
+      kind: 'manual' as const,
+      title: document.filename,
+      subtitle: 'Manual input',
+      documentId: document.id,
+    }));
+
+  return [...banks, ...files, ...manuals];
+}
+
+function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
+  if (item.kind === 'bank') return <BankLogo provider={item.title} />;
+  if (item.kind === 'manual') return <IconBubble name="create-outline" tint={colors.amber} />;
+  return <IconBubble name="document-text-outline" />;
+}
+
+function AccountsSourcesBlock({ onSeeAll, sources }: { onSeeAll: () => void; sources: AccountSourceItem[] }) {
+  const preview = sources.slice(0, 6);
+  return (
+    <View style={styles.accountsBlock}>
+      <Text style={styles.accountsTitle}>Accounts & sources</Text>
+      {preview.length > 0 ? (
+        <View style={styles.accountsIcons}>
+          {preview.map((item) => (
+            <AccountSourceIcon key={item.id} item={item} />
+          ))}
+        </View>
+      ) : (
+        <Text style={styles.fuFoot}>No banks, files, or manual inputs yet.</Text>
+      )}
+      <Pressable onPress={onSeeAll} style={styles.planLink}>
+        <Text style={styles.planLinkText}>See all →</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function AccountsSourcesList({
+  onOpenFile,
+  sources,
+}: {
+  onOpenFile: (documentId: string) => void;
+  sources: AccountSourceItem[];
+}) {
+  const banks = sources.filter((item) => item.kind === 'bank');
+  const files = sources.filter((item) => item.kind === 'file');
+  const manuals = sources.filter((item) => item.kind === 'manual');
+
+  function Section({ title, items }: { title: string; items: AccountSourceItem[] }) {
+    if (items.length === 0) return null;
+    return (
+      <View style={styles.accountsListSection}>
+        <Text style={styles.tipKicker}>{title}</Text>
+        {items.map((item) => {
+          const row = (
+            <View style={styles.accountsListRow}>
+              <AccountSourceIcon item={item} />
+              <View style={styles.accountsListCopy}>
+                <Text numberOfLines={1} style={styles.accountsListTitle}>
+                  {item.title}
+                </Text>
+                <Text style={styles.accountsListMeta}>{item.subtitle}</Text>
+              </View>
+              {item.documentId ? <Ionicons color={colors.muted} name="chevron-forward" size={18} /> : null}
+            </View>
+          );
+          if (!item.documentId) {
+            return (
+              <View key={item.id}>{row}</View>
+            );
+          }
+          return (
+            <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)}>
+              {row}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.accountsList}>
+      <Section items={banks} title="Banks" />
+      <Section items={files} title="Files" />
+      <Section items={manuals} title="Manual inputs" />
+      {sources.length === 0 ? <Text style={styles.tipBody}>Nothing here yet — add a file from the Files tab.</Text> : null}
+    </View>
+  );
+}
+
 type HomeBalancePoint = {
   period: string;
   totalPence: number;
@@ -570,17 +796,24 @@ function nearestSeriesIndex(xs: number[], x: number): number {
 
 function HomeBalanceTimeline({
   asOfISO,
+  availableRanges,
   onInfo,
   onRangeChange,
   points,
   range,
 }: {
   asOfISO: string;
+  availableRanges: SparklineRange[];
   onInfo: () => void;
   onRangeChange: (range: SparklineRange) => void;
   points: HomeBalancePoint[];
   range: SparklineRange;
 }) {
+  const yearLabel = monthKey(asOfISO).slice(0, 4);
+  const sparkRanges = availableRanges.map((id) => ({
+    id,
+    label: id === 'all' ? 'All time' : id === '5y' ? '5Y' : id === '1y' ? '1Y' : yearLabel,
+  }));
   const [viewport, setViewport] = useState(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const scrubIndexRef = useRef<number | null>(null);
@@ -590,7 +823,7 @@ function HomeBalanceTimeline({
   const spanSlots = Math.max(points.length - 1, 1);
   const chartWidth = Math.max(viewport, 1);
   const slot = viewport > 0 ? (viewport - pad.left - pad.right) / spanSlots : 56;
-  const yearLabel = monthKey(asOfISO).slice(0, 4);
+  const labeledIndexes = sparkLabelIndexes(points.length, slot);
   const rangeKey = `${range}:${points[0]?.period ?? ''}:${points[points.length - 1]?.period ?? ''}`;
   const values = points.map((point) => point.totalPence);
   const dataMax = Math.max(...values);
@@ -663,7 +896,7 @@ function HomeBalanceTimeline({
         />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sparkRangeRow}>
-        {SPARKLINE_RANGES.map((option) => {
+        {sparkRanges.map((option) => {
           const active = range === option.id;
           return (
             <Pressable
@@ -671,7 +904,7 @@ function HomeBalanceTimeline({
               onPress={() => onRangeChange(option.id)}
               style={[styles.chip, active && styles.chipOn]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label(yearLabel)}</Text>
+              <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
             </Pressable>
           );
         })}
@@ -690,6 +923,7 @@ function HomeBalanceTimeline({
               </LinearGradient>
             </Defs>
             {points.map((point, index) => {
+              if (!labeledIndexes.has(index)) return null;
               const x = xAt(index);
               return (
                 <Line
@@ -757,20 +991,23 @@ function HomeBalanceTimeline({
                 {formatGBP(activePoint.totalPence)}
               </SvgText>
             ) : null}
-            {points.map((point, index) => (
-              <SvgText
-                key={`month-${point.period}`}
-                fill={colors.muted}
-                fontFamily={fonts.body}
-                fontSize="9"
-                opacity={point.projected ? 0.7 : 1}
-                textAnchor="middle"
-                x={xAt(index)}
-                y={height - 5}
-              >
-                {formatSparklineMonth(point.period)}
-              </SvgText>
-            ))}
+            {points.map((point, index) => {
+              if (!labeledIndexes.has(index)) return null;
+              return (
+                <SvgText
+                  key={`month-${point.period}`}
+                  fill={colors.muted}
+                  fontFamily={fonts.body}
+                  fontSize="9"
+                  opacity={point.projected ? 0.7 : 1}
+                  textAnchor="middle"
+                  x={xAt(index)}
+                  y={height - 5}
+                >
+                  {formatSparklineMonth(point.period)}
+                </SvgText>
+              );
+            })}
           </Svg>
         </View>
       </GestureDetector>
@@ -925,6 +1162,15 @@ const styles = StyleSheet.create({
   planLink: { marginTop: 10 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 6, marginTop: 14, paddingTop: 14 },
+  accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
+  accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
+  accountsIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  accountsList: { gap: 12, marginTop: 8 },
+  accountsListSection: { gap: 8 },
+  accountsListRow: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  accountsListCopy: { flex: 1, gap: 2 },
+  accountsListTitle: { color: colors.pearl, fontFamily: fonts.medium, fontSize: 14 },
+  accountsListMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
   fuHero: { color: colors.pearl, fontFamily: fonts.hero, fontSize: 28, letterSpacing: -0.8 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
   tipKicker: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12, marginTop: 2 },

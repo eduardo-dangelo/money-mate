@@ -13,9 +13,9 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 ### Snapshot
 - Status: evolving
-- What: Greeting → stock-style balance sparkline → Health & FU → Averages → Totals → Where your money goes.
+- What: Greeting → stock-style balance sparkline + accounts sources → Health & FU → Averages → Totals → Where your money goes.
 - Paths: `src/app/(tabs)/index.tsx`, `src/domain/engine/health.ts`, `src/domain/engine/fuMoney.ts`, `src/domain/engine/averages.ts`, `src/domain/engine/totalsPeriod.ts`
-- Invariants: No hero safe-to-spend, This month, Coming up, or How can I save. Home timeline is total balance (soft cubic history + short dashed look-ahead, month guides, direct-drag scrub, no horizontal chart scroll, All/5Y/1Y/year range chips). Idle marker is today’s combined total. Health shows band pill only (no numeric score). FU = total balances ÷ avg monthly spending. Transfers and repayments excluded from income/spend.
+- Invariants: No hero safe-to-spend, This month, Coming up, or How can I save. Home timeline is total balance (soft cubic history + short dashed look-ahead, thinned month guides/labels, direct-drag scrub, no horizontal chart scroll). Series never flat-fills before first real month. Range chips: All time / year when they have real months; 1Y/5Y only if history reaches that far. Idle marker is today’s combined total. Balance card shows Accounts & sources logo row (banks/files/manual) with See all sheet. Health shows band pill only (no numeric score). FU = total balances ÷ avg monthly spending. Transfers and repayments excluded from income/spend.
 - Updated: 2026-12-16
 
 ### Trends charts and data table

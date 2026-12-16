@@ -69,6 +69,21 @@ export function IconBubble({ name, tint }: { name: keyof typeof Ionicons.glyphMa
   );
 }
 
+export function InitialsBubble({ label, tint }: { label: string; tint?: string }) {
+  const initials = label
+    .replace(/[^a-zA-Z0-9 ]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+  return (
+    <View style={styles.bubble}>
+      <Text style={[styles.bubbleText, tint ? { color: tint } : null]}>{initials || '?'}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   mark: {
     alignItems: 'center',
@@ -142,5 +157,10 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     width: 40,
+  },
+  bubbleText: {
+    color: colors.lavender,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
   },
 });

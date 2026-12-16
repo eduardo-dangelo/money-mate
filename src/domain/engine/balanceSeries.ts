@@ -1,18 +1,7 @@
-import { addMonths, monthKey } from '../dates';
+import { monthKey } from '../dates';
 import type { Account, Ledger } from '../types';
 import { bankAccounts, creditAccounts, investmentAccounts } from './analysis';
 import { listMonths } from './snapshot';
-
-function monthsFromTo(fromMonth: string, toMonth: string): string[] {
-  if (fromMonth > toMonth) return [];
-  const months: string[] = [];
-  let cursor = fromMonth;
-  while (cursor <= toMonth) {
-    months.push(cursor);
-    cursor = addMonths(`${cursor}-01`, 1).slice(0, 7);
-  }
-  return months;
-}
 
 export type BalancePoint = {
   period: string;
@@ -52,15 +41,28 @@ export function buildBalanceSeries(
   ledger: Ledger,
   asOfISO: string,
   granularity: 'day' | 'week' | 'month' | 'year' = 'month',
-  options?: { maxMonths?: number | null },
+  options?: { maxMonths?: number | null; fromMonth?: string; toMonth?: string },
 ): {
   points: BalancePoint[];
   missingBalances: boolean;
 } {
   const asOfMonth = monthKey(asOfISO);
   const available = listMonths(ledger).filter((month) => month <= asOfMonth);
-  const maxMonths = options?.maxMonths === null ? available.length : (options?.maxMonths ?? 6);
-  const months = available.slice(0, maxMonths).reverse();
+  // Newest → oldest in `available`. Always emit oldest → newest, and never invent
+  // months before the first real ledger month (no flat carry-forward lead-in).
+  const months =
+    options?.fromMonth && options?.toMonth
+      ? available
+          .filter((month) => {
+            const end = options.toMonth! <= asOfMonth ? options.toMonth! : asOfMonth;
+            return month >= options.fromMonth! && month <= end;
+          })
+          .slice()
+          .reverse()
+      : (() => {
+          const maxMonths = options?.maxMonths === null ? available.length : (options?.maxMonths ?? 6);
+          return available.slice(0, maxMonths).reverse();
+        })();
   const banks = bankAccounts(ledger.accounts);
   const investments = investmentAccounts(ledger.accounts);
   const credits = creditAccounts(ledger.accounts);
