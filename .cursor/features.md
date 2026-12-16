@@ -6,10 +6,10 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 ### Four-tab navigation
 - Status: evolving
-- What: Snapshot, Trends, Plan, and Files without a global FAB; Files owns Add files.
+- What: Snapshot, Trends, Plan, and Accounts & sources without a global FAB; that tab owns Add files.
 - Paths: `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/files.tsx`, `src/components/AddSheet.tsx`, `src/components/UploadEmpty.tsx`
-- Invariants: Tabs are Snapshot `/`, Trends `/trends`, Plan `/plan`, Files `/files`. No FAB or rail Add. Upload / photo / samples only from Files “Add files” and the empty inline upload area. Connect a bank stays Coming soon. Shortfalls use amber, never red (coral `#F07A7A` only for spending figures).
-- Updated: 2026-12-14
+- Invariants: Tabs are Snapshot `/`, Trends `/trends`, Plan `/plan`, Accounts `/files` (tab bar label short; screen title “Accounts & sources”). No FAB or rail Add. Upload / photo / samples only from that tab’s “Add files” and the empty inline upload area. Connect a bank stays Coming soon. Shortfalls use amber, never red (coral `#F07A7A` only for spending figures).
+- Updated: 2026-12-16
 
 ### Snapshot
 - Status: evolving

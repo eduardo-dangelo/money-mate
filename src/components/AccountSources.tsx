@@ -1,0 +1,158 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { DocumentType, Ledger } from '../domain/types';
+import { fonts } from '../theme/fonts';
+import { colors } from '../theme/tokens';
+import { BankLogo } from './BankLogo';
+import { IconBubble } from './ui';
+
+export type AccountSourceKind = 'bank' | 'file' | 'manual';
+
+export type AccountSourceItem = {
+  id: string;
+  kind: AccountSourceKind;
+  title: string;
+  subtitle: string;
+  documentId?: string;
+};
+
+function documentTypeLabel(type: DocumentType): string {
+  if (type === 'bank_statement') return 'Bank statement';
+  if (type === 'credit_card') return 'Credit card';
+  if (type === 'car_finance') return 'Car finance';
+  if (type === 'mortgage') return 'Mortgage';
+  return 'File';
+}
+
+export function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
+  const banks: AccountSourceItem[] =
+    ledger.connections.length > 0
+      ? ledger.connections.map((connection) => ({
+          id: connection.id,
+          kind: 'bank',
+          title: connection.provider,
+          subtitle: connection.status === 'connected' ? 'Connected' : 'Bank connection',
+        }))
+      : [
+          ...new Set(
+            ledger.accounts
+              .filter((account) => account.type === 'current' || account.type === 'savings')
+              .map((account) => account.provider),
+          ),
+        ].map((provider) => ({
+          id: `provider-${provider}`,
+          kind: 'bank' as const,
+          title: provider,
+          subtitle: 'Account',
+        }));
+
+  const files: AccountSourceItem[] = ledger.documents
+    .filter((document) => document.parserSource !== 'manual')
+    .map((document) => ({
+      id: document.id,
+      kind: 'file' as const,
+      title: document.filename,
+      subtitle: documentTypeLabel(document.documentType),
+      documentId: document.id,
+    }));
+
+  const manuals: AccountSourceItem[] = ledger.documents
+    .filter((document) => document.parserSource === 'manual')
+    .map((document) => ({
+      id: document.id,
+      kind: 'manual' as const,
+      title: document.filename,
+      subtitle: 'Manual input',
+      documentId: document.id,
+    }));
+
+  return [...banks, ...files, ...manuals];
+}
+
+export function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
+  if (item.kind === 'bank') return <BankLogo provider={item.title} />;
+  if (item.kind === 'manual') return <IconBubble name="create-outline" tint={colors.amber} />;
+  return <IconBubble name="document-text-outline" />;
+}
+
+export function AccountSourcesSections({
+  onOpenFile,
+  sources,
+}: {
+  onOpenFile: (documentId: string) => void;
+  sources: AccountSourceItem[];
+}) {
+  const banks = sources.filter((item) => item.kind === 'bank');
+  const files = sources.filter((item) => item.kind === 'file');
+  const manuals = sources.filter((item) => item.kind === 'manual');
+
+  function Section({ title, items }: { title: string; items: AccountSourceItem[] }) {
+    if (items.length === 0) return null;
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {items.map((item) => {
+          const row = (
+            <View style={styles.row}>
+              <AccountSourceIcon item={item} />
+              <View style={styles.copy}>
+                <Text numberOfLines={1} style={styles.rowTitle}>
+                  {item.title}
+                </Text>
+                <Text style={styles.rowMeta}>{item.subtitle}</Text>
+              </View>
+              {item.documentId ? <Ionicons color={colors.muted} name="chevron-forward" size={18} /> : null}
+            </View>
+          );
+          if (!item.documentId) {
+            return (
+              <View key={item.id} style={styles.rowWrap}>
+                {row}
+              </View>
+            );
+          }
+          return (
+            <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)} style={styles.rowWrap}>
+              {row}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.list}>
+      <Section items={banks} title="Banks" />
+      <Section items={files} title="Files" />
+      <Section items={manuals} title="Manual inputs" />
+      {sources.length === 0 ? (
+        <Text style={styles.empty}>Nothing here yet — add a file to get started.</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: 18 },
+  section: { gap: 8 },
+  sectionTitle: {
+    color: colors.lavender,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  rowWrap: {
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+  },
+  row: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  copy: { flex: 1, gap: 2 },
+  rowTitle: { color: colors.pearl, fontFamily: fonts.medium, fontSize: 14 },
+  rowMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
+  empty: { color: colors.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
+});

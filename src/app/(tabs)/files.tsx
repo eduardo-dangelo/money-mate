@@ -61,7 +61,7 @@ export default function FilesScreen() {
   if (ledger.documents.length === 0) {
     return (
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 40 }]}>
-        <UploadEmpty subtitle="Upload statements here, or try the sample UK data." title="Files" />
+        <UploadEmpty subtitle="Upload statements here, or try the sample UK data." title="Accounts & sources" />
       </ScrollView>
     );
   }
@@ -70,8 +70,8 @@ export default function FilesScreen() {
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 110 }]}>
       <View style={styles.titleRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Files</Text>
-          <Text style={styles.subtitle}>Everything you’ve added, organised by month.</Text>
+          <Text style={styles.title}>Accounts & sources</Text>
+          <Text style={styles.subtitle}>Banks, files, and anything you’ve added by hand.</Text>
         </View>
         <Pressable onPress={() => setAddOpen(true)} style={styles.addBtn}>
           <Ionicons color={colors.pearl} name="add" size={18} />

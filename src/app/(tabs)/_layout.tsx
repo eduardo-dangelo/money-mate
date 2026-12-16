@@ -13,7 +13,7 @@ const tabs = [
   { path: '/', label: 'Snapshot', icon: 'sunny-outline' as const, active: 'sunny' as const },
   { path: '/trends', label: 'Trends', icon: 'bar-chart-outline' as const, active: 'bar-chart' as const },
   { path: '/plan', label: 'Plan', icon: 'disc-outline' as const, active: 'disc' as const },
-  { path: '/files', label: 'Files', icon: 'folder-outline' as const, active: 'folder' as const },
+  { path: '/files', label: 'Accounts', icon: 'folder-outline' as const, active: 'folder' as const },
 ] as const;
 
 function isActive(pathname: string, path: string): boolean {

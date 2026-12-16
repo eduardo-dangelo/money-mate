@@ -129,7 +129,6 @@ export default function SnapshotScreen() {
   const [averagesTip, setAveragesTip] = useState(false);
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
-  const [accountsSheet, setAccountsSheet] = useState(false);
 
   const categoriesExpanded = ledger.settings.averagesCategoriesExpanded;
 
@@ -245,7 +244,7 @@ export default function SnapshotScreen() {
       />
     ) : null;
   const accountsBlock = (
-    <AccountsSourcesBlock onSeeAll={() => setAccountsSheet(true)} sources={accountSources} />
+    <AccountsSourcesBlock onOpenSources={() => router.push('/files')} sources={accountSources} />
   );
 
   return (
@@ -526,18 +525,6 @@ export default function SnapshotScreen() {
         </Text>
       </Sheet>
 
-      <Sheet onClose={() => setAccountsSheet(false)} visible={accountsSheet}>
-        <Text style={styles.cardTitle}>Accounts & sources</Text>
-        <Text style={styles.tipBody}>Banks, uploaded files, and anything you’ve added by hand.</Text>
-        <AccountsSourcesList
-          onOpenFile={(id) => {
-            setAccountsSheet(false);
-            router.push(`/file/${id}`);
-          }}
-          sources={accountSources}
-        />
-      </Sheet>
-
       <Sheet onClose={() => setHealthTip(false)} visible={healthTip}>
         <Text style={styles.cardTitle}>How account health is worked out</Text>
         <Text style={styles.body}>
@@ -700,7 +687,13 @@ function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
   return <IconBubble name="document-text-outline" />;
 }
 
-function AccountsSourcesBlock({ onSeeAll, sources }: { onSeeAll: () => void; sources: AccountSourceItem[] }) {
+function AccountsSourcesBlock({
+  onOpenSources,
+  sources,
+}: {
+  onOpenSources: () => void;
+  sources: AccountSourceItem[];
+}) {
   const preview = sources.slice(0, 6);
   return (
     <View style={styles.accountsBlock}>
@@ -708,69 +701,17 @@ function AccountsSourcesBlock({ onSeeAll, sources }: { onSeeAll: () => void; sou
       {preview.length > 0 ? (
         <View style={styles.accountsIcons}>
           {preview.map((item) => (
-            <AccountSourceIcon key={item.id} item={item} />
+            <Pressable key={item.id} onPress={onOpenSources}>
+              <AccountSourceIcon item={item} />
+            </Pressable>
           ))}
         </View>
       ) : (
         <Text style={styles.fuFoot}>No banks, files, or manual inputs yet.</Text>
       )}
-      <Pressable onPress={onSeeAll} style={styles.planLink}>
+      <Pressable onPress={onOpenSources} style={styles.planLink}>
         <Text style={styles.planLinkText}>See all →</Text>
       </Pressable>
-    </View>
-  );
-}
-
-function AccountsSourcesList({
-  onOpenFile,
-  sources,
-}: {
-  onOpenFile: (documentId: string) => void;
-  sources: AccountSourceItem[];
-}) {
-  const banks = sources.filter((item) => item.kind === 'bank');
-  const files = sources.filter((item) => item.kind === 'file');
-  const manuals = sources.filter((item) => item.kind === 'manual');
-
-  function Section({ title, items }: { title: string; items: AccountSourceItem[] }) {
-    if (items.length === 0) return null;
-    return (
-      <View style={styles.accountsListSection}>
-        <Text style={styles.tipKicker}>{title}</Text>
-        {items.map((item) => {
-          const row = (
-            <View style={styles.accountsListRow}>
-              <AccountSourceIcon item={item} />
-              <View style={styles.accountsListCopy}>
-                <Text numberOfLines={1} style={styles.accountsListTitle}>
-                  {item.title}
-                </Text>
-                <Text style={styles.accountsListMeta}>{item.subtitle}</Text>
-              </View>
-              {item.documentId ? <Ionicons color={colors.muted} name="chevron-forward" size={18} /> : null}
-            </View>
-          );
-          if (!item.documentId) {
-            return (
-              <View key={item.id}>{row}</View>
-            );
-          }
-          return (
-            <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)}>
-              {row}
-            </Pressable>
-          );
-        })}
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.accountsList}>
-      <Section items={banks} title="Banks" />
-      <Section items={files} title="Files" />
-      <Section items={manuals} title="Manual inputs" />
-      {sources.length === 0 ? <Text style={styles.tipBody}>Nothing here yet — add a file from the Files tab.</Text> : null}
     </View>
   );
 }
@@ -1165,12 +1106,6 @@ const styles = StyleSheet.create({
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
   accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   accountsIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  accountsList: { gap: 12, marginTop: 8 },
-  accountsListSection: { gap: 8 },
-  accountsListRow: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  accountsListCopy: { flex: 1, gap: 2 },
-  accountsListTitle: { color: colors.pearl, fontFamily: fonts.medium, fontSize: 14 },
-  accountsListMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
   fuHero: { color: colors.pearl, fontFamily: fonts.hero, fontSize: 28, letterSpacing: -0.8 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
   tipKicker: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12, marginTop: 2 },
