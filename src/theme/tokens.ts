@@ -8,6 +8,8 @@ export const colors = {
   amber: '#F2A359',
   amberTint: 'rgba(242, 163, 89, 0.10)',
   mintTint: 'rgba(74, 222, 155, 0.12)',
+  coral: '#F07A7A',
+  sky: '#7AB8F5',
   pearl: '#F6F4FF',
   muted: '#A49DB8',
   track: 'rgba(246, 244, 255, 0.08)',

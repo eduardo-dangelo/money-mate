@@ -22,6 +22,8 @@ export type MonthSnapshot = {
   agreements: number;
   everyday: number;
   surplus: number;
+  /** Surplus available to spend / save this month. */
+  availablePence: number;
   onTrack: boolean;
   payday: string;
   daysUntilPayday: number;
@@ -62,7 +64,9 @@ export function listMonths(ledger: Ledger): string[] {
 }
 
 export function buildSnapshot(ledger: Ledger, month: string, asOfISO: string): MonthSnapshot {
-  const inMonth = ledger.transactions.filter((transaction) => transaction.date.startsWith(month));
+  const inMonth = ledger.transactions.filter(
+    (transaction) => transaction.date.startsWith(month) && transaction.category !== 'transfer',
+  );
   const comingIn = inMonth
     .filter((transaction) => transaction.direction === 'in')
     .reduce((sum, transaction) => sum + transaction.amount, 0);
@@ -73,10 +77,15 @@ export function buildSnapshot(ledger: Ledger, month: string, asOfISO: string): M
     .filter((transaction) => transaction.direction === 'out' && transaction.category === 'agreements')
     .reduce((sum, transaction) => sum + transaction.amount, 0);
   const everyday = inMonth
-    .filter((transaction) => transaction.direction === 'out' && transaction.category === 'everyday')
+    .filter(
+      (transaction) =>
+        transaction.direction === 'out' &&
+        (transaction.category === 'everyday' || transaction.category === 'subscriptions'),
+    )
     .reduce((sum, transaction) => sum + transaction.amount, 0);
   const goingOut = essentials + agreements + everyday;
   const surplus = comingIn - goingOut;
+  const availablePence = surplus;
   const payday = paydayISO(month, ledger.profile.paydayDay);
   const daysUntilPayday = Math.max(1, daysBetween(asOfISO, payday));
 
@@ -105,10 +114,11 @@ export function buildSnapshot(ledger: Ledger, month: string, asOfISO: string): M
     agreements,
     everyday,
     surplus,
+    availablePence,
     onTrack: surplus >= 0,
     payday,
     daysUntilPayday,
-    dailyAllowance: surplus > 0 ? Math.round(surplus / daysUntilPayday) : 0,
+    dailyAllowance: availablePence > 0 ? Math.round(availablePence / daysUntilPayday) : 0,
     pacing: pacingRatio(asOfISO, month, ledger.profile.paydayDay),
     comingUp,
   };

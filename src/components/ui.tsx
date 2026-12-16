@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors, radii } from '../theme/tokens';
@@ -48,10 +48,15 @@ export function Toggle({ value, onValueChange }: { value: boolean; onValueChange
 }
 
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  const { height } = useWindowDimensions();
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={styles.backdrop} />
-      <View style={styles.sheet}>{children}</View>
+      <View style={[styles.sheet, { maxHeight: Math.round(height * 0.52) }]}>
+        <ScrollView bounces={false} contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
@@ -122,9 +127,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    gap: 12,
-    padding: 20,
-    paddingBottom: 32,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  sheetBody: {
+    gap: 8,
+    paddingBottom: 4,
   },
   bubble: {
     alignItems: 'center',

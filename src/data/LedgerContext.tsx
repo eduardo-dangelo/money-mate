@@ -3,10 +3,20 @@ import { todayISO } from '../domain/dates';
 import { prepareLedger } from '../domain/engine/prepare';
 import { buildSnapshot, listMonths, type MonthSnapshot } from '../domain/engine/snapshot';
 import { formatGBP } from '../domain/money';
-import { emptyLedger, type AgreementType, type Ledger } from '../domain/types';
-import { manualAgreement, type IngestDraft } from '../ingest/ingest';
-import { buildOnTrackLedger, buildTightLedger } from './sample';
+import {
+  defaultSettings,
+  emptyLedger,
+  type AccountGroup,
+  type AgreementType,
+  type Ledger,
+  type Settings,
+} from '../domain/types';
+import { manualAgreement, rescanDocument, type IngestDraft } from '../ingest/ingest';
+import { deleteDocumentFile } from './documentStore';
+import { loadSamplePreset, type SamplePreset } from './sample';
 import { deleteStoredLedger, loadLedger, saveLedger } from './storage';
+
+export type { SamplePreset };
 
 type LedgerApi = {
   ready: boolean;
@@ -16,11 +26,16 @@ type LedgerApi = {
   months: string[];
   snapshot: MonthSnapshot | null;
   setMonth: (month: string) => void;
-  loadPreset: (preset: 'on-track' | 'tight') => void;
+  loadPreset: (preset: SamplePreset) => Promise<void>;
   removeDocument: (id: string) => void;
   addDraft: (draft: IngestDraft) => void;
+  replaceDocument: (id: string, draft: IngestDraft) => void;
+  markDocumentRead: (id: string) => void;
+  rescan: (id: string) => Promise<void>;
   completeManual: (input: ManualInput) => void;
   setTweakActive: (id: string, active: boolean) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  setAccountGroups: (groups: AccountGroup[]) => void;
   setDisplayName: (name: string) => void;
   deleteAll: () => Promise<void>;
 };
@@ -87,12 +102,14 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       months,
       snapshot,
       setMonth,
-      loadPreset: (preset) => {
-        const next = preset === 'on-track' ? buildOnTrackLedger(asOfISO) : buildTightLedger(asOfISO);
+      loadPreset: async (preset) => {
+        const next = await loadSamplePreset(preset, asOfISO);
         setMonth(listMonths(next)[0] ?? '2026-12');
         touch(() => next);
       },
       removeDocument: (id) => {
+        const target = ledger.documents.find((document) => document.id === id);
+        void deleteDocumentFile(target?.localUri);
         touch((current) =>
           prepareLedger(
             {
@@ -118,6 +135,64 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           ),
         );
       },
+      replaceDocument: (id, draft) => {
+        touch((current) =>
+          prepareLedger(
+            {
+              ...current,
+              documents: current.documents.map((document) =>
+                document.id === id
+                  ? { ...draft.document, id, localUri: document.localUri ?? draft.document.localUri, readAt: document.readAt }
+                  : document,
+              ),
+              transactions: [
+                ...current.transactions.filter((transaction) => transaction.documentId !== id),
+                ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
+              ],
+              agreements: [
+                ...current.agreements.filter((agreement) => agreement.documentId !== id),
+                ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
+              ],
+            },
+            asOfISO,
+          ),
+        );
+      },
+      markDocumentRead: (id) => {
+        touch((current) => ({
+          ...current,
+          documents: current.documents.map((document) =>
+            document.id === id ? { ...document, readAt: document.readAt ?? new Date().toISOString() } : document,
+          ),
+        }));
+      },
+      rescan: async (id) => {
+        const document = ledger.documents.find((item) => item.id === id);
+        if (!document) return;
+        const draft = await rescanDocument(document, asOfISO);
+        if (!draft) return;
+        touch((current) =>
+          prepareLedger(
+            {
+              ...current,
+              documents: current.documents.map((item) =>
+                item.id === id
+                  ? { ...draft.document, id, localUri: item.localUri ?? draft.document.localUri, readAt: item.readAt }
+                  : item,
+              ),
+              transactions: [
+                ...current.transactions.filter((transaction) => transaction.documentId !== id),
+                ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
+              ],
+              agreements: [
+                ...current.agreements.filter((agreement) => agreement.documentId !== id),
+                ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
+              ],
+            },
+            asOfISO,
+          ),
+        );
+      },
       completeManual: (input) => {
         const { agreement, transaction } = manualAgreement(input);
         const summary =
@@ -130,7 +205,21 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
               ...current,
               documents: current.documents.map((document) =>
                 document.id === input.documentId
-                  ? { ...document, status: 'ready', parserSource: 'manual', summaryLabel: summary, recordCount: transaction ? 1 : document.recordCount }
+                  ? {
+                      ...document,
+                      status: 'ready',
+                      parserSource: 'manual',
+                      summaryLabel: summary,
+                      recordCount: transaction ? 1 : document.recordCount,
+                      documentType:
+                        input.type === 'mortgage'
+                          ? 'mortgage'
+                          : input.type === 'car_finance'
+                            ? 'car_finance'
+                            : input.type === 'credit_card'
+                              ? 'credit_card'
+                              : document.documentType,
+                    }
                   : document,
               ),
               agreements: [...current.agreements, agreement],
@@ -146,11 +235,21 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           tweaks: current.tweaks.map((tweak) => (tweak.id === id ? { ...tweak, isActive: active } : tweak)),
         }));
       },
+      updateSettings: (patch) => {
+        touch((current) => ({
+          ...current,
+          settings: { ...defaultSettings(), ...current.settings, ...patch },
+        }));
+      },
+      setAccountGroups: (groups) => {
+        touch((current) => ({ ...current, accountGroups: groups }));
+      },
       setDisplayName: (name) => {
         touch((current) => ({ ...current, profile: { ...current.profile, displayName: name } }));
       },
       deleteAll: async () => {
         persist.current = false;
+        await Promise.all(ledger.documents.map((document) => deleteDocumentFile(document.localUri)));
         setLedger(emptyLedger());
         setMonth(null);
         await deleteStoredLedger();

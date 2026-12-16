@@ -101,11 +101,33 @@ export function merchantKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim();
 }
 
+const TRANSFER_KEYWORDS = [
+  'transfer to monzo',
+  'transfer to revolut',
+  'transfer to natwest',
+  'monzo to revolut',
+  'revolut to monzo',
+  'natwest to monzo',
+  'monzo to natwest',
+  'revolut to natwest',
+  'natwest to revolut',
+  'pot transfer',
+  'savings pot',
+  'transfer between accounts',
+];
+
+export function isTransferMerchant(merchant: string): boolean {
+  const key = merchantKey(merchant);
+  return TRANSFER_KEYWORDS.some((word) => key.includes(word)) || key.includes(' transfer ');
+}
+
 export function categoriseMerchant(merchant: string, direction: Direction): Category {
+  if (isTransferMerchant(merchant)) return 'transfer';
   if (direction === 'in') return 'income';
   const key = merchantKey(merchant);
   if (AGREEMENT_KEYWORDS.some((word) => key.includes(word))) return 'agreements';
   if (ESSENTIAL_KEYWORDS.some((word) => key.includes(word))) return 'essentials';
+  if (isSubscription(merchant)) return 'subscriptions';
   return 'everyday';
 }
 

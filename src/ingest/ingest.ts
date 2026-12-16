@@ -1,7 +1,8 @@
 import { addMonths, todayISO } from '../domain/dates';
 import { categoriseMerchant } from '../domain/merchants';
 import { formatGBP } from '../domain/money';
-import type { Agreement, AgreementType, Document, FileKind, Transaction } from '../domain/types';
+import type { Agreement, AgreementType, Document, DocumentType, FileKind, Transaction } from '../domain/types';
+import { saveDocumentBytes, saveDocumentText } from '../data/documentStore';
 import { agreementTypeFor, extractWithAi, type AiExtraction } from './ai';
 import { parseBankCsv } from './csv';
 import { extractPdfText } from './pdfText';
@@ -37,6 +38,18 @@ function fileKind(filename: string, mimeType?: string | null): FileKind {
   return 'pdf';
 }
 
+function guessDocumentType(filename: string, agreements: Agreement[]): DocumentType {
+  const name = filename.toLowerCase();
+  if (name.includes('mortgage')) return 'mortgage';
+  if (name.includes('blackhorse') || name.includes('black_horse') || name.includes('finance')) return 'car_finance';
+  if (name.includes('card') || name.includes('amex') || name.includes('barclaycard')) return 'credit_card';
+  if (agreements.some((item) => item.type === 'mortgage')) return 'mortgage';
+  if (agreements.some((item) => item.type === 'car_finance')) return 'car_finance';
+  if (agreements.some((item) => item.type === 'credit_card')) return 'credit_card';
+  if (name.endsWith('.csv') || name.includes('monzo') || name.includes('revolut') || name.includes('statement')) return 'bank_statement';
+  return 'other';
+}
+
 function withinWindow(dateISO: string, asOfISO: string): boolean {
   return dateISO >= addMonths(asOfISO, -12) && dateISO <= addMonths(asOfISO, 2);
 }
@@ -44,13 +57,19 @@ function withinWindow(dateISO: string, asOfISO: string): boolean {
 function describe(transactions: Transaction[], agreements: Agreement[], needsManual: boolean): Pick<Document, 'summaryLabel' | 'recordCount' | 'status'> {
   if (needsManual) return { summaryLabel: 'Needs a quick look', recordCount: 0, status: 'needs_input' };
   const balance = agreements.reduce((max, item) => Math.max(max, item.balance), 0);
-  const hasIncome = transactions.some((item) => item.direction === 'in');
+  const hasIncome = transactions.some((item) => item.direction === 'in' && item.category === 'income');
   if (!hasIncome && balance > 0) {
     return { summaryLabel: `Ready · ${formatGBP(balance)} balance`, recordCount: Math.max(transactions.length, 1), status: 'ready' };
   }
   const count = transactions.length;
   const noun = count === 1 ? 'transaction' : 'transactions';
   return { summaryLabel: `Ready · ${count} ${noun}`, recordCount: count, status: 'ready' };
+}
+
+function periodFrom(transactions: Transaction[]): { periodStart: string | null; periodEnd: string | null } {
+  if (transactions.length === 0) return { periodStart: null, periodEnd: null };
+  const dates = transactions.map((item) => item.date).sort();
+  return { periodStart: dates[0] ?? null, periodEnd: dates[dates.length - 1] ?? null };
 }
 
 function transactionsFromRows(
@@ -60,16 +79,22 @@ function transactionsFromRows(
 ): Transaction[] {
   return rows
     .filter((row) => withinWindow(row.date, asOfISO))
-    .map((row) => ({
-      id: createId('tx'),
-      documentId,
-      date: row.date,
-      merchant: row.merchant,
-      amount: row.amountPence,
-      direction: row.direction,
-      category: categoriseMerchant(row.merchant, row.direction),
-      isRecurring: false,
-    }));
+    .map((row) => {
+      const category = categoriseMerchant(row.merchant, row.direction);
+      return {
+        id: createId('tx'),
+        documentId,
+        accountId: null,
+        date: row.date,
+        merchant: row.merchant,
+        amount: row.amountPence,
+        direction: row.direction,
+        category,
+        isRecurring: false,
+        isTransfer: category === 'transfer',
+        transferPairId: null,
+      };
+    });
 }
 
 function agreementFromExtraction(extraction: AiExtraction, documentId: string): Agreement | null {
@@ -90,6 +115,23 @@ function agreementFromExtraction(extraction: AiExtraction, documentId: string): 
   };
 }
 
+async function persistOriginal(documentId: string, payload: UploadPayload, kind: FileKind): Promise<string | null> {
+  try {
+    if (payload.bytes) return await saveDocumentBytes(documentId, payload.filename, payload.bytes);
+    if (payload.text) return await saveDocumentText(documentId, payload.filename, payload.text);
+    if (payload.imageBase64) {
+      const binary = atob(payload.imageBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+      return await saveDocumentBytes(documentId, payload.filename, bytes);
+    }
+  } catch {
+    return null;
+  }
+  void kind;
+  return null;
+}
+
 export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO()): Promise<IngestDraft> {
   const documentId = createId('doc');
   const kind = fileKind(payload.filename, payload.mimeType);
@@ -99,10 +141,12 @@ export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO())
     else text = new TextDecoder().decode(payload.bytes);
   }
 
+  const localUri = await persistOriginal(documentId, payload, kind);
+
   const parsed = text && kind !== 'image' ? parseBankCsv(text) : null;
   if (parsed) {
     const transactions = transactionsFromRows(parsed.rows, documentId, asOfISO);
-    const draft = finish(documentId, payload.filename, kind, 'deterministic', transactions, [], false);
+    const draft = await finish(documentId, payload.filename, kind, 'deterministic', transactions, [], false, localUri);
     if (transactions.length > 0) return draft;
   }
 
@@ -114,13 +158,13 @@ export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO())
   if (ai) {
     const transactions = transactionsFromRows(ai.transactions, documentId, asOfISO);
     const agreement = agreementFromExtraction(ai, documentId);
-    return finish(documentId, payload.filename, kind, 'ai', transactions, agreement ? [agreement] : [], false);
+    return finish(documentId, payload.filename, kind, 'ai', transactions, agreement ? [agreement] : [], false, localUri);
   }
 
-  return finish(documentId, payload.filename, kind, 'manual', [], [], true);
+  return finish(documentId, payload.filename, kind, 'manual', [], [], true, localUri);
 }
 
-function finish(
+async function finish(
   id: string,
   filename: string,
   fileType: FileKind,
@@ -128,16 +172,23 @@ function finish(
   transactions: Transaction[],
   agreements: Agreement[],
   needsManual: boolean,
-): IngestDraft {
+  localUri: string | null,
+): Promise<IngestDraft> {
   const summary = describe(transactions, agreements, needsManual);
+  const period = periodFrom(transactions);
   return {
     document: {
       id,
       filename,
       fileType,
+      documentType: guessDocumentType(filename, agreements),
       parserSource: needsManual ? 'manual' : parserSource,
       uploadedAt: new Date().toISOString(),
       ...summary,
+      ...period,
+      accountId: null,
+      localUri,
+      readAt: null,
     },
     transactions,
     agreements,
@@ -166,18 +217,42 @@ export function manualAgreement(input: {
     nextDueDate: input.dueDate,
     priceDeltaMonthly: null,
   };
+  const category = categoriseMerchant(agreement.provider, 'out');
   const transaction =
     input.monthlyPayment > 0
       ? {
           id: createId('tx'),
           documentId: input.documentId,
+          accountId: null,
           date: input.dueDate,
           merchant: agreement.provider,
           amount: input.monthlyPayment,
           direction: 'out' as const,
-          category: categoriseMerchant(agreement.provider, 'out'),
+          category,
           isRecurring: false,
+          isTransfer: category === 'transfer',
+          transferPairId: null,
         }
       : null;
   return { agreement, transaction };
+}
+
+export async function rescanDocument(document: Document, asOfISO = todayISO()): Promise<IngestDraft | null> {
+  if (!document.localUri) return null;
+  const { readDocumentBytes, readDocumentText } = await import('../data/documentStore');
+  if (document.fileType === 'csv') {
+    const text = await readDocumentText(document.localUri);
+    if (!text) return null;
+    return ingestUpload({ filename: document.filename, mimeType: 'text/csv', text }, asOfISO);
+  }
+  if (document.fileType === 'pdf') {
+    const bytes = await readDocumentBytes(document.localUri);
+    if (!bytes) return null;
+    return ingestUpload({ filename: document.filename, mimeType: 'application/pdf', bytes }, asOfISO);
+  }
+  const bytes = await readDocumentBytes(document.localUri);
+  if (!bytes) return null;
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 1) binary += String.fromCharCode(bytes[index]!);
+  return ingestUpload({ filename: document.filename, mimeType: 'image/jpeg', imageBase64: btoa(binary) }, asOfISO);
 }

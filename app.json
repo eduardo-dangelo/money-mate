@@ -28,7 +28,8 @@
     },
     "plugins": [
       "./plugins/withIosDeploymentTarget",
-      "./plugins/withExpoModulesProvider",
+      "./plugins/withSourceExpoModules",
+      "./plugins/withIosScene",
       "expo-router",
       "expo-font",
       "expo-secure-store",

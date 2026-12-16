@@ -1,7 +1,18 @@
-import { monthKey } from '../dates';
+import { addMonths, monthKey } from '../dates';
 import type { Account, Ledger } from '../types';
 import { bankAccounts, creditAccounts, investmentAccounts } from './analysis';
 import { listMonths } from './snapshot';
+
+function monthsFromTo(fromMonth: string, toMonth: string): string[] {
+  if (fromMonth > toMonth) return [];
+  const months: string[] = [];
+  let cursor = fromMonth;
+  while (cursor <= toMonth) {
+    months.push(cursor);
+    cursor = addMonths(`${cursor}-01`, 1).slice(0, 7);
+  }
+  return months;
+}
 
 export type BalancePoint = {
   period: string;
