@@ -1,31 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
-import { type Href, router, Slot, usePathname } from 'expo-router';
+import { Slot } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppMark } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { useAddFiles } from '../../hooks/useAddFiles';
-import { fonts } from '../../theme/fonts';
 import { colors } from '../../theme/tokens';
 
-const tabs = [
-  { path: '/', label: 'Snapshot', icon: 'sunny-outline' as const, active: 'sunny' as const },
-  { path: '/trends', label: 'Trends', icon: 'bar-chart-outline' as const, active: 'bar-chart' as const },
-  { path: '/plan', label: 'Plan', icon: 'disc-outline' as const, active: 'disc' as const },
-  { path: '/files', label: 'Accounts', icon: 'folder-outline' as const, active: 'folder' as const },
-] as const;
-
-function isActive(pathname: string, path: string): boolean {
-  if (path === '/') return pathname === '/' || pathname === '/index';
-  return pathname === path || pathname.startsWith(`${path}/`);
-}
-
-export default function TabLayout() {
+/** Single continuous scroll app — no tab bar or rail. */
+export default function AppLayout() {
   const { width } = useWindowDimensions();
   const wide = width >= 720;
   const insets = useSafeAreaInsets();
-  const pathname = usePathname();
   const { ready } = useLedger();
   const { takePayloads } = useAddFiles();
 
@@ -64,13 +49,11 @@ export default function TabLayout() {
 
   return (
     <View style={[styles.root, wide && styles.wide]}>
-      {wide ? <Rail pathname={pathname} top={insets.top} /> : null}
       <View style={[styles.stage, { paddingTop: wide ? insets.top : 0 }]}>
         <View style={[styles.column, wide && styles.columnWide]}>
           <Slot />
         </View>
       </View>
-      {wide ? null : <PhoneBar bottom={insets.bottom} pathname={pathname} />}
     </View>
   );
 }
@@ -83,42 +66,6 @@ async function blobToBase64(file: Blob): Promise<string> {
   return btoa(binary);
 }
 
-function Rail({ pathname, top }: { pathname: string; top: number }) {
-  return (
-    <View style={[styles.rail, { paddingTop: top + 20 }]}>
-      <View style={styles.brand}>
-        <AppMark />
-        <Text style={styles.brandText}>Money Mate</Text>
-      </View>
-      {tabs.map((tab) => {
-        const selected = isActive(pathname, tab.path);
-        return (
-          <Pressable key={tab.path} onPress={() => router.push(tab.path as Href)} style={[styles.railItem, selected && styles.railItemOn]}>
-            <Ionicons color={selected ? colors.violet : colors.muted} name={selected ? tab.active : tab.icon} size={20} />
-            <Text style={[styles.railLabel, selected && styles.railLabelOn]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function PhoneBar({ pathname, bottom }: { pathname: string; bottom: number }) {
-  return (
-    <View style={[styles.bar, { paddingBottom: Math.max(bottom, 10) }]}>
-      {tabs.map((tab) => {
-        const selected = isActive(pathname, tab.path);
-        return (
-          <Pressable key={tab.path} onPress={() => router.push(tab.path as Href)} style={styles.barItem}>
-            <Ionicons color={selected ? colors.violet : colors.muted} name={selected ? tab.active : tab.icon} size={22} />
-            <Text style={[styles.barLabel, selected && styles.barLabelOn]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   loading: { backgroundColor: colors.canvas, flex: 1 },
   root: { backgroundColor: colors.canvas, flex: 1 },
@@ -126,27 +73,4 @@ const styles = StyleSheet.create({
   stage: { flex: 1 },
   column: { flex: 1, width: '100%' },
   columnWide: { alignSelf: 'center', maxWidth: 480, width: '100%' },
-  rail: {
-    borderRightColor: colors.hairline,
-    borderRightWidth: 1,
-    gap: 6,
-    paddingHorizontal: 16,
-    width: 220,
-  },
-  brand: { alignItems: 'center', flexDirection: 'row', gap: 10, marginBottom: 18, paddingHorizontal: 8 },
-  brandText: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
-  railItem: { alignItems: 'center', borderRadius: 14, flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 12 },
-  railItemOn: { backgroundColor: colors.inset },
-  railLabel: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
-  railLabelOn: { color: colors.pearl },
-  bar: {
-    backgroundColor: '#120F1C',
-    borderTopColor: colors.hairline,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    paddingTop: 8,
-  },
-  barItem: { alignItems: 'center', flex: 1, gap: 4 },
-  barLabel: { color: colors.muted, fontFamily: fonts.medium, fontSize: 11 },
-  barLabelOn: { color: colors.violet },
 });

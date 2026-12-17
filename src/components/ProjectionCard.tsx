@@ -12,6 +12,7 @@ export function ProjectionCard({ projection, horizon, onHorizon }: { projection:
   const [width, setWidth] = useState(0);
   return (
     <Card>
+      <Text style={styles.title}>Your next {horizon} months</Text>
       <View style={styles.pill}>
         <Ionicons color={colors.mint} name="trending-up" size={14} />
         <Text style={styles.pillText}>
@@ -119,6 +120,7 @@ function areaPath(points: { x: number; y: number }[], base: number): string {
 }
 
 const styles = StyleSheet.create({
+  title: { color: colors.pearl, fontFamily: fonts.display, fontSize: 20, marginBottom: 12 },
   pill: {
     alignItems: 'center',
     alignSelf: 'flex-start',

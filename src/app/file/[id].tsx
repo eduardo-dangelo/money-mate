@@ -168,7 +168,7 @@ export default function FileDetailScreen() {
       <Pressable
         onPress={() => {
           removeDocument(document.id);
-          router.replace('/files');
+          router.replace('/');
         }}
         style={styles.delete}
       >

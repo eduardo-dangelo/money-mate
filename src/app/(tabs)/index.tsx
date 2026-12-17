@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, LinearGradient, Line, Mask, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { UploadEmpty } from '../../components/UploadEmpty';
 import { AccountSourcesChips } from '../../components/AccountSources';
+import { SavingsPlanSection } from '../../components/SavingsPlanSection';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
 import { StaggerEnter } from '../../components/StaggerEnter';
 import { iconForSpendLabel } from '../../components/spendIcons';
@@ -393,12 +394,12 @@ export default function SnapshotScreen() {
       </View>
     ) : null;
   const accountsBlock = (
-    <AccountsSourcesBlock onOpenSources={() => router.push('/files')} sources={accountSources} />
+    <AccountsSourcesBlock onOpenSources={() => router.push('/accounts')} sources={accountSources} />
   );
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 110 }]}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 48 }]}
       onScroll={updateHealthVisibility}
       scrollEventThrottle={64}
     >
@@ -687,6 +688,8 @@ export default function SnapshotScreen() {
             </View>
           </View>
         </Card>
+
+        <SavingsPlanSection />
       </StaggerEnter>
 
       <Sheet onClose={() => setBalanceTip(false)} visible={balanceTip}>
