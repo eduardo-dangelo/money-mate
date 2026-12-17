@@ -12,6 +12,8 @@ import Reanimated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,6 +57,47 @@ function bandColor(band: HealthBand | null): string {
 
 /** Flip to false to show the Account balance sparkline without a Card wrapper. */
 const SPARKLINE_IN_CARD = true;
+
+/** Liquid grow-in: 0.4 → soft overshoot ~1.05 → settle at 1. */
+function scrubPopoverEntering() {
+  'worklet';
+  return {
+    initialValues: {
+      opacity: 0.35,
+      transform: [{ scale: 0.4 }],
+    },
+    animations: {
+      opacity: withTiming(1, { duration: 160 }),
+      transform: [
+        {
+          scale: withSequence(
+            withSpring(1.05, { damping: 14, stiffness: 320, mass: 0.5 }),
+            withSpring(1, { damping: 16, stiffness: 260, mass: 0.45 }),
+          ),
+        },
+      ],
+    },
+  };
+}
+
+/** Quick scale-down on release. */
+function scrubPopoverExiting() {
+  'worklet';
+  return {
+    initialValues: {
+      opacity: 1,
+      transform: [{ scale: 1 }],
+    },
+    animations: {
+      opacity: withTiming(0, { duration: 140, easing: Easing.out(Easing.cubic) }),
+      transform: [
+        {
+          scale: withTiming(0.42, { duration: 160, easing: Easing.in(Easing.cubic) }),
+        },
+      ],
+    },
+  };
+}
 
 type SparklineRange = 'all' | '5y' | '1y' | 'ytd';
 
@@ -906,6 +949,7 @@ function HomeBalanceTimeline({
   }));
   const [viewport, setViewport] = useState(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [scrubTouch, setScrubTouch] = useState<{ x: number; y: number } | null>(null);
   const scrubIndexRef = useRef<number | null>(null);
   const height = 184;
   const pad = { top: 22, bottom: 24, left: 4, right: 16 };
@@ -970,6 +1014,12 @@ function HomeBalanceTimeline({
   const historyLastXSV = useSharedValue(0);
   const [drawReady, setDrawReady] = useState(false);
   const [balanceSlotPlayId, setBalanceSlotPlayId] = useState(0);
+  const [scrubSlotPlayId, setScrubSlotPlayId] = useState(0);
+  const [scrubSlotText, setScrubSlotText] = useState('');
+  /** After the one open roll finishes, show a static readout for the rest of the drag. */
+  const [scrubSlotLive, setScrubSlotLive] = useState(false);
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
   const HISTORY_DRAW_MS = 2025;
   const PROJECTION_DRAW_MS = 844;
   const CHROME_FADE_MS = 405;
@@ -977,6 +1027,14 @@ function HomeBalanceTimeline({
   const BALANCE_SLOT_STAGGER_MS = 17;
   const BALANCE_SLOT_SETTLE_STEPS = 2;
   const BALANCE_SLOT_EASE = Easing.bezier(0.02, 0.0, 0.01, 1);
+  /**
+   * Scrub popover settle — same ease/stagger/steps as the pin; duration stretched
+   * so the larger popover digits read clearly while rolling (noticeably slower than pin).
+   */
+  const SCRUB_SLOT_MS = 1600;
+  const SCRUB_SLOT_STAGGER_MS = BALANCE_SLOT_STAGGER_MS;
+  const SCRUB_SLOT_SETTLE_STEPS = BALANCE_SLOT_SETTLE_STEPS;
+  const SCRUB_SLOT_EASE = BALANCE_SLOT_EASE;
   /** Projection still starts this far before the 2.025s end. */
   const PROJECTION_LEAD_MS = 185;
   /** Number fade + settle start ~0.338s before the 2.025s end (t≈1.687s). */
@@ -1052,22 +1110,28 @@ function HomeBalanceTimeline({
     opacity: chromeOpacity.value,
   }));
 
-  const applyScrubX = useCallback((x: number) => {
+  const applyScrub = useCallback((x: number, y: number) => {
     const series = ptsRef.current;
     if (series.length === 0) return;
     const next = nearestSeriesIndex(
       series.map((point) => point.x),
       x,
     );
+    setScrubTouch({ x, y });
     if (scrubIndexRef.current === next) return;
     scrubIndexRef.current = next;
     setScrubIndex(next);
+    const point = pointsRef.current[next];
+    if (point) setScrubSlotText(formatGBP(point.totalPence));
   }, []);
 
   const clearScrub = useCallback(() => {
-    if (scrubIndexRef.current === null) return;
     scrubIndexRef.current = null;
     setScrubIndex(null);
+    setScrubTouch(null);
+    setScrubSlotPlayId(0);
+    setScrubSlotText('');
+    setScrubSlotLive(false);
   }, []);
 
   const scrubGesture = useMemo(
@@ -1077,15 +1141,34 @@ function HomeBalanceTimeline({
         .activeOffsetX([-4, 4])
         .failOffsetY([-16, 16])
         .runOnJS(true)
-        .onStart((event) => applyScrubX(event.x))
-        .onUpdate((event) => applyScrubX(event.x))
+        .onStart((event) => applyScrub(event.x, event.y))
+        .onUpdate((event) => applyScrub(event.x, event.y))
         .onFinalize(() => clearScrub()),
-    [applyScrubX, clearScrub],
+    [applyScrub, clearScrub],
   );
+
+  /**
+   * One open settle per drag session: fire playId 1 immediately on open (SlotMachineNumber
+   * mounts with playId 1 and rolls), then flip to a static live readout so later snaps
+   * cannot remount digits and re-trigger the roll.
+   */
+  useEffect(() => {
+    if (!scrubbing) {
+      setScrubSlotPlayId(0);
+      setScrubSlotLive(false);
+      return;
+    }
+    setScrubSlotLive(false);
+    setScrubSlotPlayId(1);
+  }, [scrubbing]);
 
   useEffect(() => {
     scrubIndexRef.current = null;
     setScrubIndex(null);
+    setScrubTouch(null);
+    setScrubSlotPlayId(0);
+    setScrubSlotText('');
+    setScrubSlotLive(false);
   }, [rangeKey]);
 
   return (
@@ -1236,7 +1319,7 @@ function HomeBalanceTimeline({
               );
             })}
           </Svg>
-          {activePt && activePoint ? (
+          {activePt && activePoint && !scrubbing ? (
             <Reanimated.View
               pointerEvents="none"
               style={[
@@ -1261,6 +1344,56 @@ function HomeBalanceTimeline({
                 staggerMs={BALANCE_SLOT_STAGGER_MS}
                 text={formatGBP(activePoint.totalPence)}
               />
+            </Reanimated.View>
+          ) : null}
+          {scrubbing && activePt && activePoint && scrubTouch ? (
+            <Reanimated.View
+              entering={scrubPopoverEntering}
+              exiting={scrubPopoverExiting}
+              pointerEvents="none"
+              style={[
+                styles.scrubPopoverWrap,
+                {
+                  left: Math.min(
+                    Math.max(activePt.x, 56),
+                    Math.max(chartWidth - 56, 56),
+                  ),
+                  // Finger Y — no top clamp, so projection drags can rise above the chart pad.
+                  top: scrubTouch.y - 105,
+                },
+              ]}
+            >
+              <View style={styles.scrubPopover}>
+                {scrubSlotLive || scrubSlotPlayId <= 0 ? (
+                  <View style={styles.scrubPopoverValueRow}>
+                    <Text style={styles.scrubPopoverValue}>
+                      {scrubSlotText || formatGBP(activePoint.totalPence)}
+                    </Text>
+                    <Text style={styles.scrubPopoverSuffix}>/m</Text>
+                  </View>
+                ) : (
+                  <SlotMachineNumber
+                    color={colors.pearl}
+                    durationMs={SCRUB_SLOT_MS}
+                    easing={SCRUB_SLOT_EASE}
+                    fontFamily={fonts.semibold}
+                    fontSize={20}
+                    onSettled={() => setScrubSlotLive(true)}
+                    playId={scrubSlotPlayId}
+                    settleSteps={SCRUB_SLOT_SETTLE_STEPS}
+                    spins={0}
+                    staggerMs={SCRUB_SLOT_STAGGER_MS}
+                    suffix="/m"
+                    suffixMuted
+                    text={scrubSlotText || formatGBP(activePoint.totalPence)}
+                  />
+                )}
+                <Text style={styles.scrubPopoverMeta}>{formatSparklineMonth(activePoint.period)}</Text>
+              </View>
+              <View style={styles.scrubPopoverCaretWrap}>
+                <View style={styles.scrubPopoverCaretBorder} />
+                <View style={styles.scrubPopoverCaret} />
+              </View>
             </Reanimated.View>
           ) : null}
         </View>
@@ -1591,8 +1724,76 @@ const styles = StyleSheet.create({
   timeline: { alignSelf: 'stretch', width: '100%' },
   timelineHead: { marginBottom: -6 },
   sparkRangeRow: { flexDirection: 'row', gap: 8, marginBottom: 8, paddingRight: 4 },
-  sparkChart: { alignSelf: 'stretch', position: 'relative', width: '100%' },
+  sparkChart: { alignSelf: 'stretch', overflow: 'visible', position: 'relative', width: '100%' },
   balanceSlotLabel: { position: 'absolute', zIndex: 2 },
+  scrubPopoverWrap: {
+    alignItems: 'center',
+    // margin (not transform) so scale enter/exit doesn’t fight centering
+    marginLeft: -56,
+    position: 'absolute',
+    zIndex: 3,
+  },
+  scrubPopover: {
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: 12,
+    borderWidth: 1,
+    elevation: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+  },
+  scrubPopoverValueRow: { alignItems: 'baseline', flexDirection: 'row' },
+  scrubPopoverValue: {
+    color: colors.pearl,
+    fontFamily: fonts.semibold,
+    fontSize: 20,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.4,
+  },
+  scrubPopoverSuffix: {
+    color: colors.muted,
+    fontFamily: fonts.semibold,
+    fontSize: 8,
+    marginLeft: 4,
+    opacity: 0.55,
+  },
+  scrubPopoverMeta: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  scrubPopoverCaretWrap: {
+    alignItems: 'center',
+    height: 8,
+    marginTop: -1,
+    width: 16,
+  },
+  scrubPopoverCaretBorder: {
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 8,
+    borderRightColor: 'transparent',
+    borderRightWidth: 8,
+    borderTopColor: colors.hairline,
+    borderTopWidth: 8,
+    position: 'absolute',
+    top: 0,
+  },
+  scrubPopoverCaret: {
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 7,
+    borderRightColor: 'transparent',
+    borderRightWidth: 7,
+    borderTopColor: colors.card,
+    borderTopWidth: 7,
+    position: 'absolute',
+    top: 0,
+  },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   titleRow: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 8, paddingRight: 8 },
   sectionTitle: { color: colors.pearl, flexShrink: 1, fontFamily: fonts.display, fontSize: 18 },

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Reanimated, {
+  cancelAnimation,
   Easing,
   runOnJS,
   useAnimatedStyle,
@@ -56,24 +57,35 @@ function SlotDigit({
 
   useEffect(() => {
     if (playId <= 0) {
+      cancelAnimation(translateY);
       translateY.value = endOffset;
+      lastPlayIdRef.current = 0;
       return;
     }
-    // Digits can change after settle (e.g. scrub) — snap without re-rolling.
+    // Same play, digit changed without a new playId — snap (no re-roll).
     if (playId === lastPlayIdRef.current) {
       translateY.value = endOffset;
       return;
     }
     lastPlayIdRef.current = playId;
     const notify = () => onCompleteRef.current?.();
-    translateY.value = startOffset;
+    // Always cancel in-flight timing, then run a fresh settle into the target.
+    // Scrub snaps often keep the same glyph (e.g. thousands digit) — animating from
+    // the current offset to the same endOffset would be a no-op and look like a miss.
+    cancelAnimation(translateY);
+    let from = settleSteps > 0 ? startOffset : 0;
+    if (from === endOffset) {
+      // e.g. digit 0 where start==end — still travel settleSteps so the roll reads.
+      from = endOffset - Math.max(settleSteps, 1) * lineHeight;
+    }
+    translateY.value = from;
     translateY.value = withDelay(
       delayMs,
       withTiming(endOffset, { duration: durationMs, easing }, (finished) => {
         if (finished) runOnJS(notify)();
       }),
     );
-  }, [delayMs, durationMs, easing, endOffset, playId, startOffset, translateY]);
+  }, [delayMs, durationMs, easing, endOffset, lineHeight, playId, settleSteps, startOffset, translateY]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
@@ -176,7 +188,9 @@ export function SlotMachineNumber({
         }
         return (
           <SlotDigit
-            key={`d-${index}-${playId}`}
+            // Stable across playId bumps so scrub/replay can roll from the current offset
+            // instead of remounting (which reset the strip and hid the settle).
+            key={`d-${index}`}
             color={color}
             delayMs={index * staggerMs}
             digit={digit}
