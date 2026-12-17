@@ -1,4 +1,4 @@
-import { monthKey } from '../dates';
+import { addMonths, monthKey } from '../dates';
 import type { Account, Ledger } from '../types';
 import { bankAccounts, creditAccounts, investmentAccounts } from './analysis';
 import { listMonths } from './snapshot';
@@ -121,6 +121,159 @@ export function buildBalanceSeries(
   }
 
   return { points, missingBalances };
+}
+
+export type BalanceBreakdownRow = {
+  period: string;
+  totalPence: number;
+  bankPence: number;
+  investmentPence: number;
+  netPence: number;
+  changePence: number | null;
+  projected: boolean;
+  byAccount: { accountId: string; name: string; balancePence: number }[];
+};
+
+/** Chart strip + look-ahead used by Snapshot Account balance — history then 3 projected months. */
+export function buildBalanceBreakdown(
+  ledger: Ledger,
+  asOfISO: string,
+  options: { fromMonth: string; toMonth: string },
+): {
+  rows: BalanceBreakdownRow[];
+  historyCount: number;
+  currentTotalPence: number;
+  currentBankPence: number;
+  currentInvestmentPence: number;
+  monthlyDeltaPence: number;
+  accounts: { id: string; name: string; type: string; balancePence: number }[];
+  missingBalances: boolean;
+} {
+  const { points, missingBalances } = buildBalanceSeries(ledger, asOfISO, 'month', {
+    fromMonth: options.fromMonth,
+    toMonth: options.toMonth,
+  });
+
+  const history: BalanceBreakdownRow[] = points.map((point, index) => {
+    const prev = index > 0 ? points[index - 1]!.totalPence : null;
+    return {
+      period: point.period,
+      totalPence: point.totalPence,
+      bankPence: point.bankPence,
+      investmentPence: point.totalPence - point.bankPence,
+      netPence: point.netPence,
+      changePence: prev === null ? null : point.totalPence - prev,
+      projected: false,
+      byAccount: point.byAccount,
+    };
+  });
+
+  const last = history[history.length - 1];
+  const activeSaving = ledger.tweaks.filter((tweak) => tweak.isActive).reduce((sum, tweak) => sum + tweak.monthlySaving, 0);
+  const monthlyDeltaPence = ledger.projection.structuralNetPence + activeSaving;
+  const projected: BalanceBreakdownRow[] = last
+    ? [1, 2, 3].map((offset) => {
+        const period = addMonths(`${last.period}-01`, offset).slice(0, 7);
+        const totalPence = last.totalPence + monthlyDeltaPence * offset;
+        const prevTotal = last.totalPence + monthlyDeltaPence * (offset - 1);
+        return {
+          period,
+          totalPence,
+          bankPence: last.bankPence,
+          investmentPence: last.investmentPence,
+          netPence: monthlyDeltaPence,
+          changePence: totalPence - prevTotal,
+          projected: true,
+          byAccount: [],
+        };
+      })
+    : [];
+
+  const rows = [...history, ...projected];
+  const accountType = new Map(ledger.accounts.map((account) => [account.id, account.type]));
+  const accounts = (last?.byAccount ?? []).map((item) => ({
+    id: item.accountId,
+    name: item.name,
+    type: accountType.get(item.accountId) ?? 'current',
+    balancePence: item.balancePence,
+  }));
+
+  return {
+    rows,
+    historyCount: history.length,
+    currentTotalPence: last?.totalPence ?? 0,
+    currentBankPence: last?.bankPence ?? 0,
+    currentInvestmentPence: last?.investmentPence ?? 0,
+    monthlyDeltaPence,
+    accounts,
+    missingBalances,
+  };
+}
+
+export type BalancePivotRow = {
+  key: string;
+  label: string;
+  signed?: boolean;
+  values: Record<string, number | null>;
+};
+
+export type BalancePivotBlock = {
+  id: string;
+  title: string;
+  rows: BalancePivotRow[];
+};
+
+/** Trends-style pivot of logged history months (excludes look-ahead). */
+export function buildBalancePivotTable(rows: BalanceBreakdownRow[]): {
+  months: string[];
+  blocks: BalancePivotBlock[];
+} {
+  const history = rows.filter((row) => !row.projected);
+  const months = history.map((row) => row.period);
+
+  const overview: BalancePivotRow[] = [
+    { key: 'total', label: 'Combined total', values: {} },
+    { key: 'bank', label: 'Bank', values: {} },
+    { key: 'investments', label: 'Investments', values: {} },
+    { key: 'net', label: 'Net (in − out)', signed: true, values: {} },
+    { key: 'change', label: 'Change vs prior', signed: true, values: {} },
+  ];
+
+  const accountOrder: { id: string; name: string }[] = [];
+  const seen = new Set<string>();
+  for (const row of history) {
+    for (const account of row.byAccount) {
+      if (seen.has(account.accountId)) continue;
+      seen.add(account.accountId);
+      accountOrder.push({ id: account.accountId, name: account.name });
+    }
+  }
+
+  for (const row of history) {
+    overview[0]!.values[row.period] = row.totalPence;
+    overview[1]!.values[row.period] = row.bankPence;
+    overview[2]!.values[row.period] = row.investmentPence;
+    overview[3]!.values[row.period] = row.netPence;
+    overview[4]!.values[row.period] = row.changePence;
+  }
+
+  const accountBlocks: BalancePivotBlock[] = accountOrder.map((account) => {
+    const values: Record<string, number | null> = {};
+    for (const row of history) {
+      const match = row.byAccount.find((item) => item.accountId === account.id);
+      values[row.period] = match ? match.balancePence : null;
+    }
+    return {
+      id: account.id,
+      title: account.name,
+      rows: [{ key: 'balance', label: 'Account balance', values }],
+    };
+  });
+
+  return {
+    months,
+    blocks: [{ id: 'overview', title: 'Overview', rows: overview }, ...accountBlocks],
+  };
 }
 
 export function accountShade(index: number): string {

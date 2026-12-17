@@ -27,7 +27,7 @@ import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
 import { isSpending, txsInMonths } from '../../domain/engine/analysis';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
-import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
+import { buildBalanceBreakdown } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
 import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
@@ -211,16 +211,19 @@ export default function SnapshotScreen() {
   const healthCardRef = useRef<View>(null);
   const balanceChartRef = useRef<View>(null);
   const averagesCardRef = useRef<View>(null);
+  const totalsCardRef = useRef<View>(null);
   const healthStartedRef = useRef(false);
   const fuStartedRef = useRef(false);
   const balanceDrawStartedRef = useRef(false);
   const averagesStartedRef = useRef(false);
+  const totalsStartedRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
   const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
   const [averagesSlotPlayId, setAveragesSlotPlayId] = useState(0);
+  const [totalsSlotPlayId, setTotalsSlotPlayId] = useState(0);
   const fuFootReveal = useSharedValue(0);
 
   useEffect(() => {
@@ -280,6 +283,13 @@ export default function SnapshotScreen() {
         setAveragesSlotPlayId(1);
       });
     }
+    if (!totalsStartedRef.current) {
+      totalsCardRef.current?.measureInWindow((_x, y, _width, height) => {
+        if (visibleRatioInWindow(y, height) < 0.8) return;
+        totalsStartedRef.current = true;
+        setTotalsSlotPlayId(1);
+      });
+    }
   }, [visibleRatioInWindow]);
 
   useEffect(() => {
@@ -309,6 +319,12 @@ export default function SnapshotScreen() {
   const activeTotalsMonth =
     totalsMonth !== 'all' && totalsMonthsInYear.includes(totalsMonth) ? totalsMonth : 'all';
 
+  /** Re-settle totals figures when year / month / account filters change — only after first scroll-in. */
+  useEffect(() => {
+    if (!totalsStartedRef.current) return;
+    setTotalsSlotPlayId((current) => current + 1);
+  }, [activeTotalsMonth, activeTotalsYear, totalsAccounts]);
+
   const health = useMemo(() => buildHealth(ledger, asOfISO), [asOfISO, ledger]);
   const fu = useMemo(() => buildFuMoney(ledger, asOfISO), [asOfISO, ledger]);
   const balanceMonths = useMemo(
@@ -327,28 +343,11 @@ export default function SnapshotScreen() {
   const balanceStrip = useMemo(() => {
     const bounds = sparklineBounds(activeSparkRange, asOfISO, earliestBalanceMonth);
     if (!bounds) return [];
-    const { points } = buildBalanceSeries(ledger, asOfISO, 'month', {
-      fromMonth: bounds.fromMonth,
-      toMonth: bounds.toMonth,
-    });
-    const history = points.map((point) => ({
-      period: point.period,
-      totalPence: point.totalPence,
-      projected: false as const,
+    return buildBalanceBreakdown(ledger, asOfISO, bounds).rows.map((row) => ({
+      period: row.period,
+      totalPence: row.totalPence,
+      projected: row.projected,
     }));
-    const last = history[history.length - 1];
-    if (!last) return history;
-    const activeSaving = ledger.tweaks.filter((tweak) => tweak.isActive).reduce((sum, tweak) => sum + tweak.monthlySaving, 0);
-    const monthlyDelta = ledger.projection.structuralNetPence + activeSaving;
-    const future = [1, 2, 3].map((offset) => {
-      const period = addMonths(`${last.period}-01`, offset).slice(0, 7);
-      return {
-        period,
-        totalPence: last.totalPence + monthlyDelta * offset,
-        projected: true as const,
-      };
-    });
-    return [...history, ...future];
   }, [activeSparkRange, asOfISO, earliestBalanceMonth, ledger]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(() => {
@@ -598,75 +597,88 @@ export default function SnapshotScreen() {
         </Card>
 
         <Card>
-          <SectionTitle
-            icon="calculator-outline"
-            infoLabel="Totals tip"
-            onInfo={() => setTotalsTip(true)}
-            title="Totals"
-          />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-            {totalsYears.map((year) => (
-              <Pressable
-                key={year}
-                onPress={() => {
-                  setTotalsYear(year);
-                  setTotalsMonth('all');
-                }}
-                style={[styles.chip, activeTotalsYear === year && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, activeTotalsYear === year && styles.chipTextOn]}>{year}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-            <Pressable onPress={() => setTotalsMonth('all')} style={[styles.chip, activeTotalsMonth === 'all' && styles.chipOn]}>
-              <Text style={[styles.chipText, activeTotalsMonth === 'all' && styles.chipTextOn]}>All year</Text>
-            </Pressable>
-            {totalsMonthsInYear.map((month) => (
-              <Pressable
-                key={month}
-                onPress={() => setTotalsMonth(month)}
-                style={[styles.chip, activeTotalsMonth === month && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, activeTotalsMonth === month && styles.chipTextOn]}>{formatMonthShort(month)}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-            <Pressable onPress={() => setTotalsAccounts([])} style={[styles.chip, totalsAccounts.length === 0 && styles.chipOn]}>
-              <Text style={[styles.chipText, totalsAccounts.length === 0 && styles.chipTextOn]}>All accounts</Text>
-            </Pressable>
-            {ledger.accounts.map((account) => {
-              const on = totalsAccounts.includes(account.id);
-              return (
-                <Pressable
-                  key={account.id}
-                  onPress={() =>
-                    setTotalsAccounts((current) => (on ? current.filter((id) => id !== account.id) : [...current, account.id]))
-                  }
-                  style={[styles.chip, on && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{account.name}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <View style={styles.avgFigures}>
-            <View style={styles.avgPair}>
-              <PlainFigure color={colors.mint} label="Total in" amount={totals.incomePence} />
-              <PlainFigure color={colors.coral} label="Total out" amount={totals.spendingPence} />
-            </View>
-            <PlainFigure
-              color={colors.sky}
-              label="Leftover"
-              amount={totals.leftoverPence}
-              signed
-              size="secondary"
+          <View ref={totalsCardRef} collapsable={false} onLayout={updateHealthVisibility}>
+            <SectionTitle
+              icon="calculator-outline"
+              infoLabel="Totals tip"
+              onInfo={() => setTotalsTip(true)}
+              title="Totals"
             />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+              {totalsYears.map((year) => (
+                <Pressable
+                  key={year}
+                  onPress={() => {
+                    setTotalsYear(year);
+                    setTotalsMonth('all');
+                  }}
+                  style={[styles.chip, activeTotalsYear === year && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, activeTotalsYear === year && styles.chipTextOn]}>{year}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+              <Pressable onPress={() => setTotalsMonth('all')} style={[styles.chip, activeTotalsMonth === 'all' && styles.chipOn]}>
+                <Text style={[styles.chipText, activeTotalsMonth === 'all' && styles.chipTextOn]}>All year</Text>
+              </Pressable>
+              {totalsMonthsInYear.map((month) => (
+                <Pressable
+                  key={month}
+                  onPress={() => setTotalsMonth(month)}
+                  style={[styles.chip, activeTotalsMonth === month && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, activeTotalsMonth === month && styles.chipTextOn]}>{formatMonthShort(month)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+              <Pressable onPress={() => setTotalsAccounts([])} style={[styles.chip, totalsAccounts.length === 0 && styles.chipOn]}>
+                <Text style={[styles.chipText, totalsAccounts.length === 0 && styles.chipTextOn]}>All accounts</Text>
+              </Pressable>
+              {ledger.accounts.map((account) => {
+                const on = totalsAccounts.includes(account.id);
+                return (
+                  <Pressable
+                    key={account.id}
+                    onPress={() =>
+                      setTotalsAccounts((current) => (on ? current.filter((id) => id !== account.id) : [...current, account.id]))
+                    }
+                    style={[styles.chip, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{account.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <View style={styles.avgFigures}>
+              <View style={styles.avgPair}>
+                <PlainFigure
+                  color={colors.mint}
+                  label="Total in"
+                  amount={totals.incomePence}
+                  slotPlayId={totalsSlotPlayId}
+                />
+                <PlainFigure
+                  color={colors.coral}
+                  label="Total out"
+                  amount={totals.spendingPence}
+                  slotPlayId={totalsSlotPlayId}
+                />
+              </View>
+              <PlainFigure
+                color={colors.sky}
+                label="Leftover"
+                amount={totals.leftoverPence}
+                signed
+                size="secondary"
+                slotPlayId={totalsSlotPlayId}
+              />
+            </View>
+            <Text style={styles.note}>
+              {totals.monthCount} months · {totals.positiveMonths} of {totals.monthCount} left something over
+            </Text>
           </View>
-          <Text style={styles.note}>
-            {totals.monthCount} months · {totals.positiveMonths} of {totals.monthCount} left something over
-          </Text>
         </Card>
 
         <Card>
@@ -1020,11 +1032,12 @@ function HomeBalanceTimeline({
   const [scrubSlotLive, setScrubSlotLive] = useState(false);
   const pointsRef = useRef(points);
   pointsRef.current = points;
-  const HISTORY_DRAW_MS = 2025;
-  const PROJECTION_DRAW_MS = 844;
-  const CHROME_FADE_MS = 405;
-  const BALANCE_SLOT_MS = 642;
-  const BALANCE_SLOT_STAGGER_MS = 17;
+  /** Enter timeline (another ~25% compress; same proportions / easing). */
+  const HISTORY_DRAW_MS = 1139;
+  const PROJECTION_DRAW_MS = 475;
+  const CHROME_FADE_MS = 228;
+  const BALANCE_SLOT_MS = 362;
+  const BALANCE_SLOT_STAGGER_MS = 10;
   const BALANCE_SLOT_SETTLE_STEPS = 2;
   const BALANCE_SLOT_EASE = Easing.bezier(0.02, 0.0, 0.01, 1);
   /**
@@ -1035,10 +1048,10 @@ function HomeBalanceTimeline({
   const SCRUB_SLOT_STAGGER_MS = BALANCE_SLOT_STAGGER_MS;
   const SCRUB_SLOT_SETTLE_STEPS = BALANCE_SLOT_SETTLE_STEPS;
   const SCRUB_SLOT_EASE = BALANCE_SLOT_EASE;
-  /** Projection still starts this far before the 2.025s end. */
-  const PROJECTION_LEAD_MS = 185;
-  /** Number fade + settle start ~0.338s before the 2.025s end (t≈1.687s). */
-  const NUMBER_LEAD_MS = 338;
+  /** Projection still starts this far before the history draw end. */
+  const PROJECTION_LEAD_MS = 104;
+  /** Number fade + settle start this far before the history draw end (t≈0.948s). */
+  const NUMBER_LEAD_MS = 191;
   const LINE_EASE = Easing.bezier(0.04, 0.0, 0.02, 1);
 
   useEffect(() => {
@@ -1096,7 +1109,7 @@ function HomeBalanceTimeline({
   const projectionMaskProps = useAnimatedProps(() => ({
     strokeDashoffset: projectionPathLength * (1 - projectionProgress.value),
   }));
-  /** Fill tracks the same historyProgress clock as the line (2.025s / 0.04,0,0.02,1). */
+  /** Fill tracks the same historyProgress clock as the line (1.139s / 0.04,0,0.02,1). */
   const areaClipProps = useAnimatedProps(() => {
     const first = historyFirstXSV.value;
     const last = historyLastXSV.value;
@@ -1278,6 +1291,7 @@ function HomeBalanceTimeline({
                 strokeDasharray="5 5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                strokeOpacity={0.45}
                 strokeWidth={1.5}
               />
             ) : null}
@@ -1398,6 +1412,12 @@ function HomeBalanceTimeline({
           ) : null}
         </View>
       </GestureDetector>
+      <Pressable
+        onPress={() => router.push({ pathname: '/balance-breakdown', params: { range } })}
+        style={[styles.planLink, styles.balanceBreakdownLink]}
+      >
+        <Text style={styles.planLinkText}>See full breakdown →</Text>
+      </Pressable>
     </View>
   );
 }
@@ -1850,6 +1870,7 @@ const styles = StyleSheet.create({
   },
   planLink: { flexShrink: 1, paddingVertical: 2 },
   averagesBreakdownLink: { marginTop: 12 },
+  balanceBreakdownLink: { marginTop: 10 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
   fuLinkSkeletonLayer: { bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
