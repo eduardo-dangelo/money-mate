@@ -10,16 +10,17 @@ import Reanimated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, LinearGradient, Line, Mask, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { UploadEmpty } from '../../components/UploadEmpty';
-import { BankLogo } from '../../components/BankLogo';
+import { AccountSourcesChips } from '../../components/AccountSources';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
 import { StaggerEnter } from '../../components/StaggerEnter';
-import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
+import { AppMark, Card, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
 import { isSpending, txsInMonths } from '../../domain/engine/analysis';
@@ -33,6 +34,10 @@ import { formatGBP } from '../../domain/money';
 import type { DocumentType, Ledger } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
 import { colors } from '../../theme/tokens';
+
+const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
+const AnimatedRect = Reanimated.createAnimatedComponent(Rect);
 
 function bandLabel(band: HealthBand | null): string {
   if (band === 'thriving') return 'Thriving';
@@ -168,10 +173,13 @@ export default function SnapshotScreen() {
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
   const healthCardRef = useRef<View>(null);
+  const balanceChartRef = useRef<View>(null);
   const healthStartedRef = useRef(false);
   const fuStartedRef = useRef(false);
+  const balanceDrawStartedRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
   const [fuPlayId, setFuPlayId] = useState(0);
+  const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
   const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
   const fuFootReveal = useSharedValue(0);
@@ -194,14 +202,27 @@ export default function SnapshotScreen() {
   const fuFootRevealStyle = useAnimatedStyle(() => ({ opacity: fuFootReveal.value }));
   const fuFootSkeletonStyle = useAnimatedStyle(() => ({ opacity: 1 - fuFootReveal.value }));
 
-  const updateHealthVisibility = useCallback(() => {
-    if (healthStartedRef.current && fuStartedRef.current) return;
-    healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
-      if (height <= 0) return;
+  const visibleRatioInWindow = useCallback(
+    (y: number, height: number) => {
+      if (height <= 0) return 0;
       const visibleTop = Math.max(0, y);
       const visibleBottom = Math.min(windowHeight, y + height);
-      const visibleRatio = Math.max(0, visibleBottom - visibleTop) / height;
-      if (visibleRatio < 0.8) return;
+      return Math.max(0, visibleBottom - visibleTop) / height;
+    },
+    [windowHeight],
+  );
+
+  const updateHealthVisibility = useCallback(() => {
+    if (!balanceDrawStartedRef.current) {
+      balanceChartRef.current?.measureInWindow((_x, y, _width, height) => {
+        if (visibleRatioInWindow(y, height) < 0.8) return;
+        balanceDrawStartedRef.current = true;
+        setBalanceDrawPlayId(1);
+      });
+    }
+    if (healthStartedRef.current && fuStartedRef.current) return;
+    healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
+      if (visibleRatioInWindow(y, height) < 0.8) return;
       if (!healthStartedRef.current) {
         healthStartedRef.current = true;
         setHealthPlayId(1);
@@ -212,7 +233,7 @@ export default function SnapshotScreen() {
         setFuPlayId(1);
       }
     });
-  }, [windowHeight]);
+  }, [visibleRatioInWindow]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(updateHealthVisibility);
@@ -322,14 +343,17 @@ export default function SnapshotScreen() {
   const score = health.score ?? 0;
   const sparkline =
     balanceStrip.length > 0 ? (
-      <HomeBalanceTimeline
-        asOfISO={asOfISO}
-        availableRanges={availableSparkRanges}
-        onInfo={() => setBalanceTip(true)}
-        onRangeChange={setSparkRange}
-        points={balanceStrip}
-        range={activeSparkRange}
-      />
+      <View ref={balanceChartRef} collapsable={false} onLayout={updateHealthVisibility}>
+        <HomeBalanceTimeline
+          asOfISO={asOfISO}
+          availableRanges={availableSparkRanges}
+          drawPlayId={balanceDrawPlayId}
+          onInfo={() => setBalanceTip(true)}
+          onRangeChange={setSparkRange}
+          points={balanceStrip}
+          range={activeSparkRange}
+        />
+      </View>
     ) : null;
   const accountsBlock = (
     <AccountsSourcesBlock onOpenSources={() => router.push('/files')} sources={accountSources} />
@@ -830,12 +854,6 @@ function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
   return [...banks, ...files, ...manuals];
 }
 
-function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
-  if (item.kind === 'bank') return <BankLogo provider={item.title} />;
-  if (item.kind === 'manual') return <IconBubble name="create-outline" tint={colors.amber} />;
-  return <IconBubble name="document-text-outline" />;
-}
-
 function AccountsSourcesBlock({
   onOpenSources,
   sources,
@@ -848,13 +866,7 @@ function AccountsSourcesBlock({
     <View style={styles.accountsBlock}>
       <Text style={styles.accountsTitle}>Accounts & sources</Text>
       {preview.length > 0 ? (
-        <View style={styles.accountsIcons}>
-          {preview.map((item) => (
-            <Pressable key={item.id} onPress={onOpenSources}>
-              <AccountSourceIcon item={item} />
-            </Pressable>
-          ))}
-        </View>
+        <AccountSourcesChips onPress={onOpenSources} sources={preview} />
       ) : (
         <Text style={styles.fuFoot}>No banks, files, or manual inputs yet.</Text>
       )}
@@ -887,6 +899,7 @@ function nearestSeriesIndex(xs: number[], x: number): number {
 function HomeBalanceTimeline({
   asOfISO,
   availableRanges,
+  drawPlayId,
   onInfo,
   onRangeChange,
   points,
@@ -894,6 +907,7 @@ function HomeBalanceTimeline({
 }: {
   asOfISO: string;
   availableRanges: SparklineRange[];
+  drawPlayId: number;
   onInfo: () => void;
   onRangeChange: (range: SparklineRange) => void;
   points: HomeBalancePoint[];
@@ -938,6 +952,119 @@ function HomeBalanceTimeline({
   const activePoint = points[activeIndex];
   const activeLabelY = activePt ? activePt.y - 10 : 0;
   const scrubbing = scrubIndex !== null;
+  const historyPathLength = useMemo(() => {
+    if (viewport <= 0 || historyCount < 2) return 0;
+    let length = 0;
+    for (let index = 1; index < historyCount; index += 1) {
+      const prev = pts[index - 1]!;
+      const next = pts[index]!;
+      length += Math.hypot(next.x - prev.x, next.y - prev.y);
+    }
+    // Tiny overshoot — keep visual end close to progress≈1 so handoff isn’t waiting on a fake crawl.
+    return length * 1.02;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional geometry keys
+  }, [historyCount, max, min, rangeKey, slot, viewport]);
+
+  const projectionPathLength = useMemo(() => {
+    if (viewport <= 0 || projectedPts.length < 2) return 0;
+    let length = 0;
+    for (let index = 1; index < projectedPts.length; index += 1) {
+      const prev = projectedPts[index - 1]!;
+      const next = projectedPts[index]!;
+      length += Math.hypot(next.x - prev.x, next.y - prev.y);
+    }
+    return length * 1.02;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional geometry keys
+  }, [bridgeIndex, max, min, rangeKey, slot, viewport, projectedPts.length]);
+
+  const historyProgress = useSharedValue(0);
+  const projectionProgress = useSharedValue(0);
+  const chromeOpacity = useSharedValue(0);
+  const historyFirstXSV = useSharedValue(0);
+  const historyLastXSV = useSharedValue(0);
+  const [drawReady, setDrawReady] = useState(false);
+  const [balanceSlotPlayId, setBalanceSlotPlayId] = useState(0);
+  const HISTORY_DRAW_MS = 2025;
+  const PROJECTION_DRAW_MS = 844;
+  const CHROME_FADE_MS = 405;
+  const BALANCE_SLOT_MS = 642;
+  const BALANCE_SLOT_STAGGER_MS = 17;
+  const BALANCE_SLOT_SETTLE_STEPS = 2;
+  const BALANCE_SLOT_EASE = Easing.bezier(0.02, 0.0, 0.01, 1);
+  /** Projection still starts this far before the 2.025s end. */
+  const PROJECTION_LEAD_MS = 185;
+  /** Number fade + settle start ~0.338s before the 2.025s end (t≈1.687s). */
+  const NUMBER_LEAD_MS = 338;
+  const LINE_EASE = Easing.bezier(0.04, 0.0, 0.02, 1);
+
+  useEffect(() => {
+    const first = historyPts[0]?.x ?? 0;
+    const last = historyPts[historyCount - 1]?.x ?? first;
+    historyFirstXSV.value = first;
+    historyLastXSV.value = last;
+  }, [historyCount, historyFirstXSV, historyLastXSV, historyPts, rangeKey, slot, viewport]);
+
+  useEffect(() => {
+    if (drawPlayId <= 0 || historyPathLength <= 0) {
+      historyProgress.value = 0;
+      projectionProgress.value = 0;
+      chromeOpacity.value = 0;
+      setDrawReady(false);
+      setBalanceSlotPlayId(0);
+      return;
+    }
+    setDrawReady(false);
+    setBalanceSlotPlayId(0);
+    historyProgress.value = 0;
+    projectionProgress.value = 0;
+    chromeOpacity.value = 0;
+
+    const markReady = () => setDrawReady(true);
+    const startBalanceSlot = () => setBalanceSlotPlayId((current) => current + 1);
+    const hasProjection = projectionPathLength > 0;
+    const projectionAt = Math.max(0, HISTORY_DRAW_MS - PROJECTION_LEAD_MS);
+    const numberAt = Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS);
+
+    historyProgress.value = withTiming(1, { duration: HISTORY_DRAW_MS, easing: LINE_EASE }, (finished) => {
+      if (finished && !hasProjection) runOnJS(markReady)();
+    });
+
+    chromeOpacity.value = withDelay(
+      numberAt,
+      withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
+    );
+    const numberTimer = setTimeout(startBalanceSlot, numberAt);
+    if (hasProjection) {
+      projectionProgress.value = withDelay(
+        projectionAt,
+        withTiming(1, { duration: PROJECTION_DRAW_MS, easing: Easing.bezier(0.04, 0.0, 0.02, 1) }, (finished) => {
+          if (finished) runOnJS(markReady)();
+        }),
+      );
+    }
+
+    return () => clearTimeout(numberTimer);
+  }, [chromeOpacity, drawPlayId, historyPathLength, historyProgress, projectionPathLength, projectionProgress, rangeKey]);
+
+  const historyLineProps = useAnimatedProps(() => ({
+    strokeDashoffset: historyPathLength * (1 - historyProgress.value),
+  }));
+  const projectionMaskProps = useAnimatedProps(() => ({
+    strokeDashoffset: projectionPathLength * (1 - projectionProgress.value),
+  }));
+  /** Fill tracks the same historyProgress clock as the line (2.025s / 0.04,0,0.02,1). */
+  const areaClipProps = useAnimatedProps(() => {
+    const first = historyFirstXSV.value;
+    const last = historyLastXSV.value;
+    const tipX = first + (last - first) * historyProgress.value;
+    return { width: Math.max(tipX + 2, 0) };
+  });
+  const chromeRevealProps = useAnimatedProps(() => ({
+    opacity: chromeOpacity.value,
+  }));
+  const chromeRevealStyle = useAnimatedStyle(() => ({
+    opacity: chromeOpacity.value,
+  }));
 
   const applyScrubX = useCallback((x: number) => {
     const series = ptsRef.current;
@@ -1011,6 +1138,32 @@ function HomeBalanceTimeline({
                 <Stop offset="0" stopColor={colors.violet} stopOpacity="0.32" />
                 <Stop offset="1" stopColor={colors.violet} stopOpacity="0.04" />
               </LinearGradient>
+              {projectedPts.length > 1 && projectionPathLength > 0 ? (
+                <Mask
+                  height={height}
+                  id="homeBalanceProjectionReveal"
+                  maskUnits="userSpaceOnUse"
+                  width={chartWidth}
+                  x={0}
+                  y={0}
+                >
+                  <AnimatedPath
+                    animatedProps={projectionMaskProps}
+                    d={linePath(projectedPts)}
+                    fill="none"
+                    stroke="white"
+                    strokeDasharray={`${projectionPathLength} ${projectionPathLength}`}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={4}
+                  />
+                </Mask>
+              ) : null}
+              {historyPts.length > 1 ? (
+                <ClipPath id="homeBalanceAreaClip">
+                  <AnimatedRect animatedProps={areaClipProps} height={height} x={0} y={0} />
+                </ClipPath>
+              ) : null}
             </Defs>
             {points.map((point, index) => {
               if (!labeledIndexes.has(index)) return null;
@@ -1028,21 +1181,30 @@ function HomeBalanceTimeline({
                 />
               );
             })}
-            {historyPts.length > 1 ? <Path d={areaPath(historyPts, chartBottom)} fill="url(#homeBalanceFill)" /> : null}
-            {historyPts.length > 0 ? (
+            {historyPts.length > 1 ? (
               <Path
+                clipPath="url(#homeBalanceAreaClip)"
+                d={areaPath(historyPts, chartBottom)}
+                fill="url(#homeBalanceFill)"
+              />
+            ) : null}
+            {historyPts.length > 0 ? (
+              <AnimatedPath
+                animatedProps={historyLineProps}
                 d={linePath(historyPts)}
                 fill="none"
                 stroke={colors.violet}
+                strokeDasharray={historyPathLength > 0 ? `${historyPathLength} ${historyPathLength}` : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth={1.5}
+                strokeWidth={3}
               />
             ) : null}
             {projectedPts.length > 1 ? (
               <Path
                 d={linePath(projectedPts)}
                 fill="none"
+                mask={projectionPathLength > 0 ? 'url(#homeBalanceProjectionReveal)' : undefined}
                 stroke={colors.lavender}
                 strokeDasharray="5 5"
                 strokeLinecap="round"
@@ -1050,7 +1212,7 @@ function HomeBalanceTimeline({
                 strokeWidth={1.5}
               />
             ) : null}
-            {scrubbing && activePt ? (
+            {scrubbing && activePt && drawReady ? (
               <Line
                 stroke={colors.pearl}
                 strokeOpacity={0.18}
@@ -1062,24 +1224,13 @@ function HomeBalanceTimeline({
               />
             ) : null}
             {activePt ? (
-              <Circle
+              <AnimatedCircle
+                animatedProps={chromeRevealProps}
                 cx={activePt.x}
                 cy={activePt.y}
                 fill={activePoint?.projected ? colors.lavender : colors.violet}
-                r={2.5}
+                r={4}
               />
-            ) : null}
-            {activePt && activePoint ? (
-              <SvgText
-                fill={colors.pearl}
-                fontFamily={fonts.semibold}
-                fontSize="13"
-                textAnchor="middle"
-                x={activePt.x}
-                y={activeLabelY}
-              >
-                {formatGBP(activePoint.totalPence)}
-              </SvgText>
             ) : null}
             {points.map((point, index) => {
               if (!labeledIndexes.has(index)) return null;
@@ -1099,6 +1250,33 @@ function HomeBalanceTimeline({
               );
             })}
           </Svg>
+          {activePt && activePoint ? (
+            <Reanimated.View
+              pointerEvents="none"
+              style={[
+                styles.balanceSlotLabel,
+                chromeRevealStyle,
+                {
+                  left: activePt.x,
+                  top: activeLabelY - 14,
+                  transform: [{ translateX: -Math.min(formatGBP(activePoint.totalPence).length * 4.2, 48) }],
+                },
+              ]}
+            >
+              <SlotMachineNumber
+                color={colors.pearl}
+                durationMs={BALANCE_SLOT_MS}
+                easing={BALANCE_SLOT_EASE}
+                fontFamily={fonts.semibold}
+                fontSize={13}
+                playId={balanceSlotPlayId}
+                settleSteps={BALANCE_SLOT_SETTLE_STEPS}
+                spins={0}
+                staggerMs={BALANCE_SLOT_STAGGER_MS}
+                text={formatGBP(activePoint.totalPence)}
+              />
+            </Reanimated.View>
+          ) : null}
         </View>
       </GestureDetector>
     </View>
@@ -1207,8 +1385,6 @@ function PlainFigure({
     </View>
   );
 }
-
-const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 
 function HealthGauge({
   actions,
@@ -1398,7 +1574,8 @@ const styles = StyleSheet.create({
   timeline: { alignSelf: 'stretch', width: '100%' },
   timelineHead: { marginBottom: -6 },
   sparkRangeRow: { flexDirection: 'row', gap: 8, marginBottom: 8, paddingRight: 4 },
-  sparkChart: { alignSelf: 'stretch', width: '100%' },
+  sparkChart: { alignSelf: 'stretch', position: 'relative', width: '100%' },
+  balanceSlotLabel: { position: 'absolute', zIndex: 2 },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   titleRow: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 8, paddingRight: 8 },
   sectionTitle: { color: colors.pearl, flexShrink: 1, fontFamily: fonts.display, fontSize: 18 },
@@ -1467,7 +1644,6 @@ const styles = StyleSheet.create({
   fuBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 6, marginTop: 14, paddingTop: 14 },
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
   accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
-  accountsIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fuHero: { marginTop: 0 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
   fuFootSkeletonLayer: { left: 0, position: 'absolute', right: 0, top: 6 },

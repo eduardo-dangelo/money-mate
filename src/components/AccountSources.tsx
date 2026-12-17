@@ -1,10 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeInRight } from 'react-native-reanimated';
 import type { DocumentType, Ledger } from '../domain/types';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { BankLogo } from './BankLogo';
 import { IconBubble } from './ui';
+
+/** Soft horizontal cascade for the logo chip row (mirrors StaggerEnter, from the right). */
+const CHIP_ENTER_MS = 360;
+const CHIP_STAGGER_MS = 48;
+const CHIP_SLIDE_X = 10;
 
 export type AccountSourceKind = 'bank' | 'file' | 'manual';
 
@@ -75,6 +81,34 @@ export function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
   return <IconBubble name="document-text-outline" />;
 }
 
+/** Row of source logo chips with a light right→left cascade-in. */
+export function AccountSourcesChips({
+  onPress,
+  sources,
+}: {
+  onPress: () => void;
+  sources: AccountSourceItem[];
+}) {
+  if (sources.length === 0) return null;
+  return (
+    <View style={styles.chips}>
+      {sources.map((item, index) => (
+        <Animated.View
+          key={item.id}
+          entering={FadeInRight.duration(CHIP_ENTER_MS)
+            .delay(index * CHIP_STAGGER_MS)
+            .easing(Easing.out(Easing.cubic))
+            .withInitialValues({ opacity: 0, translateX: CHIP_SLIDE_X })}
+        >
+          <Pressable onPress={onPress}>
+            <AccountSourceIcon item={item} />
+          </Pressable>
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+
 export function AccountSourcesSections({
   onOpenFile,
   sources,
@@ -134,6 +168,7 @@ export function AccountSourcesSections({
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   list: { gap: 18 },
   section: { gap: 8 },
   sectionTitle: {

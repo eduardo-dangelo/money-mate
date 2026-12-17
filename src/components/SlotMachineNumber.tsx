@@ -12,8 +12,10 @@ import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-const ROLL_DURATION_MS = 3500;
-const DIGIT_STAGGER_MS = 180;
+const DEFAULT_ROLL_DURATION_MS = 3500;
+const DEFAULT_DIGIT_STAGGER_MS = 180;
+const DEFAULT_SPINS = 1;
+const DEFAULT_EASE = Easing.bezier(0.45, 0.02, 0.2, 1);
 
 function SlotDigit({
   digit,
@@ -22,6 +24,11 @@ function SlotDigit({
   fontSize,
   lineHeight,
   color,
+  fontFamily,
+  durationMs,
+  spins,
+  settleSteps,
+  easing,
   onComplete,
 }: {
   digit: number;
@@ -30,41 +37,49 @@ function SlotDigit({
   fontSize: number;
   lineHeight: number;
   color: string;
+  fontFamily: string;
+  durationMs: number;
+  spins: number;
+  /** When > 0, only nudge this many digit steps into place (no full spin). */
+  settleSteps: number;
+  easing: typeof DEFAULT_EASE;
   onComplete?: () => void;
 }) {
-  const spins = 1;
   const translateY = useSharedValue(0);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const lastPlayIdRef = useRef(0);
+  const endOffset =
+    settleSteps > 0 ? -digit * lineHeight : -(spins * 10 + digit) * lineHeight;
+  const startOffset =
+    settleSteps > 0 ? -Math.max(0, digit - settleSteps) * lineHeight : 0;
 
   useEffect(() => {
     if (playId <= 0) {
-      // Idle: show the final digit quietly (not a misleading 0) until visibility triggers the roll.
-      translateY.value = -digit * lineHeight;
+      translateY.value = endOffset;
       return;
     }
+    // Digits can change after settle (e.g. scrub) — snap without re-rolling.
+    if (playId === lastPlayIdRef.current) {
+      translateY.value = endOffset;
+      return;
+    }
+    lastPlayIdRef.current = playId;
     const notify = () => onCompleteRef.current?.();
-    translateY.value = 0;
+    translateY.value = startOffset;
     translateY.value = withDelay(
       delayMs,
-      withTiming(
-        -(spins * 10 + digit) * lineHeight,
-        {
-          duration: ROLL_DURATION_MS,
-          // Slow throughout with a soft settle — calmer digit cycling, not a fast whirl.
-          easing: Easing.bezier(0.45, 0.02, 0.2, 1),
-        },
-        (finished) => {
-          if (finished) runOnJS(notify)();
-        },
-      ),
+      withTiming(endOffset, { duration: durationMs, easing }, (finished) => {
+        if (finished) runOnJS(notify)();
+      }),
     );
-  }, [delayMs, digit, lineHeight, playId, spins, translateY]);
+  }, [delayMs, durationMs, easing, endOffset, playId, startOffset, translateY]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
+  const stripSpins = settleSteps > 0 ? 0 : spins;
   const strip: number[] = [];
-  for (let spin = 0; spin <= spins; spin += 1) {
+  for (let spin = 0; spin <= stripSpins; spin += 1) {
     for (const value of DIGITS) strip.push(value);
   }
 
@@ -74,7 +89,7 @@ function SlotDigit({
         {strip.map((value, index) => (
           <Text
             key={`${value}-${index}`}
-            style={[styles.digit, { color, fontSize, height: lineHeight, lineHeight }]}
+            style={[styles.digit, { color, fontFamily, fontSize, height: lineHeight, lineHeight }]}
           >
             {value}
           </Text>
@@ -84,27 +99,43 @@ function SlotDigit({
   );
 }
 
-/** Slot-style digit roll for a formatted number (e.g. runway months). */
+/** Slot-style digit roll for a formatted number (e.g. runway months or £ amounts). */
 export function SlotMachineNumber({
   value,
   playId,
   decimals = 1,
   fontSize = 28,
   color = colors.pearl,
+  fontFamily = fonts.hero,
   style,
   suffix,
+  text,
+  durationMs = DEFAULT_ROLL_DURATION_MS,
+  staggerMs = DEFAULT_DIGIT_STAGGER_MS,
+  spins = DEFAULT_SPINS,
+  settleSteps = 0,
+  easing = DEFAULT_EASE,
   onSettled,
 }: {
-  value: number;
+  value?: number;
   playId: number;
   decimals?: number;
   fontSize?: number;
   color?: string;
+  fontFamily?: string;
   style?: StyleProp<ViewStyle>;
   suffix?: string;
+  /** When set, rendered instead of `value.toFixed(decimals)` (supports £, commas, etc.). */
+  text?: string;
+  durationMs?: number;
+  staggerMs?: number;
+  spins?: number;
+  /** Subtle settle: only shift this many digit steps (e.g. 2) instead of a full spin. */
+  settleSteps?: number;
+  easing?: typeof DEFAULT_EASE;
   onSettled?: () => void;
 }) {
-  const chars = value.toFixed(decimals).split('');
+  const chars = (text ?? (value ?? 0).toFixed(decimals)).split('');
   const lineHeight = Math.round(fontSize * 1.15);
   const digitSlots = chars
     .map((char, index) => ({ char, index }))
@@ -119,9 +150,12 @@ export function SlotMachineNumber({
   return (
     <View style={[styles.row, style]}>
       {chars.map((char, index) => {
-        if (char === '.' || char === '-' || char === ',') {
+        if (char === '.' || char === '-' || char === ',' || char === '£') {
           return (
-            <Text key={`s-${index}`} style={[styles.digit, { color, fontSize, height: lineHeight, lineHeight }]}>
+            <Text
+              key={`s-${index}`}
+              style={[styles.digit, { color, fontFamily, fontSize, height: lineHeight, lineHeight }]}
+            >
               {char}
             </Text>
           );
@@ -129,7 +163,10 @@ export function SlotMachineNumber({
         const digit = Number(char);
         if (!Number.isFinite(digit)) {
           return (
-            <Text key={`s-${index}`} style={[styles.digit, { color, fontSize, height: lineHeight, lineHeight }]}>
+            <Text
+              key={`s-${index}`}
+              style={[styles.digit, { color, fontFamily, fontSize, height: lineHeight, lineHeight }]}
+            >
               {char}
             </Text>
           );
@@ -138,17 +175,22 @@ export function SlotMachineNumber({
           <SlotDigit
             key={`d-${index}-${playId}`}
             color={color}
-            delayMs={index * DIGIT_STAGGER_MS}
+            delayMs={index * staggerMs}
             digit={digit}
+            durationMs={durationMs}
+            easing={easing}
+            fontFamily={fontFamily}
             fontSize={fontSize}
             lineHeight={lineHeight}
             onComplete={index === lastDigitIndex ? onSettled : undefined}
             playId={playId}
+            settleSteps={settleSteps}
+            spins={spins}
           />
         );
       })}
       {suffix ? (
-        <Text style={[styles.suffix, { color, fontSize, lineHeight }]}>{suffix}</Text>
+        <Text style={[styles.suffix, { color, fontFamily, fontSize, lineHeight }]}>{suffix}</Text>
       ) : null}
     </View>
   );
@@ -158,13 +200,11 @@ const styles = StyleSheet.create({
   row: { alignItems: 'flex-end', flexDirection: 'row' },
   digitWindow: { overflow: 'hidden' },
   digit: {
-    fontFamily: fonts.hero,
     letterSpacing: -0.8,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
   suffix: {
-    fontFamily: fonts.hero,
     letterSpacing: -0.8,
     marginLeft: 6,
   },
