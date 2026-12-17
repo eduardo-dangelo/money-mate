@@ -53,13 +53,6 @@ function bandColor(band: HealthBand | null): string {
   return colors.amber;
 }
 
-const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  essentials: 'home-outline',
-  agreements: 'document-text-outline',
-  everyday: 'cafe-outline',
-  subscriptions: 'play-circle-outline',
-};
-
 /** Flip to false to show the Account balance sparkline without a Card wrapper. */
 const SPARKLINE_IN_CARD = true;
 
@@ -157,7 +150,7 @@ function FuLinkSkeleton({ width }: { width: number }) {
 export default function SnapshotScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const { ledger, asOfISO, updateSettings } = useLedger();
+  const { ledger, asOfISO } = useLedger();
   const name = ledger.profile.displayName || 'Sam';
 
   const [granularity, setGranularity] = useState<Granularity>('month');
@@ -174,14 +167,17 @@ export default function SnapshotScreen() {
   const [whereTip, setWhereTip] = useState(false);
   const healthCardRef = useRef<View>(null);
   const balanceChartRef = useRef<View>(null);
+  const averagesCardRef = useRef<View>(null);
   const healthStartedRef = useRef(false);
   const fuStartedRef = useRef(false);
   const balanceDrawStartedRef = useRef(false);
+  const averagesStartedRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
   const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
+  const [averagesSlotPlayId, setAveragesSlotPlayId] = useState(0);
   const fuFootReveal = useSharedValue(0);
 
   useEffect(() => {
@@ -220,19 +216,27 @@ export default function SnapshotScreen() {
         setBalanceDrawPlayId(1);
       });
     }
-    if (healthStartedRef.current && fuStartedRef.current) return;
-    healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
-      if (visibleRatioInWindow(y, height) < 0.8) return;
-      if (!healthStartedRef.current) {
-        healthStartedRef.current = true;
-        setHealthPlayId(1);
-      }
-      if (!fuStartedRef.current) {
-        fuStartedRef.current = true;
-        setFuFootReady(false);
-        setFuPlayId(1);
-      }
-    });
+    if (!healthStartedRef.current || !fuStartedRef.current) {
+      healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
+        if (visibleRatioInWindow(y, height) < 0.8) return;
+        if (!healthStartedRef.current) {
+          healthStartedRef.current = true;
+          setHealthPlayId(1);
+        }
+        if (!fuStartedRef.current) {
+          fuStartedRef.current = true;
+          setFuFootReady(false);
+          setFuPlayId(1);
+        }
+      });
+    }
+    if (!averagesStartedRef.current) {
+      averagesCardRef.current?.measureInWindow((_x, y, _width, height) => {
+        if (visibleRatioInWindow(y, height) < 0.8) return;
+        averagesStartedRef.current = true;
+        setAveragesSlotPlayId(1);
+      });
+    }
   }, [visibleRatioInWindow]);
 
   useEffect(() => {
@@ -240,7 +244,11 @@ export default function SnapshotScreen() {
     return () => cancelAnimationFrame(frame);
   }, [updateHealthVisibility]);
 
-  const categoriesExpanded = ledger.settings.averagesCategoriesExpanded;
+  /** Re-settle averages figures when Day/Week/Month/Year changes — only after the first scroll-in. */
+  useEffect(() => {
+    if (!averagesStartedRef.current) return;
+    setAveragesSlotPlayId((current) => current + 1);
+  }, [granularity]);
 
   const totalsLedgerMonths = useMemo(
     () => listMonths(ledger).filter((month) => month <= monthKey(asOfISO)),
@@ -491,81 +499,59 @@ export default function SnapshotScreen() {
         </Card>
 
         <Card>
-          <SectionTitle
-            icon="stats-chart-outline"
-            infoLabel="Averages tip"
-            onInfo={() => setAveragesTip(true)}
-            title="Averages"
-          />
-          <View style={styles.filters}>
-            {(['day', 'week', 'month', 'year'] as const).map((option) => (
-              <Pressable key={option} onPress={() => setGranularity(option)} style={[styles.chip, granularity === option && styles.chipOn]}>
-                <Text style={[styles.chipText, granularity === option && styles.chipTextOn]}>
-                  {option === 'day' ? 'Day' : option === 'week' ? 'Week' : option === 'month' ? 'Month' : 'Year'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.avgFigures}>
-            <View style={styles.avgPair}>
-              <PlainFigure
-                color={colors.mint}
-                delta={averages.incomeDelta}
-                label="Average in"
-                amount={averages.incomePence}
-              />
-              <PlainFigure
-                color={colors.coral}
-                delta={averages.spendingDelta}
-                label="Average out"
-                amount={averages.spendingPence}
-              />
+          <View ref={averagesCardRef} collapsable={false} onLayout={updateHealthVisibility}>
+            <SectionTitle
+              icon="stats-chart-outline"
+              infoLabel="Averages tip"
+              onInfo={() => setAveragesTip(true)}
+              title="Averages"
+            />
+            <View style={styles.filters}>
+              {(['day', 'week', 'month', 'year'] as const).map((option) => (
+                <Pressable key={option} onPress={() => setGranularity(option)} style={[styles.chip, granularity === option && styles.chipOn]}>
+                  <Text style={[styles.chipText, granularity === option && styles.chipTextOn]}>
+                    {option === 'day' ? 'Day' : option === 'week' ? 'Week' : option === 'month' ? 'Month' : 'Year'}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
+            <View style={styles.avgFigures}>
+              <View style={styles.avgPair}>
+                <PlainFigure
+                  color={colors.mint}
+                  delta={averages.incomeDelta}
+                  label="Average in"
+                  amount={averages.incomePence}
+                  period={granularity}
+                  slotPlayId={averagesSlotPlayId}
+                />
+                <PlainFigure
+                  color={colors.coral}
+                  delta={averages.spendingDelta}
+                  label="Average out"
+                  amount={averages.spendingPence}
+                  period={granularity}
+                  slotPlayId={averagesSlotPlayId}
+                />
+              </View>
             <PlainFigure
               color={colors.sky}
               delta={averages.leftoverDelta}
               label="Average left over"
               amount={averages.leftoverPence}
+              period={granularity}
               signed
               size="secondary"
+              slotPlayId={averagesSlotPlayId}
             />
-          </View>
-          <Pressable
-            onPress={() => updateSettings({ averagesCategoriesExpanded: !categoriesExpanded })}
-            style={styles.collapseHead}
-          >
-            <Text style={styles.collapseTitle}>Spending by category</Text>
-            <Ionicons color={colors.muted} name={categoriesExpanded ? 'chevron-up' : 'chevron-down'} size={18} />
-          </Pressable>
-          {categoriesExpanded ? (
-            <View style={styles.catList}>
-              {averages.categories.map((item, index) => (
-                <View
-                  key={item.key}
-                  style={[styles.catRow, index === averages.categories.length - 1 && styles.catRowLast]}
-                >
-                  <View style={styles.catMain}>
-                    <View style={styles.catTop}>
-                      <Ionicons
-                        color={colors.lavender}
-                        name={CATEGORY_ICONS[item.key] ?? 'ellipse-outline'}
-                        size={16}
-                      />
-                      <Text style={styles.catLabel}>{item.label}</Text>
-                      <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
-                      <View style={styles.catAmount}>
-                        <Money amount={item.amountPence} size={15} />
-                        <Text style={styles.catPeriod}>{periodSuffix(granularity)}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.track}>
-                      <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
-                    </View>
-                  </View>
-                </View>
-              ))}
             </View>
-          ) : null}
+            <Pressable
+              onPress={() => router.push({ pathname: '/averages-breakdown', params: { granularity } })}
+              style={[styles.planLink, styles.averagesBreakdownLink]}
+            >
+              <Text style={styles.planLinkText}>See full breakdown →</Text>
+            </Pressable>
+          </View>
         </Card>
 
         <Card>
@@ -1352,6 +1338,11 @@ function periodSuffix(period?: Granularity): string | null {
   return null;
 }
 
+const AVERAGES_SLOT_MS = 650;
+const AVERAGES_SLOT_STAGGER_MS = 25;
+const AVERAGES_SLOT_SETTLE_STEPS = 2;
+const AVERAGES_SLOT_EASE = Easing.bezier(0.02, 0.0, 0.01, 1);
+
 function PlainFigure({
   label,
   amount,
@@ -1359,6 +1350,8 @@ function PlainFigure({
   delta,
   signed,
   size = 'primary',
+  slotPlayId,
+  period,
 }: {
   label: string;
   amount: number;
@@ -1366,19 +1359,43 @@ function PlainFigure({
   delta?: number;
   signed?: boolean;
   size?: 'primary' | 'secondary';
+  slotPlayId?: number;
+  period?: Granularity;
 }) {
   const prefix = signed ? (amount > 0 ? '+' : amount < 0 ? '−' : '') : '';
+  const amountText = `${prefix}${formatGBP(Math.abs(amount))}`;
+  const fontSize = size === 'secondary' ? 28 : 36;
+  const unit = periodSuffix(period);
   return (
     <View style={styles.plainFigure}>
       <Text style={styles.plainLead}>{label}</Text>
-      <Text
-        style={[styles.plainAmount, size === 'secondary' && styles.plainAmountSecondary, { color }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {prefix}
-        {formatGBP(Math.abs(amount))}
-      </Text>
+      {slotPlayId !== undefined ? (
+        <SlotMachineNumber
+          color={color}
+          durationMs={AVERAGES_SLOT_MS}
+          easing={AVERAGES_SLOT_EASE}
+          fontFamily={fonts.hero}
+          fontSize={fontSize}
+          playId={slotPlayId}
+          settleSteps={AVERAGES_SLOT_SETTLE_STEPS}
+          spins={0}
+          staggerMs={AVERAGES_SLOT_STAGGER_MS}
+          suffix={unit ?? undefined}
+          suffixMuted={Boolean(unit)}
+          text={amountText}
+        />
+      ) : (
+        <View style={styles.plainAmountRow}>
+          <Text
+            style={[styles.plainAmount, size === 'secondary' && styles.plainAmountSecondary, { color }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {amountText}
+          </Text>
+          {unit ? <Text style={styles.plainPeriod}>{unit}</Text> : null}
+        </View>
+      )}
       {delta !== undefined && delta !== 0 ? (
         <Text style={[styles.delta, delta > 0 ? styles.deltaUp : styles.deltaDown]}>{delta > 0 ? '↑' : '↓'}</Text>
       ) : null}
@@ -1631,6 +1648,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   planLink: { flexShrink: 1, paddingVertical: 2 },
+  averagesBreakdownLink: { marginTop: 12 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
   fuLinkSkeletonLayer: { bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
@@ -1668,6 +1686,7 @@ const styles = StyleSheet.create({
   avgPair: { flexDirection: 'row', gap: 16 },
   plainFigure: { flex: 1, gap: 2 },
   plainLead: { color: colors.muted, fontFamily: fonts.body, fontSize: 14 },
+  plainAmountRow: { alignItems: 'baseline', flexDirection: 'row' },
   plainAmount: {
     fontFamily: fonts.hero,
     fontSize: 36,
@@ -1678,31 +1697,20 @@ const styles = StyleSheet.create({
     fontSize: 28,
     letterSpacing: -0.8,
   },
+  plainPeriod: {
+    color: colors.muted,
+    fontFamily: fonts.hero,
+    fontSize: 14,
+    marginLeft: 4,
+    opacity: 0.55,
+  },
   delta: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 14, marginTop: 2 },
   deltaUp: { color: colors.mint },
   deltaDown: { color: colors.coral },
   note: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, marginTop: 10 },
-  collapseHead: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 16,
-    paddingBottom: 4,
-  },
   collapseTitle: { color: colors.pearl, fontFamily: fonts.medium, fontSize: 15 },
-  catList: { paddingBottom: 4 },
-  catRow: {
-    borderBottomColor: colors.hairline,
-    borderBottomWidth: 1,
-    paddingVertical: 12,
-  },
-  catRowLast: { borderBottomWidth: 0, paddingBottom: 2 },
-  catMain: { gap: 8 },
-  catTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   catLabel: { color: colors.pearl, flexShrink: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
   catShare: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
-  catAmount: { flex: 1, alignItems: 'baseline', flexDirection: 'row', gap: 4, justifyContent: 'flex-end' },
-  catPeriod: { color: colors.muted, fontFamily: fonts.body, fontSize: 11, opacity: 0.75 },
   spentLabel: { color: colors.muted, fontFamily: fonts.medium, fontSize: 12, marginBottom: 4 },
   shareRow: { gap: 6, marginTop: 12 },
   shareCopy: { flexDirection: 'row', justifyContent: 'space-between' },

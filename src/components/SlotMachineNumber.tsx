@@ -109,6 +109,7 @@ export function SlotMachineNumber({
   fontFamily = fonts.hero,
   style,
   suffix,
+  suffixMuted = false,
   text,
   durationMs = DEFAULT_ROLL_DURATION_MS,
   staggerMs = DEFAULT_DIGIT_STAGGER_MS,
@@ -125,6 +126,8 @@ export function SlotMachineNumber({
   fontFamily?: string;
   style?: StyleProp<ViewStyle>;
   suffix?: string;
+  /** Smaller, faded muted-gray suffix (e.g. `/m`) — static, not part of the digit roll. */
+  suffixMuted?: boolean;
   /** When set, rendered instead of `value.toFixed(decimals)` (supports £, commas, etc.). */
   text?: string;
   durationMs?: number;
@@ -190,14 +193,30 @@ export function SlotMachineNumber({
         );
       })}
       {suffix ? (
-        <Text style={[styles.suffix, { color, fontFamily, fontSize, lineHeight }]}>{suffix}</Text>
+        <Text
+          style={[
+            styles.suffix,
+            suffixMuted
+              ? {
+                  color: colors.muted,
+                  fontFamily,
+                  fontSize: Math.max(11, Math.round(fontSize * 0.38)),
+                  marginLeft: 4,
+                  opacity: 0.55,
+                }
+              : { color, fontFamily, fontSize, lineHeight },
+          ]}
+        >
+          {suffix}
+        </Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { alignItems: 'flex-end', flexDirection: 'row' },
+  /** Baseline so a muted period suffix sits on the number’s text line, not vertically centered. */
+  row: { alignItems: 'baseline', flexDirection: 'row' },
   digitWindow: { overflow: 'hidden' },
   digit: {
     letterSpacing: -0.8,
