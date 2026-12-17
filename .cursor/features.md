@@ -14,9 +14,9 @@ Status: `locked` = must not regress · `evolving` = still iterating
 ### Snapshot
 - Status: evolving
 - What: Greeting → stock-style balance sparkline + accounts sources → Health & FU → Averages → Totals → Where your money goes.
-- Paths: `src/app/(tabs)/index.tsx`, `src/app/health-analysis.tsx`, `src/components/StaggerEnter.tsx`, `src/components/SlotMachineNumber.tsx`, `src/domain/engine/health.ts`, `src/domain/engine/fuMoney.ts`, `src/domain/engine/averages.ts`, `src/domain/engine/totalsPeriod.ts`
-- Invariants: No hero safe-to-spend, This month, Coming up, or How can I save. Home timeline is total balance (soft cubic history + short dashed look-ahead, thinned month guides/labels, direct-drag scrub, no horizontal chart scroll). Series never flat-fills before first real month. Range chips: All time / year when they have real months; 1Y/5Y only if history reaches that far. Idle marker is today’s combined total. Balance card shows Accounts & sources logo row (banks/files/manual) with See all sheet. Health uses a donut with centered score; animation plays once when the health card is ~80% in view (no scroll re-trigger). Subtle Recalculate control replays the full animation. Main score and status `N · 100` count 0→score in lockstep (thin seed→score, ~3.85s ease-in-out with a dominant decelerating settle). Account Health title/icon stay visible; band/`N · 100`, sentence, and the analysis/Recalculate action row show shimmer skeletons during the score animation, then crossfade in together when it finishes (ring + counting number stay visible during). Recalculate keeps chrome visible with a spinner while replaying. “See your full analysis” opens `/health-analysis` with factor weights, inputs, accounts, and month leftovers. FU runway figure uses a one-shot slot-machine digit roll on the same ~80% visibility trigger (`SlotMachineNumber`, 1 decimal). FU = total balances ÷ avg monthly spending. Transfers and repayments excluded from income/spend. Snapshot cards cascade via `StaggerEnter` (child-index delay, FadeInDown 400ms / 80ms step / 12px rise) — not manual per-card delays.
-- Updated: 2026-12-16
+- Paths: `src/app/(tabs)/index.tsx`, `src/app/health-analysis.tsx`, `src/app/fu-breakdown.tsx`, `src/components/StaggerEnter.tsx`, `src/components/SlotMachineNumber.tsx`, `src/domain/engine/health.ts`, `src/domain/engine/fuMoney.ts`, `src/domain/engine/averages.ts`, `src/domain/engine/totalsPeriod.ts`
+- Invariants: No hero safe-to-spend, This month, Coming up, or How can I save. Home timeline is total balance (soft cubic history + short dashed look-ahead, thinned month guides/labels, direct-drag scrub, no horizontal chart scroll). Series never flat-fills before first real month. Range chips: All time / year when they have real months; 1Y/5Y only if history reaches that far. Idle marker is today’s combined total. Balance card shows Accounts & sources logo row (banks/files/manual) with See all sheet. Health uses a donut with centered score; animation plays once when the health card is ~80% in view (no scroll re-trigger). Subtle Recalculate control replays the health pie animation once (does not double-fire when the spinner clears; FU roll stays one-shot). Main score and status `N · 100` count 0→score in lockstep (thin seed→score, ~3.85s ease-in-out with a dominant decelerating settle). Account Health title/icon stay visible; band/`N · 100`, sentence, and Recalculate show shimmer skeletons during the score animation, then crossfade in together when it finishes (ring + counting number stay visible during). Recalculate keeps chrome visible with a spinner while replaying. FU runway figure uses a one-shot slot-machine digit roll on the same ~80% visibility trigger (`SlotMachineNumber`, 1 decimal); the balances÷spend footnote plus both “See your full analysis →” (`/health-analysis`) and “See full breakdown →” (`/fu-breakdown`) stay skeletonized until the roll settles, then crossfade in together. FU tip explains the idea and formula only (no personal figures). Breakdown screen lists balances by account, averages, stress-adjusted spend, and month-by-month spend/income/leftover. FU tip explains normal spend while income continues, then ~10% less once the cushion drains. FU = total balances ÷ stress-adjusted monthly spending (10% below average after income stops). Transfers and repayments excluded from income/spend. Snapshot cards cascade via `StaggerEnter` (child-index delay, FadeInDown 400ms / 80ms step / 12px rise) — not manual per-card delays.
+- Updated: 2026-12-17
 
 ### Trends charts and data table
 - Status: evolving
@@ -43,7 +43,7 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Status: evolving
 - What: Three Sam Jul–Dec 2026 datasets with balances, eToro, card links, and transfers.
 - Paths: `src/data/sample.ts`, `src/data/pdfSample.ts`
-- Invariants: Presets `one_bank`, `several_banks`, `full`. ≥2 surplus and ≥2 short months. Dec Bank £3,080 + eToro £4,085 = Total £7,165. FU 3.0 months; health 49 Tight; averages £2,508 / £2,352; all-time £15,048 / £14,112 / +£936.
+- Invariants: Presets `one_bank`, `several_banks`, `full`. ≥2 surplus and ≥2 short months. Dec Bank £3,080 + eToro £4,085 = Total £7,165. FU 3.4 months (stress-adjusted spend 10% below average after income stops); health 50 Tight; averages £2,508 / £2,352; all-time £15,048 / £14,112 / +£936.
 - Updated: 2026-12-14
 
 ### iOS scene lifecycle
@@ -71,7 +71,7 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Status: evolving
 - What: Pure pence maths for health, FU, averages, totals, balance series, charts, table, budget, tweaks, projection.
 - Paths: `src/domain/engine/`
-- Invariants: No LLM calls. Sam FU 3.0 / health 49 / Plan £170·£2,338 locked in tests. Transfers and repayments excluded from income/spend averages and totals.
+- Invariants: No LLM calls. Sam FU 3.4 / health 50 / Plan £170·£2,338 locked in tests. FU runway divides balances by stress-adjusted spend (10% below average) once income has stopped. Transfers and repayments excluded from income/spend averages and totals.
 - Updated: 2026-12-14
 
 ### Ingestion

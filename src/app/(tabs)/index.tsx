@@ -124,6 +124,31 @@ function sparkLabelIndexes(count: number, slot: number): Set<number> {
   return indexes;
 }
 
+function FuFootSkeleton() {
+  const pulse = useSharedValue(0.3);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <Reanimated.View style={pulseStyle}>
+      <View style={[styles.skeletonLine, styles.fuFootSkeletonLine]} />
+      <View style={[styles.skeletonLine, styles.fuFootSkeletonLineShort]} />
+    </Reanimated.View>
+  );
+}
+
+function FuLinkSkeleton({ width }: { width: number }) {
+  const pulse = useSharedValue(0.3);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return <Reanimated.View style={[styles.skeletonAnalysis, pulseStyle, { width }]} />;
+}
+
 export default function SnapshotScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -147,7 +172,27 @@ export default function SnapshotScreen() {
   const fuStartedRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
   const [fuPlayId, setFuPlayId] = useState(0);
+  const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
+  const fuFootReveal = useSharedValue(0);
+
+  useEffect(() => {
+    if (fuPlayId <= 0) {
+      setFuFootReady(false);
+      fuFootReveal.value = 0;
+    }
+  }, [fuFootReveal, fuPlayId]);
+
+  useEffect(() => {
+    if (!fuFootReady) {
+      fuFootReveal.value = 0;
+      return;
+    }
+    fuFootReveal.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
+  }, [fuFootReady, fuFootReveal]);
+
+  const fuFootRevealStyle = useAnimatedStyle(() => ({ opacity: fuFootReveal.value }));
+  const fuFootSkeletonStyle = useAnimatedStyle(() => ({ opacity: 1 - fuFootReveal.value }));
 
   const updateHealthVisibility = useCallback(() => {
     if (healthStartedRef.current && fuStartedRef.current) return;
@@ -163,6 +208,7 @@ export default function SnapshotScreen() {
       }
       if (!fuStartedRef.current) {
         fuStartedRef.current = true;
+        setFuFootReady(false);
         setFuPlayId(1);
       }
     });
@@ -333,9 +379,16 @@ export default function SnapshotScreen() {
                 <HealthGauge
                   actions={
                     <View style={styles.healthActions}>
-                      <Pressable onPress={() => router.push('/health-analysis')} style={styles.planLink}>
-                        <Text style={styles.planLinkText}>See your full analysis →</Text>
-                      </Pressable>
+                      <View style={styles.fuLinkSlot}>
+                        <Reanimated.View pointerEvents="none" style={[styles.fuLinkSkeletonLayer, fuFootSkeletonStyle]}>
+                          <FuLinkSkeleton width={168} />
+                        </Reanimated.View>
+                        <Reanimated.View pointerEvents={fuFootReady ? 'auto' : 'none'} style={fuFootRevealStyle}>
+                          <Pressable onPress={() => router.push('/health-analysis')} style={styles.planLink}>
+                            <Text style={styles.planLinkText}>See your full analysis →</Text>
+                          </Pressable>
+                        </Reanimated.View>
+                      </View>
                       <Pressable
                         accessibilityRole="button"
                         disabled={healthRecalculating}
@@ -370,26 +423,44 @@ export default function SnapshotScreen() {
                   }
                   footer={<Text style={styles.body}>{health.sentence}</Text>}
                 />
-              </View>
-              <View style={styles.fuBlock}>
-                <SectionTitle
-                  icon="shield-outline"
-                  infoLabel="FU money tip"
-                  onInfo={() => setFuTip(true)}
-                  title="FU money"
-                />
-                <SlotMachineNumber
-                  decimals={1}
-                  fontSize={28}
-                  playId={fuPlayId}
-                  style={styles.fuHero}
-                  suffix="months"
-                  value={fu.runwayMonths}
-                />
-                <Text style={styles.fuFoot}>
-                  {formatGBP(fu.totalBalancesPence)} across all your accounts ÷ {formatGBP(fu.averageMonthlySpendingPence)} average monthly
-                  spending
-                </Text>
+                <View style={styles.fuBlock}>
+                  <SectionTitle
+                    icon="shield-outline"
+                    infoLabel="FU money tip"
+                    onInfo={() => setFuTip(true)}
+                    title="FU money"
+                  />
+                  <SlotMachineNumber
+                    decimals={1}
+                    fontSize={28}
+                    onSettled={() => setFuFootReady(true)}
+                    playId={fuPlayId}
+                    style={styles.fuHero}
+                    suffix="months"
+                    value={fu.runwayMonths}
+                  />
+                  <View>
+                    <Reanimated.View pointerEvents="none" style={[styles.fuFootSkeletonLayer, fuFootSkeletonStyle]}>
+                      <FuFootSkeleton />
+                    </Reanimated.View>
+                    <Reanimated.View pointerEvents={fuFootReady ? 'auto' : 'none'} style={fuFootRevealStyle}>
+                      <Text style={styles.fuFoot}>
+                        {formatGBP(fu.totalBalancesPence)} across all your accounts ÷{' '}
+                        {formatGBP(fu.stressAdjustedMonthlySpendingPence)} stress-adjusted monthly spending
+                      </Text>
+                    </Reanimated.View>
+                  </View>
+                  <View style={styles.fuLinkSlot}>
+                    <Reanimated.View pointerEvents="none" style={[styles.fuLinkSkeletonLayer, fuFootSkeletonStyle]}>
+                      <FuLinkSkeleton width={176} />
+                    </Reanimated.View>
+                    <Reanimated.View pointerEvents={fuFootReady ? 'auto' : 'none'} style={fuFootRevealStyle}>
+                      <Pressable onPress={() => router.push('/fu-breakdown')} style={styles.planLink}>
+                        <Text style={styles.planLinkText}>See full breakdown →</Text>
+                      </Pressable>
+                    </Reanimated.View>
+                  </View>
+                </View>
               </View>
             </>
           )}
@@ -621,25 +692,18 @@ export default function SnapshotScreen() {
       <Sheet onClose={() => setFuTip(false)} visible={fuTip}>
         <Text style={styles.cardTitle}>How FU money is worked out</Text>
         <Text style={styles.body}>
-          FU money is your walk-away cushion — enough saved that you could leave a job or say no to something without panicking about bills. The
-          more months it covers, the more freedom you have.
+          FU money is your walk-away cushion — how many months your saved balances would cover if income stopped. The more months it covers, the
+          more freedom you have to leave a job or say no without panicking about bills.
         </Text>
         <Text style={styles.tipKicker}>The sum</Text>
         <Text style={styles.body}>
-          We take the total across your bank accounts and investments, then divide by your average monthly spending from the last complete
-          months of data.
-        </Text>
-        <Text style={styles.tipKicker}>For you</Text>
-        <Text style={styles.body}>
-          {formatGBP(fu.totalBalancesPence)} ÷ {formatGBP(fu.averageMonthlySpendingPence)} = {fu.runwayMonths.toFixed(1)} months.
+          While money is still coming in, we use your normal average spend. Once income stops and the balance is draining, we assume you’d
+          naturally spend about 10% less, then divide your bank and investment balances by that stress-adjusted rate.
         </Text>
         <Text style={styles.tipKicker}>What counts</Text>
         <Text style={styles.body}>
-          Spending is all outgoings in that window. Own-account transfers, moves into savings or investments, and credit-card repayments are left
-          out so the runway isn’t skewed. Card purchases still count in the month you spent them.
-        </Text>
-        <Text style={styles.body}>
-          Credit balances don’t add to the cushion — only money you actually hold in bank and investment accounts.
+          Own-account transfers, moves into savings or investments, and credit-card repayments are left out of spending so the runway isn’t
+          skewed. Card purchases still count in the month you spent them. Credit balances don’t add to the cushion.
         </Text>
       </Sheet>
 
@@ -1178,6 +1242,8 @@ function HealthGauge({
   const [chromeReady, setChromeReady] = useState(false);
   const onSettledRef = useRef(onSettled);
   onSettledRef.current = onSettled;
+  const recalculatingRef = useRef(recalculating);
+  recalculatingRef.current = recalculating;
 
   useEffect(() => {
     progress.value = 0;
@@ -1187,7 +1253,8 @@ function HealthGauge({
       setChromeReady(false);
       return;
     }
-    const keepChrome = recalculating;
+    // Read at play start only — do not re-run when spinner clears (recalculating → false).
+    const keepChrome = recalculatingRef.current;
     const notifySettled = () => onSettledRef.current?.();
     const markChromeReady = () => setChromeReady(true);
     if (!keepChrome) {
@@ -1218,7 +1285,7 @@ function HealthGauge({
         });
       },
     );
-  }, [playId, progress, recalculating, revealOpacity, target]);
+  }, [playId, progress, revealOpacity, target]);
 
   const revealStyle = useAnimatedStyle(() => ({ opacity: revealOpacity.value }));
   const skeletonStyle = useAnimatedStyle(() => ({ opacity: 1 - revealOpacity.value }));
@@ -1388,6 +1455,8 @@ const styles = StyleSheet.create({
   },
   planLink: { flexShrink: 1, paddingVertical: 2 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
+  fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
+  fuLinkSkeletonLayer: { bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
   healthRecalc: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1401,6 +1470,9 @@ const styles = StyleSheet.create({
   accountsIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fuHero: { marginTop: 0 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
+  fuFootSkeletonLayer: { left: 0, position: 'absolute', right: 0, top: 6 },
+  fuFootSkeletonLine: { marginTop: 0, width: '100%' },
+  fuFootSkeletonLineShort: { marginTop: 8, width: '78%' },
   tipKicker: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12, marginTop: 2 },
   tipBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },

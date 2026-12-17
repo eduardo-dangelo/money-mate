@@ -69,21 +69,37 @@ function accountContributions(ledger: Ledger): HealthAccountContribution[] {
     const current = latestSnap.get(snap.accountId);
     if (!current || snap.date > current.date) latestSnap.set(snap.accountId, { date: snap.date, value: snap.value });
   }
+  // Match latestTotalBalances: when any investment snapshots exist, only snap-backed investments count.
+  const preferInvestmentSnaps = latestSnap.size > 0;
 
-  return ledger.accounts
-    .map((account) => {
+  const rows: HealthAccountContribution[] = [];
+  for (const account of ledger.accounts) {
+    if (account.type === 'credit_card' || account.type === 'loan') continue;
+    if (account.type === 'investment') {
       const snap = latestSnap.get(account.id);
-      const balancePence =
-        account.type === 'investment' && snap ? snap.value : account.balancePence;
-      return {
+      if (preferInvestmentSnaps) {
+        if (!snap) continue;
+        rows.push({ id: account.id, name: account.name, type: account.type, balancePence: snap.value });
+      } else {
+        rows.push({
+          id: account.id,
+          name: account.name,
+          type: account.type,
+          balancePence: Math.max(account.balancePence, 0),
+        });
+      }
+      continue;
+    }
+    if (account.type === 'current' || account.type === 'savings') {
+      rows.push({
         id: account.id,
         name: account.name,
         type: account.type,
-        balancePence,
-      };
-    })
-    .filter((account) => account.type !== 'credit_card' && account.type !== 'loan')
-    .sort((left, right) => right.balancePence - left.balancePence);
+        balancePence: Math.max(account.balancePence, 0),
+      });
+    }
+  }
+  return rows.sort((left, right) => right.balancePence - left.balancePence);
 }
 
 export function buildHealthAnalysis(ledger: Ledger, asOfISO: string): HealthAnalysis {

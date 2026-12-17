@@ -1,10 +1,19 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+const ROLL_DURATION_MS = 3500;
+const DIGIT_STAGGER_MS = 180;
 
 function SlotDigit({
   digit,
@@ -13,6 +22,7 @@ function SlotDigit({
   fontSize,
   lineHeight,
   color,
+  onComplete,
 }: {
   digit: number;
   delayMs: number;
@@ -20,23 +30,34 @@ function SlotDigit({
   fontSize: number;
   lineHeight: number;
   color: string;
+  onComplete?: () => void;
 }) {
   const spins = 1;
   const translateY = useSharedValue(0);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     if (playId <= 0) {
-      translateY.value = 0;
+      // Idle: show the final digit quietly (not a misleading 0) until visibility triggers the roll.
+      translateY.value = -digit * lineHeight;
       return;
     }
+    const notify = () => onCompleteRef.current?.();
     translateY.value = 0;
     translateY.value = withDelay(
       delayMs,
-      withTiming(-(spins * 10 + digit) * lineHeight, {
-        duration: 3500,
-        // Slow throughout with a soft settle — calmer digit cycling, not a fast whirl.
-        easing: Easing.bezier(0.45, 0.02, 0.2, 1),
-      }),
+      withTiming(
+        -(spins * 10 + digit) * lineHeight,
+        {
+          duration: ROLL_DURATION_MS,
+          // Slow throughout with a soft settle — calmer digit cycling, not a fast whirl.
+          easing: Easing.bezier(0.45, 0.02, 0.2, 1),
+        },
+        (finished) => {
+          if (finished) runOnJS(notify)();
+        },
+      ),
     );
   }, [delayMs, digit, lineHeight, playId, spins, translateY]);
 
@@ -72,6 +93,7 @@ export function SlotMachineNumber({
   color = colors.pearl,
   style,
   suffix,
+  onSettled,
 }: {
   value: number;
   playId: number;
@@ -80,9 +102,19 @@ export function SlotMachineNumber({
   color?: string;
   style?: StyleProp<ViewStyle>;
   suffix?: string;
+  onSettled?: () => void;
 }) {
   const chars = value.toFixed(decimals).split('');
   const lineHeight = Math.round(fontSize * 1.15);
+  const digitSlots = chars
+    .map((char, index) => ({ char, index }))
+    .filter(({ char }) => char !== '.' && char !== '-' && char !== ',' && Number.isFinite(Number(char)));
+  const lastDigitIndex = digitSlots[digitSlots.length - 1]?.index ?? -1;
+
+  useEffect(() => {
+    if (playId <= 0) return;
+    if (digitSlots.length === 0) onSettled?.();
+  }, [digitSlots.length, onSettled, playId]);
 
   return (
     <View style={[styles.row, style]}>
@@ -106,10 +138,11 @@ export function SlotMachineNumber({
           <SlotDigit
             key={`d-${index}-${playId}`}
             color={color}
-            delayMs={index * 180}
+            delayMs={index * DIGIT_STAGGER_MS}
             digit={digit}
             fontSize={fontSize}
             lineHeight={lineHeight}
+            onComplete={index === lastDigitIndex ? onSettled : undefined}
             playId={playId}
           />
         );

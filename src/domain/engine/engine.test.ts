@@ -216,20 +216,22 @@ describe('trends totals', () => {
 });
 
 describe('FU money v1.2', () => {
-  test('runway is total balances over average monthly spending', () => {
+  test('runway uses stress-adjusted spend after income stops', () => {
     const ledger = buildSampleLedger('several_banks', AS_OF);
     const fu = buildFuMoney(ledger, AS_OF);
     expect(fu.totalBalancesPence).toBe(gbp(7165));
     expect(fu.averageMonthlySpendingPence).toBe(gbp(2352));
-    expect(fu.runwayMonths).toBe(3);
+    expect(fu.stressAdjustedMonthlySpendingPence).toBe(Math.round(gbp(2352) * 0.9));
+    expect(fu.stressSpendReductionPct).toBe(10);
+    expect(fu.runwayMonths).toBe(3.4);
   });
 });
 
 describe('health score', () => {
-  test('Sam several_banks is 49 Tight', () => {
+  test('Sam several_banks is 50 Tight', () => {
     const ledger = buildSampleLedger('several_banks', AS_OF);
     const health = buildHealth(ledger, AS_OF);
-    expect(health.score).toBe(49);
+    expect(health.score).toBe(50);
     expect(health.band).toBe('tight');
     expect(health.needsIncome).toBe(false);
   });
