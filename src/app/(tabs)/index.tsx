@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Easing,
+  FadeInDown,
   runOnJS,
   useAnimatedProps,
   useAnimatedReaction,
@@ -22,16 +23,16 @@ import { UploadEmpty } from '../../components/UploadEmpty';
 import { AccountSourcesChips } from '../../components/AccountSources';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
 import { StaggerEnter } from '../../components/StaggerEnter';
-import { AppMark, Card, Money, Sheet } from '../../components/ui';
+import { iconForSpendLabel } from '../../components/spendIcons';
+import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
-import { isSpending, txsInMonths } from '../../domain/engine/analysis';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
 import { buildBalanceBreakdown } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
 import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
-import { buildPeriodTotals, type PeriodMode } from '../../domain/engine/totalsPeriod';
+import { buildTotalsForPeriod } from '../../domain/engine/totalsPeriod';
 import { formatGBP } from '../../domain/money';
 import type { DocumentType, Ledger } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
@@ -57,6 +58,11 @@ function bandColor(band: HealthBand | null): string {
 
 /** Flip to false to show the Account balance sparkline without a Card wrapper. */
 const SPARKLINE_IN_CARD = true;
+
+/** Subtle cascade for Where your money goes spender rows (mirrors StaggerEnter). */
+const WHERE_SPENDER_ENTER_MS = 400;
+const WHERE_SPENDER_STAGGER_MS = 80;
+const WHERE_SPENDER_RISE_Y = 12;
 
 /** Liquid grow-in: 0.4 → soft overshoot ~1.05 → settle at 1. */
 function scrubPopoverEntering() {
@@ -197,10 +203,8 @@ export default function SnapshotScreen() {
   const name = ledger.profile.displayName || 'Sam';
 
   const [granularity, setGranularity] = useState<Granularity>('month');
-  const [totalsYear, setTotalsYear] = useState<string | null>(null);
-  const [totalsMonth, setTotalsMonth] = useState<'all' | string>('all');
-  const [totalsAccounts, setTotalsAccounts] = useState<string[]>([]);
-  const [whereMode, setWhereMode] = useState<PeriodMode>('all');
+  /** `null` = current year; `'all'` or a calendar year like `2026`. */
+  const [totalsPeriod, setTotalsPeriod] = useState<'all' | string | null>(null);
   const [sparkRange, setSparkRange] = useState<SparklineRange>('ytd');
   const [balanceTip, setBalanceTip] = useState(false);
   const [healthTip, setHealthTip] = useState(false);
@@ -311,19 +315,21 @@ export default function SnapshotScreen() {
     const years = [...new Set(totalsLedgerMonths.map((month) => month.slice(0, 4)))];
     return years.sort((left, right) => right.localeCompare(left));
   }, [totalsLedgerMonths]);
-  const activeTotalsYear = totalsYear && totalsYears.includes(totalsYear) ? totalsYear : (totalsYears[0] ?? asOfISO.slice(0, 4));
-  const totalsMonthsInYear = useMemo(
-    () => totalsLedgerMonths.filter((month) => month.startsWith(activeTotalsYear)).sort((left, right) => left.localeCompare(right)),
-    [activeTotalsYear, totalsLedgerMonths],
-  );
-  const activeTotalsMonth =
-    totalsMonth !== 'all' && totalsMonthsInYear.includes(totalsMonth) ? totalsMonth : 'all';
+  const currentTotalsYear =
+    totalsYears.find((year) => year === asOfISO.slice(0, 4)) ?? totalsYears[0] ?? asOfISO.slice(0, 4);
+  const otherTotalsYears = totalsYears.filter((year) => year !== currentTotalsYear);
+  const activeTotalsPeriod =
+    totalsPeriod === 'all'
+      ? 'all'
+      : totalsPeriod && totalsYears.includes(totalsPeriod)
+        ? totalsPeriod
+        : currentTotalsYear;
 
-  /** Re-settle totals figures when year / month / account filters change — only after first scroll-in. */
+  /** Re-settle totals figures when period chips change — only after first scroll-in. */
   useEffect(() => {
     if (!totalsStartedRef.current) return;
     setTotalsSlotPlayId((current) => current + 1);
-  }, [activeTotalsMonth, activeTotalsYear, totalsAccounts]);
+  }, [activeTotalsPeriod]);
 
   const health = useMemo(() => buildHealth(ledger, asOfISO), [asOfISO, ledger]);
   const fu = useMemo(() => buildFuMoney(ledger, asOfISO), [asOfISO, ledger]);
@@ -350,32 +356,13 @@ export default function SnapshotScreen() {
     }));
   }, [activeSparkRange, asOfISO, earliestBalanceMonth, ledger]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
-  const totals = useMemo(() => {
-    const accounts = totalsAccounts.length ? totalsAccounts : null;
-    if (activeTotalsMonth !== 'all') {
-      return buildPeriodTotals(ledger, asOfISO, 'custom', accounts, `${activeTotalsMonth}-01`, `${activeTotalsMonth}-28`);
-    }
-    return buildPeriodTotals(ledger, asOfISO, 'custom', accounts, `${activeTotalsYear}-01-01`, `${activeTotalsYear}-12-31`);
-  }, [activeTotalsMonth, activeTotalsYear, asOfISO, ledger, totalsAccounts]);
-  const whereTotals = useMemo(() => buildPeriodTotals(ledger, asOfISO, whereMode, null), [asOfISO, ledger, whereMode]);
-  const whereCategories = useMemo(() => {
-    const txs = txsInMonths(ledger, whereTotals.months).filter(isSpending);
-    const map = new Map<string, number>();
-    for (const item of txs) map.set(item.category, (map.get(item.category) ?? 0) + item.amount);
-    const sum = [...map.values()].reduce((total, value) => total + value, 0) || 1;
-    const labels: Record<string, string> = {
-      essentials: 'Essentials',
-      agreements: 'Agreements',
-      everyday: 'Everyday',
-      subscriptions: 'Subscriptions',
-    };
-    return [...map.entries()]
-      .map(([key, amount]) => ({ key, label: labels[key] ?? key, amount, share: amount / sum }))
-      .sort((left, right) => right.amount - left.amount);
-  }, [ledger, whereTotals.months]);
-  const merchants = useMemo(
-    () => topMerchantsForPeriod(ledger, whereTotals.months, null, 8),
-    [ledger, whereTotals.months],
+  const totals = useMemo(
+    () => buildTotalsForPeriod(ledger, asOfISO, activeTotalsPeriod),
+    [activeTotalsPeriod, asOfISO, ledger],
+  );
+  const topSpenders = useMemo(
+    () => topMerchantsForPeriod(ledger, totals.months, null, 3),
+    [ledger, totals.months],
   );
   const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
 
@@ -605,51 +592,29 @@ export default function SnapshotScreen() {
               title="Totals"
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-              {totalsYears.map((year) => (
+              <Pressable
+                onPress={() => setTotalsPeriod(currentTotalsYear)}
+                style={[styles.chip, activeTotalsPeriod === currentTotalsYear && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, activeTotalsPeriod === currentTotalsYear && styles.chipTextOn]}>
+                  {currentTotalsYear}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setTotalsPeriod('all')}
+                style={[styles.chip, activeTotalsPeriod === 'all' && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, activeTotalsPeriod === 'all' && styles.chipTextOn]}>All time</Text>
+              </Pressable>
+              {otherTotalsYears.map((year) => (
                 <Pressable
                   key={year}
-                  onPress={() => {
-                    setTotalsYear(year);
-                    setTotalsMonth('all');
-                  }}
-                  style={[styles.chip, activeTotalsYear === year && styles.chipOn]}
+                  onPress={() => setTotalsPeriod(year)}
+                  style={[styles.chip, activeTotalsPeriod === year && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, activeTotalsYear === year && styles.chipTextOn]}>{year}</Text>
+                  <Text style={[styles.chipText, activeTotalsPeriod === year && styles.chipTextOn]}>{year}</Text>
                 </Pressable>
               ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-              <Pressable onPress={() => setTotalsMonth('all')} style={[styles.chip, activeTotalsMonth === 'all' && styles.chipOn]}>
-                <Text style={[styles.chipText, activeTotalsMonth === 'all' && styles.chipTextOn]}>All year</Text>
-              </Pressable>
-              {totalsMonthsInYear.map((month) => (
-                <Pressable
-                  key={month}
-                  onPress={() => setTotalsMonth(month)}
-                  style={[styles.chip, activeTotalsMonth === month && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, activeTotalsMonth === month && styles.chipTextOn]}>{formatMonthShort(month)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
-              <Pressable onPress={() => setTotalsAccounts([])} style={[styles.chip, totalsAccounts.length === 0 && styles.chipOn]}>
-                <Text style={[styles.chipText, totalsAccounts.length === 0 && styles.chipTextOn]}>All accounts</Text>
-              </Pressable>
-              {ledger.accounts.map((account) => {
-                const on = totalsAccounts.includes(account.id);
-                return (
-                  <Pressable
-                    key={account.id}
-                    onPress={() =>
-                      setTotalsAccounts((current) => (on ? current.filter((id) => id !== account.id) : [...current, account.id]))
-                    }
-                    style={[styles.chip, on && styles.chipOn]}
-                  >
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{account.name}</Text>
-                  </Pressable>
-                );
-              })}
             </ScrollView>
             <View style={styles.avgFigures}>
               <View style={styles.avgPair}>
@@ -675,57 +640,52 @@ export default function SnapshotScreen() {
                 slotPlayId={totalsSlotPlayId}
               />
             </View>
-            <Text style={styles.note}>
-              {totals.monthCount} months · {totals.positiveMonths} of {totals.monthCount} left something over
-            </Text>
-          </View>
-        </Card>
-
-        <Card>
-          <SectionTitle
-            icon="pie-chart-outline"
-            infoLabel="Where money goes tip"
-            onInfo={() => setWhereTip(true)}
-            title="Where your money goes"
-          />
-          <View style={styles.filters}>
-            {(
-              [
-                ['month', 'Month'],
-                ['year', 'Year'],
-                ['all', 'All'],
-              ] as const
-            ).map(([id, label]) => (
-              <Pressable key={id} onPress={() => setWhereMode(id)} style={[styles.chip, whereMode === id && styles.chipOn]}>
-                <Text style={[styles.chipText, whereMode === id && styles.chipTextOn]}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={styles.spentLabel}>Total spent</Text>
-          <Money amount={whereTotals.spendingPence} size={28} weight="display" />
-          {whereCategories.map((item) => (
-            <View key={item.key} style={styles.shareRow}>
-              <View style={styles.shareCopy}>
-                <Text style={styles.catLabel}>{item.label}</Text>
-                <Text style={styles.catShare}>{Math.round(item.share * 100)}%</Text>
-              </View>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${Math.round(item.share * 100)}%` }]} />
-              </View>
-            </View>
-          ))}
-          <Text style={[styles.collapseTitle, { marginTop: 12 }]}>Top places</Text>
-          {merchants.map((item) => (
-            <Pressable key={item.key} onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)} style={styles.merchantRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.catLabel}>{item.label}</Text>
-                <Text style={styles.catShare}>
-                  {item.visits} visits · {Math.round(item.share * 100)}%
-                </Text>
-              </View>
-              <Money amount={item.amount} size={15} />
+            <Pressable
+              onPress={() => router.push({ pathname: '/totals-breakdown', params: { period: activeTotalsPeriod } })}
+              style={[styles.planLink, styles.totalsBreakdownLink]}
+            >
+              <Text style={styles.planLinkText}>See full breakdown →</Text>
             </Pressable>
-          ))}
+
+            <View style={styles.fuBlock}>
+              <SectionTitle
+                icon="pie-chart-outline"
+                infoLabel="Where money goes tip"
+                onInfo={() => setWhereTip(true)}
+                title="Where your money goes"
+              />
+              {topSpenders.map((item, index) => (
+                <Reanimated.View
+                  key={`${activeTotalsPeriod}-${item.key}`}
+                  entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
+                    .delay(index * WHERE_SPENDER_STAGGER_MS)
+                    .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
+                >
+                  <Pressable
+                    onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)}
+                    style={[styles.whereSpenderRow, index > 0 && styles.whereSpenderRowDivider]}
+                  >
+                    <IconBubble name={iconForSpendLabel(item.label)} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.catLabel}>{item.label}</Text>
+                      <Text style={styles.catShare}>
+                        {item.visits} visits · {Math.round(item.share * 100)}%
+                      </Text>
+                    </View>
+                    <Money amount={item.amount} size={15} />
+                  </Pressable>
+                </Reanimated.View>
+              ))}
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/where-breakdown', params: { period: activeTotalsPeriod } })
+                }
+                style={[styles.planLink, styles.whereFullListLink]}
+              >
+                <Text style={styles.planLinkText}>See full list →</Text>
+              </Pressable>
+            </View>
+          </View>
         </Card>
       </StaggerEnter>
 
@@ -800,9 +760,9 @@ export default function SnapshotScreen() {
         </Text>
         <Text style={styles.tipKicker}>Period</Text>
         <Text style={styles.tipBody}>
-          Pick a year from your statements, then All year or a single month. Years and months come from the data you’ve added. Now:{' '}
-          {activeTotalsMonth === 'all' ? activeTotalsYear : formatMonthShort(activeTotalsMonth)} · {totals.monthCount} months ·{' '}
-          {totals.positiveMonths} left something over.
+          All time covers every month on file. Each year chip sums that calendar year. Years come from the data you’ve added. Now:{' '}
+          {activeTotalsPeriod === 'all' ? 'All time' : activeTotalsPeriod} · {totals.monthCount} months · {totals.positiveMonths} left
+          something over.
         </Text>
         <Text style={styles.tipKicker}>What counts</Text>
         <Text style={styles.tipBody}>
@@ -822,15 +782,14 @@ export default function SnapshotScreen() {
         </Text>
         <Text style={styles.tipKicker}>Period</Text>
         <Text style={styles.tipBody}>
-          Month, year, or all (last 6 complete months). Now: {whereTotals.label} · {formatGBP(whereTotals.spendingPence)} spent.
+          Uses the same Totals chips above — current year, All time, or an older year. Now:{' '}
+          {activeTotalsPeriod === 'all' ? 'All time' : activeTotalsPeriod} · {formatGBP(totals.spendingPence)} spent.
         </Text>
-        <Text style={styles.tipKicker}>Categories</Text>
+        <Text style={styles.tipKicker}>Top spenders</Text>
         <Text style={styles.tipBody}>
-          Bars show each category’s share of spending in that period — essentials, agreements, everyday, subscriptions — ranked largest first.
-          Same exclusions as elsewhere: own transfers, savings/investment moves, and card repayments don’t count.
+          The three places you spent most in that period, ranked by amount. Tap one for its transactions, or See full list for every merchant.
+          Own transfers, savings/investment moves, and card repayments don’t count.
         </Text>
-        <Text style={styles.tipKicker}>Top places</Text>
-        <Text style={styles.tipBody}>Tap a merchant to see its transactions.</Text>
       </Sheet>
     </ScrollView>
   );
@@ -1870,6 +1829,7 @@ const styles = StyleSheet.create({
   },
   planLink: { flexShrink: 1, paddingVertical: 2 },
   averagesBreakdownLink: { marginTop: 12 },
+  totalsBreakdownLink: { marginTop: 12 },
   balanceBreakdownLink: { marginTop: 10 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
@@ -1882,6 +1842,17 @@ const styles = StyleSheet.create({
   },
   healthRecalcText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 12 },
   fuBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 6, marginTop: 14, paddingTop: 14 },
+  whereFullListLink: { marginTop: 10 },
+  whereSpenderRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  whereSpenderRowDivider: {
+    borderTopColor: colors.hairline,
+    borderTopWidth: 1,
+  },
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
   accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   fuHero: { marginTop: 0 },
@@ -1921,7 +1892,7 @@ const styles = StyleSheet.create({
   },
   plainPeriod: {
     color: colors.muted,
-    fontFamily: fonts.hero,
+    fontFamily: fonts.body,
     fontSize: 14,
     marginLeft: 4,
     opacity: 0.55,
@@ -1938,5 +1909,12 @@ const styles = StyleSheet.create({
   shareCopy: { flexDirection: 'row', justifyContent: 'space-between' },
   track: { backgroundColor: colors.track, borderRadius: 99, height: 6, overflow: 'hidden' },
   fill: { backgroundColor: colors.violet, borderRadius: 99, height: 6 },
-  merchantRow: { borderTopColor: colors.hairline, borderTopWidth: 1, flexDirection: 'row', gap: 12, paddingVertical: 12 },
+  merchantRow: {
+    alignItems: 'center',
+    borderTopColor: colors.hairline,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 12,
+  },
 });

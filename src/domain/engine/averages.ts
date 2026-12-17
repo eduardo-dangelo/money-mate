@@ -92,7 +92,12 @@ export function buildAverages(
   };
 }
 
-export function topMerchantsForPeriod(ledger: Ledger, months: string[], accountIds: string[] | null = null, limit = 10) {
+export function topMerchantsForPeriod(
+  ledger: Ledger,
+  months: string[],
+  accountIds: string[] | null = null,
+  limit: number | null = 10,
+) {
   const txs = txsInMonths(ledger, months, accountIds).filter(isSpending);
   const map = new Map<string, { label: string; amount: number; visits: number }>();
   for (const item of txs) {
@@ -103,10 +108,10 @@ export function topMerchantsForPeriod(ledger: Ledger, months: string[], accountI
     map.set(key, existing);
   }
   const sum = [...map.values()].reduce((total, item) => total + item.amount, 0) || 1;
-  return [...map.entries()]
+  const ranked = [...map.entries()]
     .map(([key, value]) => ({ key, label: value.label, amount: value.amount, visits: value.visits, share: value.amount / sum }))
-    .sort((left, right) => right.amount - left.amount)
-    .slice(0, limit);
+    .sort((left, right) => right.amount - left.amount);
+  return limit == null ? ranked : ranked.slice(0, limit);
 }
 
 export type { Transaction };

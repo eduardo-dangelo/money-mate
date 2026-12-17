@@ -1,6 +1,13 @@
 import { monthKey } from '../dates';
 import type { Ledger } from '../types';
-import { analysisWindow, roundHalfUpPounds, sumIncome, sumSpending, txsInMonths } from './analysis';
+import {
+  analysisWindow,
+  isSpending,
+  roundHalfUpPounds,
+  sumIncome,
+  sumSpending,
+  txsInMonths,
+} from './analysis';
 import { buildSnapshot, listMonths } from './snapshot';
 
 export type PeriodMode = 'month' | 'year' | 'custom' | 'all';
@@ -13,6 +20,36 @@ export type PeriodTotals = {
   positiveMonths: number;
   label: string;
   months: string[];
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  essentials: 'Essentials',
+  agreements: 'Agreements',
+  everyday: 'Everyday',
+  subscriptions: 'Subscriptions',
+};
+
+export type TotalsAccountRow = {
+  id: string;
+  name: string;
+  type: string;
+  incomePence: number;
+  spendingPence: number;
+  leftoverPence: number;
+};
+
+export type TotalsCategoryRow = {
+  key: string;
+  label: string;
+  amountPence: number;
+  share: number;
+};
+
+export type TotalsMonthRow = {
+  month: string;
+  incomePence: number;
+  spendingPence: number;
+  leftoverPence: number;
 };
 
 function monthsForMode(ledger: Ledger, asOfISO: string, mode: PeriodMode, customStart?: string, customEnd?: string): { months: string[]; label: string } {
@@ -61,5 +98,89 @@ export function buildPeriodTotals(
     positiveMonths,
     label,
     months,
+  };
+}
+
+/** Snapshot Totals card periods: `'all'` or a calendar year like `2026`. */
+export function buildTotalsForPeriod(
+  ledger: Ledger,
+  asOfISO: string,
+  period: 'all' | string,
+): PeriodTotals {
+  const asOfMonth = monthKey(asOfISO);
+  const all = listMonths(ledger).filter((month) => month <= asOfMonth);
+  if (period === 'all') {
+    const newest = all[0];
+    const oldest = all[all.length - 1];
+    if (!newest || !oldest) return buildPeriodTotals(ledger, asOfISO, 'all', null);
+    return buildPeriodTotals(ledger, asOfISO, 'custom', null, `${oldest}-01`, `${newest}-28`);
+  }
+  return buildPeriodTotals(ledger, asOfISO, 'custom', null, `${period}-01-01`, `${period}-12-31`);
+}
+
+export function buildTotalsBreakdown(
+  ledger: Ledger,
+  asOfISO: string,
+  period: 'all' | string,
+): PeriodTotals & {
+  periodKey: 'all' | string;
+  periodTitle: string;
+  accounts: TotalsAccountRow[];
+  categories: TotalsCategoryRow[];
+  monthly: TotalsMonthRow[];
+} {
+  const totals = buildTotalsForPeriod(ledger, asOfISO, period);
+  const txs = txsInMonths(ledger, totals.months, null);
+
+  const accounts: TotalsAccountRow[] = ledger.accounts
+    .map((account) => {
+      const accountTxs = txs.filter((item) => item.accountId === account.id);
+      const incomePence = roundHalfUpPounds(sumIncome(accountTxs));
+      const spendingPence = roundHalfUpPounds(sumSpending(accountTxs));
+      return {
+        id: account.id,
+        name: account.name,
+        type: account.type,
+        incomePence,
+        spendingPence,
+        leftoverPence: incomePence - spendingPence,
+      };
+    })
+    .filter((account) => account.incomePence !== 0 || account.spendingPence !== 0)
+    .sort((left, right) => Math.abs(right.spendingPence) - Math.abs(left.spendingPence));
+
+  const byCategory = new Map<string, number>();
+  for (const item of txs.filter(isSpending)) {
+    byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
+  }
+  const catSum = [...byCategory.values()].reduce((sum, value) => sum + value, 0) || 1;
+  const categories = [...byCategory.entries()]
+    .map(([key, amount]) => ({
+      key,
+      label: CATEGORY_LABELS[key] ?? key,
+      amountPence: roundHalfUpPounds(amount),
+      share: amount / catSum,
+    }))
+    .sort((left, right) => right.amountPence - left.amountPence);
+
+  const monthly = totals.months.map((month) => {
+    const monthTxs = txsInMonths(ledger, [month], null);
+    const incomePence = roundHalfUpPounds(sumIncome(monthTxs));
+    const spendingPence = roundHalfUpPounds(sumSpending(monthTxs));
+    return {
+      month,
+      incomePence,
+      spendingPence,
+      leftoverPence: incomePence - spendingPence,
+    };
+  });
+
+  return {
+    ...totals,
+    periodKey: period,
+    periodTitle: period === 'all' ? 'All time' : period,
+    accounts,
+    categories,
+    monthly,
   };
 }

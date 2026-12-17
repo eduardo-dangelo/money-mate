@@ -33,9 +33,19 @@ function daysInMonth(month: string): number {
   return new Date(Date.UTC(y!, m!, 0)).getUTCDate();
 }
 
-export function buildDataTable(ledger: Ledger, asOfISO: string): { months: string[]; blocks: DataTableBlock[]; summary: DataTableBlock } {
+export function buildDataTable(
+  ledger: Ledger,
+  asOfISO: string,
+  options?: { months?: string[] },
+): { months: string[]; blocks: DataTableBlock[]; summary: DataTableBlock } {
   const asOfMonth = monthKey(asOfISO);
-  const months = listMonths(ledger).filter((month) => month <= asOfMonth).slice(0, 6).reverse();
+  const months =
+    options?.months && options.months.length > 0
+      ? options.months.slice()
+      : listMonths(ledger)
+          .filter((month) => month <= asOfMonth)
+          .slice(0, 6)
+          .reverse();
   const banks = ledger.accounts.filter((account) => account.type === 'current' || account.type === 'savings');
   const investments = ledger.accounts.filter((account) => account.type === 'investment');
   const cards = ledger.accounts.filter((account) => account.type === 'credit_card');

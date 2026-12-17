@@ -213,7 +213,7 @@ export function SlotMachineNumber({
             suffixMuted
               ? {
                   color: colors.muted,
-                  fontFamily,
+                  fontFamily: fonts.body,
                   fontSize: Math.max(11, Math.round(fontSize * 0.38)),
                   marginLeft: 4,
                   opacity: 0.55,
