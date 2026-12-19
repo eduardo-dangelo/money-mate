@@ -202,6 +202,7 @@ export function SavingsPlanSection({
 
         <Reveal>
           <ProjectionCard
+            asOfISO={asOfISO}
             bestMonthLeftoverPence={monthExtremes.bestLeftoverPence}
             currentBalancePence={currentBalancePence}
             monthlyLeftoverPence={monthlyAverages.leftoverPence}

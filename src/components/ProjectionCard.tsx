@@ -2,42 +2,59 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
+import { addMonths, formatMonthShort } from '../domain/dates';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { Card } from './ui';
 
 const HORIZONS = [3, 6] as const;
+type TimelineMode = 'balance' | 'saved';
 const TREND_TOP_Y = 20;
 const TREND_BOTTOM_Y = 88;
-const TREND_HEIGHT = 96;
+const TREND_HEIGHT = 114;
+const TREND_AXIS_Y = 110;
 const TREND_DOT_R = 3;
 const TREND_LABEL_GAP = 8;
-const OPTIMISTIC_LINE = 'rgba(74, 222, 155, 0.45)';
-const OPTIMISTIC_TEXT = 'rgba(74, 222, 155, 0.75)';
-const PESSIMISTIC_LINE = 'rgba(242, 163, 89, 0.45)';
-const PESSIMISTIC_TEXT = 'rgba(242, 163, 89, 0.75)';
+const OPTIMISTIC_LINE = 'rgba(74, 222, 155, 0.24)';
+const OPTIMISTIC_TEXT = 'rgba(74, 222, 155, 0.50)';
+const PESSIMISTIC_LINE = 'rgba(242, 163, 89, 0.24)';
+const PESSIMISTIC_TEXT = 'rgba(242, 163, 89, 0.50)';
 
 /** “At this rate…” readout from the average monthly leftover, plus a minimal fan trend line. */
 export function ProjectionCard({
+  asOfISO,
   bestMonthLeftoverPence,
   currentBalancePence,
   monthlyLeftoverPence,
   worstMonthLeftoverPence,
 }: {
+  asOfISO: string;
   bestMonthLeftoverPence: number;
   currentBalancePence: number;
   monthlyLeftoverPence: number;
   worstMonthLeftoverPence: number;
 }) {
   const [trendWidth, setTrendWidth] = useState(0);
+  const [mode, setMode] = useState<TimelineMode>('balance');
   const saving = monthlyLeftoverPence >= 0;
   const tone = saving ? colors.mint : colors.amber;
+  const baseStart = mode === 'balance' ? currentBalancePence : 0;
   const projections = HORIZONS.map((months) => ({ months, pence: Math.abs(monthlyLeftoverPence) * months }));
-  const projectedBalancePence = currentBalancePence + monthlyLeftoverPence * 6;
-  const projected3mBalancePence = currentBalancePence + monthlyLeftoverPence * 3;
-  const optimisticBalancePence = currentBalancePence + bestMonthLeftoverPence * 6;
-  const pessimisticBalancePence = currentBalancePence + worstMonthLeftoverPence * 6;
+  const projectedBalancePence = baseStart + monthlyLeftoverPence * 6;
+  const projected3mBalancePence = baseStart + monthlyLeftoverPence * 3;
+  const optimisticBalancePence = baseStart + bestMonthLeftoverPence * 6;
+  const pessimisticBalancePence = baseStart + worstMonthLeftoverPence * 6;
+  const formatPoint = (pence: number) => {
+    if (mode === 'balance') return formatGBP(pence);
+    if (pence === 0) return formatGBP(0);
+    return `${pence > 0 ? '+' : '−'}${formatGBP(Math.abs(pence))}`;
+  };
+  const startMonth = asOfISO.slice(0, 7);
+  const startISO = `${startMonth}-01`;
+  const startLabel = formatMonthShort(startMonth);
+  const midLabel = formatMonthShort(addMonths(startISO, 3).slice(0, 7));
+  const endLabel = formatMonthShort(addMonths(startISO, 6).slice(0, 7));
 
   return (
     <Card>
@@ -83,18 +100,32 @@ export function ProjectionCard({
         <Text style={styles.timelineSummary}>
           Your current pace in grey, with your best and worst months dashed.
         </Text>
+        <View style={styles.filters}>
+          {(['balance', 'saved'] as const).map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              onPress={() => setMode(option)}
+              style={[styles.chip, mode === option && styles.chipOn]}
+            >
+              <Text style={[styles.chipText, mode === option && styles.chipTextOn]}>
+                {option === 'balance' ? 'Total balance' : 'Amount saved'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <View onLayout={(event) => setTrendWidth(event.nativeEvent.layout.width)} style={styles.trend}>
         {trendWidth > 0 ? (() => {
           const leftX = TREND_DOT_R;
           const rightX = trendWidth - TREND_DOT_R;
-          const values = [currentBalancePence, projectedBalancePence, optimisticBalancePence, pessimisticBalancePence];
+          const values = [baseStart, projectedBalancePence, optimisticBalancePence, pessimisticBalancePence];
           const minVal = Math.min(...values);
           const maxVal = Math.max(...values);
           const span = maxVal - minVal;
           const yFor = (pence: number) =>
             span === 0 ? (TREND_TOP_Y + TREND_BOTTOM_Y) / 2 : TREND_BOTTOM_Y - ((pence - minVal) / span) * (TREND_BOTTOM_Y - TREND_TOP_Y);
 
-          const leftY = yFor(currentBalancePence);
+          const leftY = yFor(baseStart);
           const projY = yFor(projectedBalancePence);
           const optY = yFor(optimisticBalancePence);
           const pessY = yFor(pessimisticBalancePence);
@@ -134,7 +165,7 @@ export function ProjectionCard({
                 x={rightX}
                 y={optY - TREND_LABEL_GAP}
               >
-                {formatGBP(optimisticBalancePence)}
+                {formatPoint(optimisticBalancePence)}
               </SvgText>
 
               <Line
@@ -156,7 +187,7 @@ export function ProjectionCard({
                 x={rightX}
                 y={pessY - TREND_LABEL_GAP}
               >
-                {formatGBP(pessimisticBalancePence)}
+                {formatPoint(pessimisticBalancePence)}
               </SvgText>
 
               <Line stroke={colors.muted} strokeWidth={1.5} x1={leftX} x2={rightX} y1={leftY} y2={projY} />
@@ -171,7 +202,7 @@ export function ProjectionCard({
                 x={leftX}
                 y={leftY - TREND_LABEL_GAP}
               >
-                {formatGBP(currentBalancePence)}
+                {formatPoint(baseStart)}
               </SvgText>
               <SvgText
                 fill={colors.muted}
@@ -181,7 +212,7 @@ export function ProjectionCard({
                 x={midX}
                 y={midProjY - TREND_LABEL_GAP}
               >
-                {formatGBP(projected3mBalancePence)}
+                {formatPoint(projected3mBalancePence)}
               </SvgText>
               <SvgText
                 fill={colors.muted}
@@ -191,7 +222,38 @@ export function ProjectionCard({
                 x={rightX}
                 y={projY - TREND_LABEL_GAP}
               >
-                {formatGBP(projectedBalancePence)}
+                {formatPoint(projectedBalancePence)}
+              </SvgText>
+
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={11}
+                textAnchor="start"
+                x={leftX}
+                y={TREND_AXIS_Y}
+              >
+                {startLabel}
+              </SvgText>
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={11}
+                textAnchor="middle"
+                x={midX}
+                y={TREND_AXIS_Y}
+              >
+                {midLabel}
+              </SvgText>
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={11}
+                textAnchor="end"
+                x={rightX}
+                y={TREND_AXIS_Y}
+              >
+                {endLabel}
               </SvgText>
             </Svg>
           );
@@ -223,5 +285,17 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   timelineSummary: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
+  filters: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  chip: {
+    backgroundColor: colors.inset,
+    borderColor: colors.hairline,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  chipOn: { backgroundColor: 'rgba(139,109,248,0.22)', borderColor: colors.violet },
+  chipText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13 },
+  chipTextOn: { color: colors.pearl },
   trend: { height: TREND_HEIGHT, marginTop: 14 },
 });
