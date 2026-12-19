@@ -30,8 +30,10 @@ function SlotDigit({
   spins,
   settleSteps,
   easing,
+  changedOnly,
   onComplete,
 }: {
+  changedOnly: boolean;
   digit: number;
   delayMs: number;
   playId: number;
@@ -50,12 +52,15 @@ function SlotDigit({
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const lastPlayIdRef = useRef(0);
+  const lastDigitRef = useRef(digit);
   const endOffset =
     settleSteps > 0 ? -digit * lineHeight : -(spins * 10 + digit) * lineHeight;
   const startOffset =
     settleSteps > 0 ? -Math.max(0, digit - settleSteps) * lineHeight : 0;
 
   useEffect(() => {
+    const previousDigit = lastDigitRef.current;
+    lastDigitRef.current = digit;
     if (playId <= 0) {
       cancelAnimation(translateY);
       translateY.value = endOffset;
@@ -68,6 +73,12 @@ function SlotDigit({
       return;
     }
     lastPlayIdRef.current = playId;
+    // New play but this position kept its glyph — leave it still.
+    if (changedOnly && previousDigit === digit) {
+      cancelAnimation(translateY);
+      translateY.value = endOffset;
+      return;
+    }
     const notify = () => onCompleteRef.current?.();
     // Always cancel in-flight timing, then run a fresh settle into the target.
     // Scrub snaps often keep the same glyph (e.g. thousands digit) — animating from
@@ -85,7 +96,7 @@ function SlotDigit({
         if (finished) runOnJS(notify)();
       }),
     );
-  }, [delayMs, durationMs, easing, endOffset, lineHeight, playId, settleSteps, startOffset, translateY]);
+  }, [changedOnly, delayMs, digit, durationMs, easing, endOffset, lineHeight, playId, settleSteps, startOffset, translateY]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
@@ -128,8 +139,11 @@ export function SlotMachineNumber({
   spins = DEFAULT_SPINS,
   settleSteps = 0,
   easing = DEFAULT_EASE,
+  changedOnly = false,
   onSettled,
 }: {
+  /** When true, a new playId only rolls digit positions whose glyph changed. */
+  changedOnly?: boolean;
   value?: number;
   playId: number;
   decimals?: number;
@@ -191,6 +205,7 @@ export function SlotMachineNumber({
             // Stable across playId bumps so scrub/replay can roll from the current offset
             // instead of remounting (which reset the strip and hid the settle).
             key={`d-${index}`}
+            changedOnly={changedOnly}
             color={color}
             delayMs={index * staggerMs}
             digit={digit}

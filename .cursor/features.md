@@ -36,8 +36,8 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Status: evolving
 - What: Savings calculator with auto-suggested target plus next-N-months projection — sits below Totals on Snapshot via `SavingsPlanSection`.
 - Paths: `src/components/SavingsPlanSection.tsx`, `src/domain/engine/budget.ts`, `src/components/ProjectionCard.tsx`
-- Invariants: No Goals UI, sim cards, or TweakList on the scroll. Limit = avg income − monthly save. Suggested save = surplus × 1.1 → nearest £10 until user sets target. Sam seed £170 / limit £2,338.
-- Updated: 2026-12-17
+- Invariants: No Goals UI, sim cards, or TweakList on the scroll. Limit = avg income − monthly save. Suggested save = surplus × 1.1 → nearest £10 until user sets target. Sam seed £170 / limit £2,338. All figures, £ gaps and % chips are `RollingAmount` slot numbers: full entrance roll (Averages timing) once the calculator card is ≥80% visible, then changed-digit-only rolls with £10 / 10-point snap thresholds. Figures show `£avg · ↑/↓%` vs monthly leftover (put aside), monthly spend (limit), and weekly spend (week / 4.33). Slider uses a Gesture.Pan session: track window frame frozen on grant, value from absoluteX only (clamped), children pointerEvents none, max one pointer; figures update to nearest £1 while dragging; £10 snap + ledger write only on release; suggest note stays mounted until commit so layout cannot shift mid-drag.
+- Updated: 2026-12-18
 
 ### Files library and viewer
 - Status: evolving

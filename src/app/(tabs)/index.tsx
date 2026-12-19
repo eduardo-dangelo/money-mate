@@ -217,6 +217,9 @@ export default function SnapshotScreen() {
   const balanceChartRef = useRef<View>(null);
   const averagesCardRef = useRef<View>(null);
   const totalsCardRef = useRef<View>(null);
+  const savingsCardRef = useRef<View>(null);
+  const savingsStartedRef = useRef(false);
+  const [savingsSlotPlayId, setSavingsSlotPlayId] = useState(0);
   const healthStartedRef = useRef(false);
   const fuStartedRef = useRef(false);
   const balanceDrawStartedRef = useRef(false);
@@ -293,6 +296,13 @@ export default function SnapshotScreen() {
         if (visibleRatioInWindow(y, height) < 0.8) return;
         totalsStartedRef.current = true;
         setTotalsSlotPlayId(1);
+      });
+    }
+    if (!savingsStartedRef.current) {
+      savingsCardRef.current?.measureInWindow((_x, y, _width, height) => {
+        if (visibleRatioInWindow(y, height) < 0.8) return;
+        savingsStartedRef.current = true;
+        setSavingsSlotPlayId(1);
       });
     }
   }, [visibleRatioInWindow]);
@@ -689,7 +699,11 @@ export default function SnapshotScreen() {
           </View>
         </Card>
 
-        <SavingsPlanSection />
+        <SavingsPlanSection
+          calculatorRef={savingsCardRef}
+          entrancePlayId={savingsSlotPlayId}
+          onCalculatorLayout={updateHealthVisibility}
+        />
       </StaggerEnter>
 
       <Sheet onClose={() => setBalanceTip(false)} visible={balanceTip}>
