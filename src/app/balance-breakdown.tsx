@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { Card, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { addMonths, formatMonthName, monthKey } from '../domain/dates';
@@ -90,7 +91,7 @@ export default function BalanceBreakdownScreen() {
   const deltaPrefix = breakdown.monthlyDeltaPence > 0 ? '+' : breakdown.monthlyDeltaPence < 0 ? '−' : '';
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -101,14 +102,14 @@ export default function BalanceBreakdownScreen() {
         Every month on the Account balance chart — history first, then the short look-ahead — plus the figures behind the line.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroScore}>{formatGBP(breakdown.currentTotalPence)}</Text>
         <Text style={styles.heroOutOf}>combined total today</Text>
         <Text style={styles.heroSentence}>
           {formatGBP(breakdown.currentBankPence)} in banks + {formatGBP(breakdown.currentInvestmentPence)} in investments ·{' '}
           {rangeLabel(range, asOfISO)} ({windowLabel}).
         </Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>How the chart is built</Text>
       <Text style={styles.body}>
@@ -171,20 +172,22 @@ export default function BalanceBreakdownScreen() {
       {pivot.months.length === 0 ? (
         <Text style={styles.body}>No logged months in this range yet.</Text>
       ) : (
-        <Card style={styles.tableCard}>
-          <View style={styles.tableCardHead}>
-            <Text style={styles.tableCardTitle}>Monthly inputs</Text>
-            <Text style={styles.tableCardMeta}>
-              {pivot.months.length} month{pivot.months.length === 1 ? '' : 's'} · {windowLabel}
-            </Text>
-          </View>
-          <BalancePivotTable
-            blocks={pivot.blocks}
-            collapsed={collapsed}
-            months={pivot.months}
-            onToggle={(key) => setCollapsed((current) => ({ ...current, [key]: !current[key] }))}
-          />
-        </Card>
+        <Reveal>
+          <Card style={styles.tableCard}>
+            <View style={styles.tableCardHead}>
+              <Text style={styles.tableCardTitle}>Monthly inputs</Text>
+              <Text style={styles.tableCardMeta}>
+                {pivot.months.length} month{pivot.months.length === 1 ? '' : 's'} · {windowLabel}
+              </Text>
+            </View>
+            <BalancePivotTable
+              blocks={pivot.blocks}
+              collapsed={collapsed}
+              months={pivot.months}
+              onToggle={(key) => setCollapsed((current) => ({ ...current, [key]: !current[key] }))}
+            />
+          </Card>
+        </Reveal>
       )}
 
       <Text style={styles.section}>Month-by-month</Text>
@@ -243,7 +246,7 @@ export default function BalanceBreakdownScreen() {
           );
         })
       )}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

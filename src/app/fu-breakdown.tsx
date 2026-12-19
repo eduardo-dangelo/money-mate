@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName } from '../domain/dates';
@@ -28,7 +29,7 @@ export default function FuBreakdownScreen() {
       : 'No months on file yet';
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -39,14 +40,14 @@ export default function FuBreakdownScreen() {
         A plain-English walkthrough of the numbers behind your FU runway — how many months your balances would cover.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroScore}>{breakdown.runwayMonths.toFixed(1)}</Text>
         <Text style={styles.heroOutOf}>months of runway</Text>
         <Text style={styles.heroSentence}>
           {formatGBP(breakdown.totalBalancesPence)} across your cushion ÷ {formatGBP(breakdown.stressAdjustedMonthlySpendingPence)}{' '}
           stress-adjusted monthly spending.
         </Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>How FU months are worked out</Text>
       <Text style={styles.body}>
@@ -147,7 +148,7 @@ export default function FuBreakdownScreen() {
           </View>
         </View>
       ))}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

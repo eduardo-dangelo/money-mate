@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SlotMachineNumber } from '../components/SlotMachineNumber';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { Card, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName, monthKey } from '../domain/dates';
@@ -73,7 +74,7 @@ export default function TotalsBreakdownScreen() {
   const maxCategoryAmount = Math.max(...breakdown.categories.map((category) => category.amountPence), 1);
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -85,7 +86,7 @@ export default function TotalsBreakdownScreen() {
         monthly table behind the sums.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroOutOf}>Totals · {breakdown.periodTitle}</Text>
         <View style={styles.heroFigures}>
           <View style={styles.heroFigure}>
@@ -137,7 +138,7 @@ export default function TotalsBreakdownScreen() {
         <Text style={styles.heroSentence}>
           {breakdown.monthCount} months ({windowLabel}) · {breakdown.positiveMonths} of {breakdown.monthCount} left something over.
         </Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>How totals are worked out</Text>
       <Text style={styles.body}>
@@ -240,20 +241,22 @@ export default function TotalsBreakdownScreen() {
       {table.months.length === 0 ? (
         <Text style={styles.body}>No months in this period yet.</Text>
       ) : (
-        <Card style={styles.tableCard}>
-          <View style={styles.tableCardHead}>
-            <Text style={styles.tableCardTitle}>Monthly inputs</Text>
-            <Text style={styles.tableCardMeta}>
-              {table.months.length} month{table.months.length === 1 ? '' : 's'} · {windowLabel}
-            </Text>
-          </View>
-          <TotalsPivotTable
-            blocks={[table.summary, ...table.blocks]}
-            collapsed={collapsed}
-            months={table.months}
-            onToggle={(key) => setCollapsed((current) => ({ ...current, [key]: !current[key] }))}
-          />
-        </Card>
+        <Reveal>
+          <Card style={styles.tableCard}>
+            <View style={styles.tableCardHead}>
+              <Text style={styles.tableCardTitle}>Monthly inputs</Text>
+              <Text style={styles.tableCardMeta}>
+                {table.months.length} month{table.months.length === 1 ? '' : 's'} · {windowLabel}
+              </Text>
+            </View>
+            <TotalsPivotTable
+              blocks={[table.summary, ...table.blocks]}
+              collapsed={collapsed}
+              months={table.months}
+              onToggle={(key) => setCollapsed((current) => ({ ...current, [key]: !current[key] }))}
+            />
+          </Card>
+        </Reveal>
       )}
 
       <Text style={styles.section}>Month-by-month</Text>
@@ -285,7 +288,7 @@ export default function TotalsBreakdownScreen() {
           );
         })
       )}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

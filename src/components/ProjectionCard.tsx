@@ -1,146 +1,227 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
-import type { CashflowProjection, Horizon } from '../domain/engine/projection';
-import { formatGBP, formatGBPCompact } from '../domain/money';
+import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
+import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { Card } from './ui';
 
-export function ProjectionCard({ projection, horizon, onHorizon }: { projection: CashflowProjection; horizon: Horizon; onHorizon: (horizon: Horizon) => void }) {
-  const [width, setWidth] = useState(0);
+const HORIZONS = [3, 6] as const;
+const TREND_TOP_Y = 20;
+const TREND_BOTTOM_Y = 88;
+const TREND_HEIGHT = 96;
+const TREND_DOT_R = 3;
+const TREND_LABEL_GAP = 8;
+const OPTIMISTIC_LINE = 'rgba(74, 222, 155, 0.45)';
+const OPTIMISTIC_TEXT = 'rgba(74, 222, 155, 0.75)';
+const PESSIMISTIC_LINE = 'rgba(242, 163, 89, 0.45)';
+const PESSIMISTIC_TEXT = 'rgba(242, 163, 89, 0.75)';
+
+/** “At this rate…” readout from the average monthly leftover, plus a minimal fan trend line. */
+export function ProjectionCard({
+  bestMonthLeftoverPence,
+  currentBalancePence,
+  monthlyLeftoverPence,
+  worstMonthLeftoverPence,
+}: {
+  bestMonthLeftoverPence: number;
+  currentBalancePence: number;
+  monthlyLeftoverPence: number;
+  worstMonthLeftoverPence: number;
+}) {
+  const [trendWidth, setTrendWidth] = useState(0);
+  const saving = monthlyLeftoverPence >= 0;
+  const tone = saving ? colors.mint : colors.amber;
+  const projections = HORIZONS.map((months) => ({ months, pence: Math.abs(monthlyLeftoverPence) * months }));
+  const projectedBalancePence = currentBalancePence + monthlyLeftoverPence * 6;
+  const projected3mBalancePence = currentBalancePence + monthlyLeftoverPence * 3;
+  const optimisticBalancePence = currentBalancePence + bestMonthLeftoverPence * 6;
+  const pessimisticBalancePence = currentBalancePence + worstMonthLeftoverPence * 6;
+
   return (
     <Card>
-      <Text style={styles.title}>Your next {horizon} months</Text>
-      <View style={styles.pill}>
-        <Ionicons color={colors.mint} name="trending-up" size={14} />
-        <Text style={styles.pillText}>
-          +{formatGBP(projection.improvedBy)} better off by {projection.targetLabel}
+      <View style={styles.cardHead}>
+        <View style={styles.titleRow}>
+          <Ionicons color={colors.lavender} name="trending-up-outline" size={18} />
+          <Text style={styles.title}>Projections</Text>
+        </View>
+        <Pressable accessibilityLabel="Projections tip" onPress={() => {}}>
+          <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
+        </Pressable>
+      </View>
+
+      <View style={styles.figurePair}>
+        {projections.map(({ months, pence }) => (
+          <View key={months} style={styles.figure}>
+            <Text style={styles.figureLead}>
+              At this rate, in {months} months you will have {saving ? 'saved' : 'spent'}
+            </Text>
+            <Text style={[styles.figureValue, { color: tone }]}>
+              {saving ? '+' : '−'}
+              {formatGBP(pence)}
+              <Text style={styles.figureSuffix}> est.</Text>
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <Pressable accessibilityRole="button" onPress={() => {}} style={styles.calcLink}>
+        <Text style={styles.calcLinkText}>See how we calculate this →</Text>
+      </Pressable>
+
+      <View style={styles.timelineSection}>
+        <View style={styles.cardHead}>
+          <View style={styles.titleRow}>
+            <Ionicons color={colors.lavender} name="analytics-outline" size={18} />
+            <Text style={styles.title}>Projection timeline</Text>
+          </View>
+          <Pressable accessibilityLabel="Projection timeline tip" onPress={() => {}}>
+            <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
+          </Pressable>
+        </View>
+        <Text style={styles.timelineSummary}>
+          Your current pace in grey, with your best and worst months dashed.
         </Text>
-      </View>
-      <Text style={styles.metric}>Projected cash saved · month-end balance</Text>
-      <View style={styles.legend}>
-        <View style={styles.legendItem}>
-          <View style={styles.legendSwatch} />
-          <Text style={styles.legendText}>With your tweaks</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={styles.legendDash} />
-          <Text style={styles.legendText}>Current path</Text>
-        </View>
-      </View>
-      <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? <Chart projection={projection} width={width} /> : <View style={{ height: 210 }} />}
-      </View>
-      <View style={styles.segment}>
-        {([3, 6] as const).map((option) => {
-          const selected = option === horizon;
+        <View onLayout={(event) => setTrendWidth(event.nativeEvent.layout.width)} style={styles.trend}>
+        {trendWidth > 0 ? (() => {
+          const leftX = TREND_DOT_R;
+          const rightX = trendWidth - TREND_DOT_R;
+          const values = [currentBalancePence, projectedBalancePence, optimisticBalancePence, pessimisticBalancePence];
+          const minVal = Math.min(...values);
+          const maxVal = Math.max(...values);
+          const span = maxVal - minVal;
+          const yFor = (pence: number) =>
+            span === 0 ? (TREND_TOP_Y + TREND_BOTTOM_Y) / 2 : TREND_BOTTOM_Y - ((pence - minVal) / span) * (TREND_BOTTOM_Y - TREND_TOP_Y);
+
+          const leftY = yFor(currentBalancePence);
+          const projY = yFor(projectedBalancePence);
+          const optY = yFor(optimisticBalancePence);
+          const pessY = yFor(pessimisticBalancePence);
+          const midX = (leftX + rightX) / 2;
+          const midProjY = (leftY + projY) / 2;
+          const midOptY = (leftY + optY) / 2;
+          const midPessY = (leftY + pessY) / 2;
+
           return (
-            <Pressable key={option} onPress={() => onHorizon(option)} style={[styles.segmentItem, selected && styles.segmentOn]}>
-              <Text style={[styles.segmentText, selected && styles.segmentTextOn]}>{option} months</Text>
-            </Pressable>
+            <Svg height={TREND_HEIGHT} width={trendWidth}>
+              <Line
+                stroke={colors.hairline}
+                strokeDasharray="2 3"
+                strokeWidth={1}
+                x1={midX}
+                x2={midX}
+                y1={TREND_TOP_Y}
+                y2={TREND_BOTTOM_Y}
+              />
+
+              <Line
+                stroke={OPTIMISTIC_LINE}
+                strokeDasharray="4 4"
+                strokeWidth={1.5}
+                x1={leftX}
+                x2={rightX}
+                y1={leftY}
+                y2={optY}
+              />
+              <Circle cx={midX} cy={midOptY} fill={OPTIMISTIC_TEXT} r={2.5} />
+              <Circle cx={rightX} cy={optY} fill={OPTIMISTIC_TEXT} r={TREND_DOT_R} />
+              <SvgText
+                fill={OPTIMISTIC_TEXT}
+                fontFamily={fonts.medium}
+                fontSize={12}
+                textAnchor="end"
+                x={rightX}
+                y={optY - TREND_LABEL_GAP}
+              >
+                {formatGBP(optimisticBalancePence)}
+              </SvgText>
+
+              <Line
+                stroke={PESSIMISTIC_LINE}
+                strokeDasharray="4 4"
+                strokeWidth={1.5}
+                x1={leftX}
+                x2={rightX}
+                y1={leftY}
+                y2={pessY}
+              />
+              <Circle cx={midX} cy={midPessY} fill={PESSIMISTIC_TEXT} r={2.5} />
+              <Circle cx={rightX} cy={pessY} fill={PESSIMISTIC_TEXT} r={TREND_DOT_R} />
+              <SvgText
+                fill={PESSIMISTIC_TEXT}
+                fontFamily={fonts.medium}
+                fontSize={12}
+                textAnchor="end"
+                x={rightX}
+                y={pessY - TREND_LABEL_GAP}
+              >
+                {formatGBP(pessimisticBalancePence)}
+              </SvgText>
+
+              <Line stroke={colors.muted} strokeWidth={1.5} x1={leftX} x2={rightX} y1={leftY} y2={projY} />
+              <Circle cx={leftX} cy={leftY} fill={colors.muted} r={TREND_DOT_R} />
+              <Circle cx={midX} cy={midProjY} fill={colors.muted} r={2.5} />
+              <Circle cx={rightX} cy={projY} fill={colors.muted} r={TREND_DOT_R} />
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={12}
+                textAnchor="start"
+                x={leftX}
+                y={leftY - TREND_LABEL_GAP}
+              >
+                {formatGBP(currentBalancePence)}
+              </SvgText>
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={12}
+                textAnchor="middle"
+                x={midX}
+                y={midProjY - TREND_LABEL_GAP}
+              >
+                {formatGBP(projected3mBalancePence)}
+              </SvgText>
+              <SvgText
+                fill={colors.muted}
+                fontFamily={fonts.medium}
+                fontSize={12}
+                textAnchor="end"
+                x={rightX}
+                y={projY - TREND_LABEL_GAP}
+              >
+                {formatGBP(projectedBalancePence)}
+              </SvgText>
+            </Svg>
           );
-        })}
+        })() : null}
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => {}} style={styles.calcLink}>
+          <Text style={styles.calcLinkText}>See how the scenarios are calculated →</Text>
+        </Pressable>
       </View>
     </Card>
   );
 }
 
-function Chart({ projection, width }: { projection: CashflowProjection; width: number }) {
-  const height = 210;
-  const pad = { left: 46, right: 8, top: 18, bottom: 28 };
-  const innerW = width - pad.left - pad.right;
-  const innerH = height - pad.top - pad.bottom;
-  const values = projection.points.flatMap((point) => [point.baselinePence, point.tweakedPence]);
-  const { max, step } = axis(values);
-  const xAt = (index: number) => pad.left + (projection.points.length === 1 ? innerW / 2 : (index / (projection.points.length - 1)) * innerW);
-  const yAt = (pence: number) => pad.top + innerH - (pence / max) * innerH;
-  const tweaked = projection.points.map((point) => ({ x: xAt(point.index), y: yAt(point.tweakedPence) }));
-  const baseline = projection.points.map((point) => ({ x: xAt(point.index), y: yAt(point.baselinePence) }));
-  const lastTweaked = tweaked[tweaked.length - 1];
-  const lastBase = baseline[baseline.length - 1];
-  const ticks: number[] = [];
-  for (let value = 0; value <= max; value += step) ticks.push(value);
-
-  return (
-    <Svg height={height} width={width}>
-      <Defs>
-        <LinearGradient id="line" x1="0" x2="1" y1="0" y2="0">
-          <Stop offset="0" stopColor={colors.violet} />
-          <Stop offset="1" stopColor={colors.mint} />
-        </LinearGradient>
-        <LinearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
-          <Stop offset="0" stopColor={colors.violet} stopOpacity="0.35" />
-          <Stop offset="1" stopColor={colors.mint} stopOpacity="0.02" />
-        </LinearGradient>
-      </Defs>
-      {ticks.map((tick) => (
-        <SvgText fill={colors.muted} fontSize="11" key={tick} x={0} y={yAt(tick) + 4}>
-          {formatGBPCompact(tick)}
-        </SvgText>
-      ))}
-      <Path d={areaPath(tweaked, yAt(0))} fill="url(#fill)" />
-      <Path d={linePath(baseline)} fill="none" stroke={colors.muted} strokeDasharray="5 5" strokeWidth="2" />
-      <Path d={linePath(tweaked)} fill="none" stroke="url(#line)" strokeWidth="3" />
-      <Circle cx={tweaked[0].x} cy={tweaked[0].y} fill={colors.card} r="4" stroke={colors.pearl} strokeWidth="2" />
-      <Circle cx={lastBase.x} cy={lastBase.y} fill={colors.card} r="4" stroke={colors.muted} strokeWidth="2" />
-      <Circle cx={lastTweaked.x} cy={lastTweaked.y} fill={colors.mint} r="5" />
-      <SvgText fill={colors.pearl} fontFamily={fonts.display} fontSize="12" textAnchor="end" x={lastTweaked.x - 8} y={lastTweaked.y - 8}>
-        {formatGBP(projection.tweakedEnd)}
-      </SvgText>
-      <SvgText fill={colors.muted} fontSize="12" textAnchor="end" x={lastBase.x - 8} y={lastBase.y + 16}>
-        {formatGBP(projection.baselineEnd)}
-      </SvgText>
-      {projection.points.map((point) => (
-        <SvgText fill={colors.muted} fontSize="11" key={point.label} textAnchor="middle" x={xAt(point.index)} y={height - 6}>
-          {point.label}
-        </SvgText>
-      ))}
-    </Svg>
-  );
-}
-
-function axis(values: number[]): { max: number; step: number } {
-  const topPounds = Math.max(1, ...values) / 100;
-  const stepPounds = topPounds <= 200 ? 50 : topPounds <= 600 ? 100 : topPounds <= 1600 ? 400 : 500;
-  const rounded = Math.ceil(topPounds / stepPounds) * stepPounds;
-  const maxPounds = rounded === topPounds ? rounded + stepPounds : rounded;
-  return { max: maxPounds * 100, step: stepPounds * 100 };
-}
-
-function linePath(points: { x: number; y: number }[]): string {
-  return points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`).join(' ');
-}
-
-function areaPath(points: { x: number; y: number }[], base: number): string {
-  const first = points[0];
-  const last = points[points.length - 1];
-  return `${linePath(points)} L${last.x},${base} L${first.x},${base} Z`;
-}
-
 const styles = StyleSheet.create({
-  title: { color: colors.pearl, fontFamily: fonts.display, fontSize: 20, marginBottom: 12 },
-  pill: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: colors.mintTint,
-    borderRadius: 999,
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+  titleRow: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 8, paddingRight: 8 },
+  title: { color: colors.pearl, flexShrink: 1, fontFamily: fonts.display, fontSize: 18 },
+  figurePair: { flexDirection: 'row', gap: 16, marginTop: 4 },
+  figure: { flex: 1, gap: 6 },
+  figureLead: { color: colors.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
+  figureValue: { fontFamily: fonts.hero, fontSize: 32, fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  figureSuffix: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13, letterSpacing: 0 },
+  calcLink: { alignSelf: 'flex-start', marginTop: 12, paddingVertical: 2 },
+  calcLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
+  timelineSection: {
+    borderTopColor: colors.hairline,
+    borderTopWidth: 1,
+    marginTop: 18,
+    paddingTop: 16,
   },
-  pillText: { color: colors.mint, fontFamily: fonts.semibold, fontSize: 13, fontVariant: ['tabular-nums'] },
-  metric: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 14, marginTop: 14 },
-  legend: { flexDirection: 'row', gap: 16, marginTop: 8 },
-  legendItem: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  legendSwatch: { backgroundColor: colors.violet, borderRadius: 2, height: 3, width: 16 },
-  legendDash: { borderColor: colors.muted, borderStyle: 'dashed', borderTopWidth: 1.5, width: 16 },
-  legendText: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
-  segment: { backgroundColor: colors.inset, borderRadius: 999, flexDirection: 'row', marginTop: 8, padding: 4 },
-  segmentItem: { alignItems: 'center', borderRadius: 999, flex: 1, paddingVertical: 8 },
-  segmentOn: { backgroundColor: '#2A2640' },
-  segmentText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 14 },
-  segmentTextOn: { color: colors.pearl },
+  timelineSummary: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
+  trend: { height: TREND_HEIGHT, marginTop: 14 },
 });

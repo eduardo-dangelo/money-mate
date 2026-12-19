@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Reveal, RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
 import { Card, Money } from '../../components/ui';
 import { readDocumentText } from '../../data/documentStore';
 import { useLedger } from '../../data/LedgerContext';
@@ -70,7 +71,7 @@ export default function FileDetailScreen() {
     : [];
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 40 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 40 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Files</Text>
@@ -88,37 +89,39 @@ export default function FileDetailScreen() {
       </View>
 
       {tab === 'original' ? (
-        <Card>
-          {!document.localUri ? <Text style={styles.empty}>Original file isn’t available on this device.</Text> : null}
-          {document.fileType === 'csv' && csvRows.length > 0 ? (
-            <ScrollView horizontal>
-              <View>
-                {csvRows.slice(0, 80).map((row, index) => (
-                  <View key={index} style={styles.csvRow}>
-                    {row.map((cell, cellIndex) => (
-                      <Text key={cellIndex} style={[styles.csvCell, index === 0 && styles.csvHead]}>
-                        {cell}
-                      </Text>
-                    ))}
-                  </View>
-                ))}
-              </View>
-            </ScrollView>
-          ) : null}
-          {(document.fileType === 'image' || document.fileType === 'pdf') && document.localUri ? (
-            document.fileType === 'image' ? (
-              <ScrollView maximumZoomScale={3} minimumZoomScale={1}>
-                <Image resizeMode="contain" source={{ uri: document.localUri }} style={styles.image} />
+        <Reveal>
+          <Card>
+            {!document.localUri ? <Text style={styles.empty}>Original file isn’t available on this device.</Text> : null}
+            {document.fileType === 'csv' && csvRows.length > 0 ? (
+              <ScrollView horizontal>
+                <View>
+                  {csvRows.slice(0, 80).map((row, index) => (
+                    <View key={index} style={styles.csvRow}>
+                      {row.map((cell, cellIndex) => (
+                        <Text key={cellIndex} style={[styles.csvCell, index === 0 && styles.csvHead]}>
+                          {cell}
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
+                </View>
               </ScrollView>
-            ) : (
-              <Text style={styles.empty}>
-                PDF saved on device. Open from Files if your OS viewer is needed — parsed details are on What we found.
-              </Text>
-            )
-          ) : null}
-        </Card>
+            ) : null}
+            {(document.fileType === 'image' || document.fileType === 'pdf') && document.localUri ? (
+              document.fileType === 'image' ? (
+                <ScrollView maximumZoomScale={3} minimumZoomScale={1}>
+                  <Image resizeMode="contain" source={{ uri: document.localUri }} style={styles.image} />
+                </ScrollView>
+              ) : (
+                <Text style={styles.empty}>
+                  PDF saved on device. Open from Files if your OS viewer is needed — parsed details are on What we found.
+                </Text>
+              )
+            ) : null}
+          </Card>
+        </Reveal>
       ) : (
-        <>
+        <StaggerEnter>
           <View style={styles.metrics}>
             <Metric label="Money in" amount={detail.comingIn} color={colors.mint} />
             <Metric label="Money out" amount={detail.goingOut} color={colors.pearl} />
@@ -152,7 +155,7 @@ export default function FileDetailScreen() {
               </View>
             ))}
           </Card>
-        </>
+        </StaggerEnter>
       )}
 
       <Pressable
@@ -174,7 +177,7 @@ export default function FileDetailScreen() {
       >
         <Text style={styles.deleteText}>Delete</Text>
       </Pressable>
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName } from '../domain/dates';
@@ -43,7 +44,7 @@ export default function HealthAnalysisScreen() {
       : 'No months on file yet';
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -54,14 +55,14 @@ export default function HealthAnalysisScreen() {
         A plain-English walkthrough of the numbers behind your account health score.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroScore}>{analysis.needsIncome ? '—' : score}</Text>
         <Text style={styles.heroOutOf}>out of 100</Text>
         <View style={[styles.bandPill, { backgroundColor: `${bandColor(analysis.band)}22`, borderColor: bandColor(analysis.band) }]}>
           <Text style={[styles.bandText, { color: bandColor(analysis.band) }]}>{bandLabel(analysis.band)}</Text>
         </View>
         <Text style={styles.heroSentence}>{analysis.sentence}</Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>How the score is built</Text>
       <Text style={styles.body}>
@@ -159,7 +160,7 @@ export default function HealthAnalysisScreen() {
           </Text>
         </View>
       ))}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

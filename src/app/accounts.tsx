@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountsSection } from '../components/AccountsSection';
+import { RevealScrollView, StaggerEnter } from '../components/StaggerEnter';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 
@@ -10,7 +11,7 @@ import { colors } from '../theme/tokens';
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    <RevealScrollView
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 },
@@ -21,8 +22,10 @@ export default function AccountsScreen() {
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
       </Pressable>
-      <AccountsSection />
-    </ScrollView>
+      <StaggerEnter>
+        <AccountsSection />
+      </StaggerEnter>
+    </RevealScrollView>
   );
 }
 

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { iconForCategoryKey, iconForSpendLabel } from '../components/spendIcons';
 import { IconBubble, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
@@ -70,7 +71,7 @@ export default function WhereBreakdownScreen() {
       : 'No months on file yet';
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -81,13 +82,13 @@ export default function WhereBreakdownScreen() {
         Every place you spent in {periodTitle}, ranked by amount — plus the type buckets for context.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroScore}>{formatGBP(totals.spendingPence)}</Text>
         <Text style={styles.heroOutOf}>total spent · {periodTitle}</Text>
         <Text style={styles.heroSentence}>
           {merchants.length} places · {totals.monthCount} months ({windowLabel}).
         </Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>All places</Text>
       <Text style={styles.body}>
@@ -148,7 +149,7 @@ export default function WhereBreakdownScreen() {
           );
         })
       )}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

@@ -4,6 +4,20 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 <!-- Newest first -->
 
+### Projections card
+- Status: evolving
+- What: “Projections” card with written 3- and 6-month “At this rate…” readouts from the average monthly leftover, plus a plain two-point trend line.
+- Paths: `src/components/ProjectionCard.tsx`, `src/components/SavingsPlanSection.tsx`
+- Invariants: Header = lavender `trending-up-outline` + muted info icon. No chart/axes/labels. Positive leftover → mint “+£ saved”; negative → amber “−£ spent more than you earn” (never red). Trend line rises for saving, falls for overspending.
+- Updated: 2026-12-19
+
+### Card entrance transitions
+- Status: evolving
+- What: Cards fade in with a 12px rise (400ms) when ≥1% scrolls into view; simultaneous reveals cascade 80ms apart.
+- Paths: `src/components/StaggerEnter.tsx`, `src/app/(tabs)/index.tsx`, `src/components/SavingsPlanSection.tsx`, `src/components/TripPlannerCard.tsx`
+- Invariants: Screens with revealing cards use `RevealScrollView` (re-checks each `Reveal` via `measureInWindow` on scroll). Savings calculator slot-machine entrance fires from its `Reveal` `onReveal` (same 1% trigger). Breakdown heroes + totals/balance table cards, accounts, file detail all use `Reveal`. Trip summary (tap-driven) uses mount-time `cardEntering`, exits with 200ms fade + 0.96 scale.
+- Updated: 2026-12-19
+
 ### Single-scroll home
 - Status: evolving
 - What: No tab bar or rail — Snapshot is one continuous scroll (no Trends or inline Accounts).
@@ -13,10 +27,10 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 ### Trip planner (UI shell)
 - Status: evolving
-- What: Looks-only card under Savings calculator — mic affordance, destination/cost fields, placeholder month split.
-- Paths: `src/components/TripPlannerCard.tsx`, `src/components/SavingsPlanSection.tsx`
-- Invariants: No AI, no real cost-split maths yet. Tappable mic / fields; preview uses fixed sample £1,200 / 4× £300. Matches Card styling.
-- Updated: 2026-12-17
+- What: Simulated AI trip planner — tap-to-speak box fakes a Portugal plan summary, “Full breakdown” opens `/trip-breakdown`.
+- Paths: `src/components/TripPlannerCard.tsx`, `src/app/trip-breakdown.tsx`, `src/data/sampleTripPlan.ts`
+- Invariants: Header has lavender `airplane-outline` + muted info icon; explainer subtext under header. No real AI / speech yet — all data from `SAMPLE_TRIP_PLAN`. Summary card and breakdown page share the same sample data.
+- Updated: 2026-12-19
 
 ### Snapshot
 - Status: evolving

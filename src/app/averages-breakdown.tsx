@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SlotMachineNumber } from '../components/SlotMachineNumber';
+import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName } from '../domain/dates';
@@ -66,7 +67,7 @@ export default function AveragesBreakdownScreen() {
   const maxCategoryAmount = Math.max(...averages.categories.map((category) => category.amountPence), 1);
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
+    <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 48 }]}>
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
@@ -77,7 +78,7 @@ export default function AveragesBreakdownScreen() {
         A plain-English walkthrough of your average in, average out, and average left over — plus every spending category.
       </Text>
 
-      <View style={styles.hero}>
+      <Reveal style={styles.hero}>
         <Text style={styles.heroOutOf}>Averages {periodLabel(granularity)}</Text>
         <View style={styles.heroFigures}>
           <View style={styles.heroFigure}>
@@ -136,7 +137,7 @@ export default function AveragesBreakdownScreen() {
           From {averages.monthCount} complete months ({windowLabel}) · {averages.dayCount} days
           {averages.soFar ? ' so far' : ''}.
         </Text>
-      </View>
+      </Reveal>
 
       <Text style={styles.section}>How averages are worked out</Text>
       <Text style={styles.body}>
@@ -197,7 +198,7 @@ export default function AveragesBreakdownScreen() {
           );
         })
       )}
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

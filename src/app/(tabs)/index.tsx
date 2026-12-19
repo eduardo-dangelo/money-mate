@@ -23,7 +23,7 @@ import { UploadEmpty } from '../../components/UploadEmpty';
 import { AccountSourcesChips } from '../../components/AccountSources';
 import { SavingsPlanSection } from '../../components/SavingsPlanSection';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
-import { StaggerEnter } from '../../components/StaggerEnter';
+import { RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
 import { iconForSpendLabel } from '../../components/spendIcons';
 import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
@@ -217,8 +217,6 @@ export default function SnapshotScreen() {
   const balanceChartRef = useRef<View>(null);
   const averagesCardRef = useRef<View>(null);
   const totalsCardRef = useRef<View>(null);
-  const savingsCardRef = useRef<View>(null);
-  const savingsStartedRef = useRef(false);
   const [savingsSlotPlayId, setSavingsSlotPlayId] = useState(0);
   const healthStartedRef = useRef(false);
   const fuStartedRef = useRef(false);
@@ -298,14 +296,9 @@ export default function SnapshotScreen() {
         setTotalsSlotPlayId(1);
       });
     }
-    if (!savingsStartedRef.current) {
-      savingsCardRef.current?.measureInWindow((_x, y, _width, height) => {
-        if (visibleRatioInWindow(y, height) < 0.8) return;
-        savingsStartedRef.current = true;
-        setSavingsSlotPlayId(1);
-      });
-    }
   }, [visibleRatioInWindow]);
+
+  const startSavingsEntrance = useCallback(() => setSavingsSlotPlayId(1), []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(updateHealthVisibility);
@@ -408,7 +401,7 @@ export default function SnapshotScreen() {
   );
 
   return (
-    <ScrollView
+    <RevealScrollView
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 48 }]}
       onScroll={updateHealthVisibility}
       scrollEventThrottle={64}
@@ -698,13 +691,13 @@ export default function SnapshotScreen() {
             </View>
           </View>
         </Card>
-
-        <SavingsPlanSection
-          calculatorRef={savingsCardRef}
-          entrancePlayId={savingsSlotPlayId}
-          onCalculatorLayout={updateHealthVisibility}
-        />
       </StaggerEnter>
+
+      <SavingsPlanSection
+        currentBalancePence={fu.totalBalancesPence}
+        entrancePlayId={savingsSlotPlayId}
+        onCalculatorReveal={startSavingsEntrance}
+      />
 
       <Sheet onClose={() => setBalanceTip(false)} visible={balanceTip}>
         <Text style={styles.cardTitle}>Account balance over time</Text>
@@ -808,7 +801,7 @@ export default function SnapshotScreen() {
           Own transfers, savings/investment moves, and card repayments don’t count.
         </Text>
       </Sheet>
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

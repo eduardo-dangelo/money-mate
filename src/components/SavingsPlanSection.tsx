@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Easing } from 'react-native-reanimated';
 import { ProjectionCard } from './ProjectionCard';
 import { SlotMachineNumber } from './SlotMachineNumber';
+import { Reveal } from './StaggerEnter';
 import { TripPlannerCard } from './TripPlannerCard';
 import { Card } from './ui';
 import { useLedger } from '../data/LedgerContext';
+import { analysisWindow, isIncome, isSpending } from '../domain/engine/analysis';
 import { saveSimulation, simpleSpendingLimit, suggestedSavingsTarget } from '../domain/engine/budget';
 import { buildAverages, type Granularity } from '../domain/engine/averages';
-import { projectCashflow, type Horizon } from '../domain/engine/projection';
 import { formatGBP, gbp } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
@@ -40,21 +41,39 @@ const EntrancePlayIdContext = createContext(0);
 
 /** Savings calculator + trip planner + projection for the unified Snapshot scroll. */
 export function SavingsPlanSection({
-  calculatorRef,
+  currentBalancePence,
   entrancePlayId = 0,
-  onCalculatorLayout,
+  onCalculatorReveal,
 }: {
-  calculatorRef?: RefObject<View | null>;
+  currentBalancePence: number;
   entrancePlayId?: number;
-  onCalculatorLayout?: () => void;
+  onCalculatorReveal?: () => void;
 }) {
   const { ledger, asOfISO, updateSettings } = useLedger();
-  const [horizon, setHorizon] = useState<Horizon>(6);
   const [granularity, setGranularity] = useState<Granularity>('month');
   const [draftPounds, setDraftPounds] = useState<number | null>(null);
   /** Continuous pounds while dragging; figures round to the nearest £1 until release. */
   const [livePounds, setLivePounds] = useState<number | null>(null);
   const monthlyAverages = useMemo(() => buildAverages(ledger, asOfISO, 'month'), [asOfISO, ledger]);
+  const monthExtremes = useMemo(() => {
+    const window = analysisWindow(ledger, asOfISO);
+    if (window.months.length === 0) {
+      return { bestLeftoverPence: monthlyAverages.leftoverPence, worstSpendLeftoverPence: monthlyAverages.leftoverPence };
+    }
+    const perMonth = window.months.map((month) => {
+      let income = 0;
+      let spending = 0;
+      for (const tx of ledger.transactions) {
+        if (!tx.date.startsWith(month)) continue;
+        if (isIncome(tx)) income += tx.amount;
+        else if (isSpending(tx)) spending += tx.amount;
+      }
+      return { spending, leftover: income - spending };
+    });
+    const best = perMonth.reduce((a, b) => (b.leftover > a.leftover ? b : a));
+    const mostSpent = perMonth.reduce((a, b) => (b.spending > a.spending ? b : a));
+    return { bestLeftoverPence: best.leftover, worstSpendLeftoverPence: mostSpent.leftover };
+  }, [asOfISO, ledger, monthlyAverages.leftoverPence]);
   const displayAverages = useMemo(
     () => (granularity === 'month' ? monthlyAverages : buildAverages(ledger, asOfISO, granularity)),
     [asOfISO, granularity, ledger, monthlyAverages],
@@ -96,7 +115,6 @@ export function SavingsPlanSection({
       ),
     [displayPounds, everyday, monthlyAverages, monthlySave],
   );
-  const projection = useMemo(() => projectCashflow(ledger, horizon, asOfISO), [asOfISO, horizon, ledger]);
 
   const commitSave = useCallback(
     (pounds: number) => {
@@ -113,7 +131,7 @@ export function SavingsPlanSection({
   return (
     <EntrancePlayIdContext.Provider value={entrancePlayId}>
       <View style={styles.stack}>
-        <View collapsable={false} onLayout={onCalculatorLayout} ref={calculatorRef}>
+        <Reveal onReveal={onCalculatorReveal}>
           <Card>
             <View style={styles.cardHead}>
               <View style={styles.titleRow}>
@@ -176,11 +194,20 @@ export function SavingsPlanSection({
               value={livePounds ?? committedPounds}
             />
           </Card>
-        </View>
+        </Reveal>
 
-        <TripPlannerCard />
+        <Reveal>
+          <TripPlannerCard />
+        </Reveal>
 
-        <ProjectionCard horizon={horizon} onHorizon={setHorizon} projection={projection} />
+        <Reveal>
+          <ProjectionCard
+            bestMonthLeftoverPence={monthExtremes.bestLeftoverPence}
+            currentBalancePence={currentBalancePence}
+            monthlyLeftoverPence={monthlyAverages.leftoverPence}
+            worstMonthLeftoverPence={monthExtremes.worstSpendLeftoverPence}
+          />
+        </Reveal>
       </View>
     </EntrancePlayIdContext.Provider>
   );
