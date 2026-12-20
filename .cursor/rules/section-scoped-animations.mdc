@@ -1,0 +1,13 @@
+---
+description: Scroll-visibility animation triggers must be scoped per section between dividers
+alwaysApply: true
+---
+
+# Section-scoped animation triggers
+
+Applies to `src/components/StaggerEnter.tsx` (`Reveal`, `RevealScrollView`) and any section-level visibility refs (e.g. `measureInWindow` triggers in `src/app/(tabs)/index.tsx`).
+
+MUST: When a card is split into sections by a divider / section heading, give each section (from its heading to the next heading) its own visibility ref or `Reveal` wrapper and its own threshold.
+MUST: Trigger a section's entrance / slot-machine / draw animation from that section's own bounds — never from the whole card or parent container.
+MUST: Replay on every scroll entry from either direction and reset once the section is fully offscreen.
+MUST NOT: Reuse one card-level ref to drive animations for multiple sections.

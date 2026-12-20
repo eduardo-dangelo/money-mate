@@ -1,12 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { addMonths, formatMonthShort } from '../domain/dates';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
+import { SlotMachineNumber } from './SlotMachineNumber';
 import { Card } from './ui';
+
+const SLOT_MS = 650;
+const SLOT_STAGGER_MS = 25;
+const SLOT_SETTLE_STEPS = 2;
+const SLOT_EASE = Easing.bezier(0.02, 0.0, 0.01, 1);
 
 const HORIZONS = [3, 6] as const;
 type TimelineMode = 'balance' | 'saved';
@@ -27,12 +34,14 @@ export function ProjectionCard({
   bestMonthLeftoverPence,
   currentBalancePence,
   monthlyLeftoverPence,
+  slotPlayId = 0,
   worstMonthLeftoverPence,
 }: {
   asOfISO: string;
   bestMonthLeftoverPence: number;
   currentBalancePence: number;
   monthlyLeftoverPence: number;
+  slotPlayId?: number;
   worstMonthLeftoverPence: number;
 }) {
   const [trendWidth, setTrendWidth] = useState(0);
@@ -74,11 +83,20 @@ export function ProjectionCard({
             <Text style={styles.figureLead}>
               At this rate, in {months} months you will have {saving ? 'saved' : 'spent'}
             </Text>
-            <Text style={[styles.figureValue, { color: tone }]}>
-              {saving ? '+' : '−'}
-              {formatGBP(pence)}
-              <Text style={styles.figureSuffix}> est.</Text>
-            </Text>
+            <SlotMachineNumber
+              color={tone}
+              durationMs={SLOT_MS}
+              easing={SLOT_EASE}
+              fontFamily={fonts.hero}
+              fontSize={32}
+              playId={slotPlayId}
+              settleSteps={SLOT_SETTLE_STEPS}
+              spins={0}
+              staggerMs={SLOT_STAGGER_MS}
+              suffix=" est."
+              suffixMuted
+              text={`${saving ? '+' : '−'}${formatGBP(pence)}`}
+            />
           </View>
         ))}
       </View>
@@ -274,8 +292,6 @@ const styles = StyleSheet.create({
   figurePair: { flexDirection: 'row', gap: 16, marginTop: 4 },
   figure: { flex: 1, gap: 6 },
   figureLead: { color: colors.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
-  figureValue: { fontFamily: fonts.hero, fontSize: 32, fontVariant: ['tabular-nums'], letterSpacing: -1 },
-  figureSuffix: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13, letterSpacing: 0 },
   calcLink: { alignSelf: 'flex-start', marginTop: 12, paddingVertical: 2 },
   calcLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   timelineSection: {

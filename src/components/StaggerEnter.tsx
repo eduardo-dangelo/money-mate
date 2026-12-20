@@ -68,7 +68,7 @@ export function RevealScrollView({ onScroll, scrollEventThrottle = 32, ...props 
   );
 }
 
-/** Fades/rises its children in once ≥1% of it is inside the window. */
+/** Fades/rises its children in each time ≥1% enters the window; resets once offscreen. */
 export function Reveal({
   children,
   onReveal,
@@ -81,7 +81,7 @@ export function Reveal({
   const registry = useContext(RevealContext);
   const { height: windowHeight } = useWindowDimensions();
   const frameRef = useRef<View>(null);
-  const revealedRef = useRef(false);
+  const visibleRef = useRef(false);
   const progress = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -89,15 +89,19 @@ export function Reveal({
   }));
 
   const check = useCallback(() => {
-    if (revealedRef.current) return;
     frameRef.current?.measureInWindow((_x, y, _width, height) => {
-      if (revealedRef.current || height <= 0) return;
+      if (height <= 0) return;
       const visibleHeight = Math.min(windowHeight, y + height) - Math.max(0, y);
-      if (visibleHeight / height < REVEAL_THRESHOLD) return;
-      revealedRef.current = true;
-      const delay = nextRevealDelay();
-      progress.set(withDelay(delay, withTiming(1, { duration: DURATION_MS })));
-      if (onReveal) setTimeout(onReveal, delay);
+      if (visibleHeight / height >= REVEAL_THRESHOLD) {
+        if (visibleRef.current) return;
+        visibleRef.current = true;
+        const delay = nextRevealDelay();
+        progress.set(withDelay(delay, withTiming(1, { duration: DURATION_MS })));
+        if (onReveal) setTimeout(onReveal, delay);
+      } else if (visibleHeight <= 0 && visibleRef.current) {
+        visibleRef.current = false;
+        progress.set(0);
+      }
     });
   }, [onReveal, progress, windowHeight]);
 

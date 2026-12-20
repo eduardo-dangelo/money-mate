@@ -51,6 +51,7 @@ export function SavingsPlanSection({
 }) {
   const { ledger, asOfISO, updateSettings } = useLedger();
   const [granularity, setGranularity] = useState<Granularity>('month');
+  const [projectionSlotPlayId, setProjectionSlotPlayId] = useState(0);
   const [draftPounds, setDraftPounds] = useState<number | null>(null);
   /** Continuous pounds while dragging; figures round to the nearest £1 until release. */
   const [livePounds, setLivePounds] = useState<number | null>(null);
@@ -200,12 +201,13 @@ export function SavingsPlanSection({
           <TripPlannerCard />
         </Reveal>
 
-        <Reveal>
+        <Reveal onReveal={() => setProjectionSlotPlayId((current) => current + 1)}>
           <ProjectionCard
             asOfISO={asOfISO}
             bestMonthLeftoverPence={monthExtremes.bestLeftoverPence}
             currentBalancePence={currentBalancePence}
             monthlyLeftoverPence={monthlyAverages.leftoverPence}
+            slotPlayId={projectionSlotPlayId}
             worstMonthLeftoverPence={monthExtremes.worstSpendLeftoverPence}
           />
         </Reveal>

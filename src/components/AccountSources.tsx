@@ -5,6 +5,7 @@ import type { DocumentType, Ledger } from '../domain/types';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { BankLogo } from './BankLogo';
+import { Reveal } from './StaggerEnter';
 import { IconBubble } from './ui';
 
 /** Soft horizontal cascade for the logo chip row (mirrors StaggerEnter, from the right). */
@@ -84,9 +85,12 @@ export function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
 /** Row of source logo chips with a light right→left cascade-in. */
 export function AccountSourcesChips({
   onPress,
+  playId = 0,
   sources,
 }: {
   onPress: () => void;
+  /** Bump to replay the cascade (remounts the chips). */
+  playId?: number;
   sources: AccountSourceItem[];
 }) {
   if (sources.length === 0) return null;
@@ -94,7 +98,7 @@ export function AccountSourcesChips({
     <View style={styles.chips}>
       {sources.map((item, index) => (
         <Animated.View
-          key={item.id}
+          key={`${playId}-${item.id}`}
           entering={FadeInRight.duration(CHIP_ENTER_MS)
             .delay(index * CHIP_STAGGER_MS)
             .easing(Easing.out(Easing.cubic))
@@ -109,6 +113,50 @@ export function AccountSourcesChips({
   );
 }
 
+function AccountSourcesSection({
+  items,
+  onOpenFile,
+  title,
+}: {
+  items: AccountSourceItem[];
+  onOpenFile: (documentId: string) => void;
+  title: string;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <Reveal style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {items.map((item) => {
+        const row = (
+          <View style={styles.row}>
+            <AccountSourceIcon item={item} />
+            <View style={styles.copy}>
+              <Text numberOfLines={1} style={styles.rowTitle}>
+                {item.title}
+              </Text>
+              <Text style={styles.rowMeta}>{item.subtitle}</Text>
+            </View>
+            {item.documentId ? <Ionicons color={colors.muted} name="chevron-forward" size={18} /> : null}
+          </View>
+        );
+        if (!item.documentId) {
+          return (
+            <View key={item.id} style={styles.rowWrap}>
+              {row}
+            </View>
+          );
+        }
+        return (
+          <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)} style={styles.rowWrap}>
+            {row}
+          </Pressable>
+        );
+      })}
+    </Reveal>
+  );
+}
+
+/** Banks / Files / Manual inputs — each section reveals on its own when it scrolls into view. */
 export function AccountSourcesSections({
   onOpenFile,
   sources,
@@ -120,46 +168,11 @@ export function AccountSourcesSections({
   const files = sources.filter((item) => item.kind === 'file');
   const manuals = sources.filter((item) => item.kind === 'manual');
 
-  function Section({ title, items }: { title: string; items: AccountSourceItem[] }) {
-    if (items.length === 0) return null;
-    return (
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {items.map((item) => {
-          const row = (
-            <View style={styles.row}>
-              <AccountSourceIcon item={item} />
-              <View style={styles.copy}>
-                <Text numberOfLines={1} style={styles.rowTitle}>
-                  {item.title}
-                </Text>
-                <Text style={styles.rowMeta}>{item.subtitle}</Text>
-              </View>
-              {item.documentId ? <Ionicons color={colors.muted} name="chevron-forward" size={18} /> : null}
-            </View>
-          );
-          if (!item.documentId) {
-            return (
-              <View key={item.id} style={styles.rowWrap}>
-                {row}
-              </View>
-            );
-          }
-          return (
-            <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)} style={styles.rowWrap}>
-              {row}
-            </Pressable>
-          );
-        })}
-      </View>
-    );
-  }
-
   return (
     <View style={styles.list}>
-      <Section items={banks} title="Banks" />
-      <Section items={files} title="Files" />
-      <Section items={manuals} title="Manual inputs" />
+      <AccountSourcesSection items={banks} onOpenFile={onOpenFile} title="Banks" />
+      <AccountSourcesSection items={files} onOpenFile={onOpenFile} title="Files" />
+      <AccountSourcesSection items={manuals} onOpenFile={onOpenFile} title="Manual inputs" />
       {sources.length === 0 ? (
         <Text style={styles.empty}>Nothing here yet — add a file to get started.</Text>
       ) : null}

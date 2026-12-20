@@ -214,15 +214,25 @@ export default function SnapshotScreen() {
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
   const healthCardRef = useRef<View>(null);
+  const fuSectionRef = useRef<View>(null);
   const balanceChartRef = useRef<View>(null);
   const averagesCardRef = useRef<View>(null);
   const totalsCardRef = useRef<View>(null);
+  const whereSectionRef = useRef<View>(null);
   const [savingsSlotPlayId, setSavingsSlotPlayId] = useState(0);
   const healthStartedRef = useRef(false);
+  const healthVisibleRef = useRef(false);
+  const accountsBlockRef = useRef<View>(null);
+  const accountsVisibleRef = useRef(false);
+  const [accountsPlayId, setAccountsPlayId] = useState(0);
   const fuStartedRef = useRef(false);
   const balanceDrawStartedRef = useRef(false);
   const averagesStartedRef = useRef(false);
   const totalsStartedRef = useRef(false);
+  const fuVisibleRef = useRef(false);
+  const averagesVisibleRef = useRef(false);
+  const totalsVisibleRef = useRef(false);
+  const whereVisibleRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
@@ -230,6 +240,7 @@ export default function SnapshotScreen() {
   const [healthRecalculating, setHealthRecalculating] = useState(false);
   const [averagesSlotPlayId, setAveragesSlotPlayId] = useState(0);
   const [totalsSlotPlayId, setTotalsSlotPlayId] = useState(0);
+  const [wherePlayId, setWherePlayId] = useState(0);
   const fuFootReveal = useSharedValue(0);
 
   useEffect(() => {
@@ -261,44 +272,76 @@ export default function SnapshotScreen() {
   );
 
   const updateHealthVisibility = useCallback(() => {
-    if (!balanceDrawStartedRef.current) {
-      balanceChartRef.current?.measureInWindow((_x, y, _width, height) => {
-        if (visibleRatioInWindow(y, height) < 0.8) return;
+    balanceChartRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !balanceDrawStartedRef.current) {
         balanceDrawStartedRef.current = true;
-        setBalanceDrawPlayId(1);
-      });
-    }
-    if (!healthStartedRef.current || !fuStartedRef.current) {
-      healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
-        if (visibleRatioInWindow(y, height) < 0.8) return;
-        if (!healthStartedRef.current) {
-          healthStartedRef.current = true;
-          setHealthPlayId(1);
-        }
-        if (!fuStartedRef.current) {
-          fuStartedRef.current = true;
-          setFuFootReady(false);
-          setFuPlayId(1);
-        }
-      });
-    }
-    if (!averagesStartedRef.current) {
-      averagesCardRef.current?.measureInWindow((_x, y, _width, height) => {
-        if (visibleRatioInWindow(y, height) < 0.8) return;
+        setBalanceDrawPlayId((current) => current + 1);
+      } else if (ratio === 0 && balanceDrawStartedRef.current) {
+        balanceDrawStartedRef.current = false;
+      }
+    });
+    accountsBlockRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio > 0 && !accountsVisibleRef.current) {
+        accountsVisibleRef.current = true;
+        setAccountsPlayId((current) => current + 1);
+      } else if (ratio === 0 && accountsVisibleRef.current) {
+        accountsVisibleRef.current = false;
+      }
+    });
+    healthCardRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !healthVisibleRef.current) {
+        healthVisibleRef.current = true;
+        healthStartedRef.current = true;
+        setHealthPlayId((current) => current + 1);
+      } else if (ratio === 0 && healthVisibleRef.current) {
+        healthVisibleRef.current = false;
+      }
+    });
+    fuSectionRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !fuVisibleRef.current) {
+        fuVisibleRef.current = true;
+        fuStartedRef.current = true;
+        setFuPlayId((current) => current + 1);
+      } else if (ratio === 0 && fuVisibleRef.current) {
+        fuVisibleRef.current = false;
+      }
+    });
+    averagesCardRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !averagesVisibleRef.current) {
+        averagesVisibleRef.current = true;
         averagesStartedRef.current = true;
-        setAveragesSlotPlayId(1);
-      });
-    }
-    if (!totalsStartedRef.current) {
-      totalsCardRef.current?.measureInWindow((_x, y, _width, height) => {
-        if (visibleRatioInWindow(y, height) < 0.8) return;
+        setAveragesSlotPlayId((current) => current + 1);
+      } else if (ratio === 0 && averagesVisibleRef.current) {
+        averagesVisibleRef.current = false;
+      }
+    });
+    totalsCardRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !totalsVisibleRef.current) {
+        totalsVisibleRef.current = true;
         totalsStartedRef.current = true;
-        setTotalsSlotPlayId(1);
-      });
-    }
+        setTotalsSlotPlayId((current) => current + 1);
+      } else if (ratio === 0 && totalsVisibleRef.current) {
+        totalsVisibleRef.current = false;
+      }
+    });
+    whereSectionRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.5 && !whereVisibleRef.current) {
+        whereVisibleRef.current = true;
+        setWherePlayId((current) => current + 1);
+      } else if (ratio === 0 && whereVisibleRef.current) {
+        whereVisibleRef.current = false;
+      }
+    });
   }, [visibleRatioInWindow]);
 
-  const startSavingsEntrance = useCallback(() => setSavingsSlotPlayId(1), []);
+  const startSavingsEntrance = useCallback(() => setSavingsSlotPlayId((current) => current + 1), []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(updateHealthVisibility);
@@ -397,7 +440,13 @@ export default function SnapshotScreen() {
       </View>
     ) : null;
   const accountsBlock = (
-    <AccountsSourcesBlock onOpenSources={() => router.push('/accounts')} sources={accountSources} />
+    <View ref={accountsBlockRef} collapsable={false} onLayout={updateHealthVisibility}>
+      <AccountsSourcesBlock
+        onOpenSources={() => router.push('/accounts')}
+        playId={accountsPlayId}
+        sources={accountSources}
+      />
+    </View>
   );
 
   return (
@@ -440,55 +489,57 @@ export default function SnapshotScreen() {
             </>
           ) : (
             <>
-              <View ref={healthCardRef} onLayout={updateHealthVisibility}>
-                <HealthGauge
-                  actions={
-                    <View style={styles.healthActions}>
-                      <View style={styles.fuLinkSlot}>
-                        <Reanimated.View pointerEvents="none" style={[styles.fuLinkSkeletonLayer, fuFootSkeletonStyle]}>
-                          <FuLinkSkeleton width={168} />
-                        </Reanimated.View>
-                        <Reanimated.View pointerEvents={fuFootReady ? 'auto' : 'none'} style={fuFootRevealStyle}>
-                          <Pressable onPress={() => router.push('/health-analysis')} style={styles.planLink}>
-                            <Text style={styles.planLinkText}>See your full analysis →</Text>
-                          </Pressable>
-                        </Reanimated.View>
+              <View>
+                <View ref={healthCardRef} collapsable={false} onLayout={updateHealthVisibility}>
+                  <HealthGauge
+                    actions={
+                      <View style={styles.healthActions}>
+                        <View style={styles.fuLinkSlot}>
+                          <Reanimated.View pointerEvents="none" style={[styles.fuLinkSkeletonLayer, fuFootSkeletonStyle]}>
+                            <FuLinkSkeleton width={168} />
+                          </Reanimated.View>
+                          <Reanimated.View pointerEvents={fuFootReady ? 'auto' : 'none'} style={fuFootRevealStyle}>
+                            <Pressable onPress={() => router.push('/health-analysis')} style={styles.planLink}>
+                              <Text style={styles.planLinkText}>See your full analysis →</Text>
+                            </Pressable>
+                          </Reanimated.View>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={healthRecalculating}
+                          onPress={() => {
+                            healthStartedRef.current = true;
+                            setHealthRecalculating(true);
+                            setHealthPlayId((current) => current + 1);
+                          }}
+                          style={styles.healthRecalc}
+                        >
+                          <Text style={styles.healthRecalcText}>Recalculate</Text>
+                          {healthRecalculating ? (
+                            <ActivityIndicator color={colors.muted} size="small" />
+                          ) : (
+                            <Ionicons color={colors.muted} name="refresh-outline" size={14} />
+                          )}
+                        </Pressable>
                       </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={healthRecalculating}
-                        onPress={() => {
-                          healthStartedRef.current = true;
-                          setHealthRecalculating(true);
-                          setHealthPlayId((current) => current + 1);
-                        }}
-                        style={styles.healthRecalc}
-                      >
-                        <Text style={styles.healthRecalcText}>Recalculate</Text>
-                        {healthRecalculating ? (
-                          <ActivityIndicator color={colors.muted} size="small" />
-                        ) : (
-                          <Ionicons color={colors.muted} name="refresh-outline" size={14} />
-                        )}
-                      </Pressable>
-                    </View>
-                  }
-                  band={health.band}
-                  onSettled={() => setHealthRecalculating(false)}
-                  playId={healthPlayId}
-                  recalculating={healthRecalculating}
-                  score={score}
-                  header={
-                    <SectionTitle
-                      icon="heart-outline"
-                      infoLabel="Account health tip"
-                      onInfo={() => setHealthTip(true)}
-                      title="Account health"
-                    />
-                  }
-                  footer={<Text style={styles.body}>{health.sentence}</Text>}
-                />
-                <View style={styles.fuBlock}>
+                    }
+                    band={health.band}
+                    onSettled={() => setHealthRecalculating(false)}
+                    playId={healthPlayId}
+                    recalculating={healthRecalculating}
+                    score={score}
+                    header={
+                      <SectionTitle
+                        icon="heart-outline"
+                        infoLabel="Account health tip"
+                        onInfo={() => setHealthTip(true)}
+                        title="Account health"
+                      />
+                    }
+                    footer={<Text style={styles.body}>{health.sentence}</Text>}
+                  />
+                </View>
+                <View ref={fuSectionRef} collapsable={false} onLayout={updateHealthVisibility} style={styles.fuBlock}>
                   <SectionTitle
                     icon="shield-outline"
                     infoLabel="FU money tip"
@@ -650,45 +701,45 @@ export default function SnapshotScreen() {
             >
               <Text style={styles.planLinkText}>See full breakdown →</Text>
             </Pressable>
+          </View>
 
-            <View style={styles.fuBlock}>
-              <SectionTitle
-                icon="pie-chart-outline"
-                infoLabel="Where money goes tip"
-                onInfo={() => setWhereTip(true)}
-                title="Where your money goes"
-              />
-              {topSpenders.map((item, index) => (
-                <Reanimated.View
-                  key={`${activeTotalsPeriod}-${item.key}`}
-                  entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
-                    .delay(index * WHERE_SPENDER_STAGGER_MS)
-                    .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
-                >
-                  <Pressable
-                    onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)}
-                    style={[styles.whereSpenderRow, index > 0 && styles.whereSpenderRowDivider]}
-                  >
-                    <IconBubble name={iconForSpendLabel(item.label)} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.catLabel}>{item.label}</Text>
-                      <Text style={styles.catShare}>
-                        {item.visits} visits · {Math.round(item.share * 100)}%
-                      </Text>
-                    </View>
-                    <Money amount={item.amount} size={15} />
-                  </Pressable>
-                </Reanimated.View>
-              ))}
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/where-breakdown', params: { period: activeTotalsPeriod } })
-                }
-                style={[styles.planLink, styles.whereFullListLink]}
+          <View ref={whereSectionRef} collapsable={false} onLayout={updateHealthVisibility} style={styles.fuBlock}>
+            <SectionTitle
+              icon="pie-chart-outline"
+              infoLabel="Where money goes tip"
+              onInfo={() => setWhereTip(true)}
+              title="Where your money goes"
+            />
+            {topSpenders.map((item, index) => (
+              <Reanimated.View
+                key={`${wherePlayId}-${activeTotalsPeriod}-${item.key}`}
+                entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
+                  .delay(index * WHERE_SPENDER_STAGGER_MS)
+                  .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
               >
-                <Text style={styles.planLinkText}>See full list →</Text>
-              </Pressable>
-            </View>
+                <Pressable
+                  onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)}
+                  style={[styles.whereSpenderRow, index > 0 && styles.whereSpenderRowDivider]}
+                >
+                  <IconBubble name={iconForSpendLabel(item.label)} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.catLabel}>{item.label}</Text>
+                    <Text style={styles.catShare}>
+                      {item.visits} visits · {Math.round(item.share * 100)}%
+                    </Text>
+                  </View>
+                  <Money amount={item.amount} size={15} />
+                </Pressable>
+              </Reanimated.View>
+            ))}
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/where-breakdown', params: { period: activeTotalsPeriod } })
+              }
+              style={[styles.planLink, styles.whereFullListLink]}
+            >
+              <Text style={styles.planLinkText}>See full list →</Text>
+            </Pressable>
           </View>
         </Card>
       </StaggerEnter>
@@ -866,9 +917,11 @@ function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
 
 function AccountsSourcesBlock({
   onOpenSources,
+  playId,
   sources,
 }: {
   onOpenSources: () => void;
+  playId: number;
   sources: AccountSourceItem[];
 }) {
   const preview = sources.slice(0, 6);
@@ -876,7 +929,7 @@ function AccountsSourcesBlock({
     <View style={styles.accountsBlock}>
       <Text style={styles.accountsTitle}>Accounts & sources</Text>
       {preview.length > 0 ? (
-        <AccountSourcesChips onPress={onOpenSources} sources={preview} />
+        <AccountSourcesChips onPress={onOpenSources} playId={playId} sources={preview} />
       ) : (
         <Text style={styles.fuFoot}>No banks, files, or manual inputs yet.</Text>
       )}

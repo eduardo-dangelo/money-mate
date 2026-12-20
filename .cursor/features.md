@@ -15,7 +15,7 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Status: evolving
 - What: Cards fade in with a 12px rise (400ms) when ≥1% scrolls into view; simultaneous reveals cascade 80ms apart.
 - Paths: `src/components/StaggerEnter.tsx`, `src/app/(tabs)/index.tsx`, `src/components/SavingsPlanSection.tsx`, `src/components/TripPlannerCard.tsx`
-- Invariants: Screens with revealing cards use `RevealScrollView` (re-checks each `Reveal` via `measureInWindow` on scroll). Savings calculator slot-machine entrance fires from its `Reveal` `onReveal` (same 1% trigger). Breakdown heroes + totals/balance table cards, accounts, file detail all use `Reveal`. Trip summary (tap-driven) uses mount-time `cardEntering`, exits with 200ms fade + 0.96 scale.
+- Invariants: Each section between dividers has its own trigger (see `.cursor/rules/section-scoped-animations.mdc`); entrances and rolls replay on every scroll entry and reset when fully offscreen. Screens with revealing cards use `RevealScrollView` (re-checks each `Reveal` via `measureInWindow` on scroll). Savings calculator slot-machine entrance fires from its `Reveal` `onReveal` (same 1% trigger). Breakdown heroes + totals/balance table cards, accounts, file detail all use `Reveal`. Trip summary (tap-driven) uses mount-time `cardEntering`, exits with 200ms fade + 0.96 scale.
 - Updated: 2026-12-19
 
 ### Single-scroll home
