@@ -4,6 +4,13 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 <!-- Newest first -->
 
+### Scheduled card
+- Status: evolving
+- What: Snapshot card with one chronological timeline of mock direct debits and standing orders, soonest first.
+- Paths: `src/components/StandingOrdersCard.tsx`, `src/app/(tabs)/index.tsx`
+- Invariants: Mock due dates are day offsets from today. Rows sorted by due date ascending; top 3 shown by default with a left-aligned "See all" / "Show less" toggle. Single section `Reveal`; its reveal re-staggers visible rows, and newly expanded rows stagger in on tap.
+- Updated: 2026-12-20
+
 ### Projections card
 - Status: evolving
 - What: “Projections” card with written 3- and 6-month “At this rate…” readouts from the average monthly leftover, plus a plain two-point trend line.

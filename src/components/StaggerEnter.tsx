@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import {
   ScrollView,
   useWindowDimensions,
@@ -68,42 +68,40 @@ export function RevealScrollView({ onScroll, scrollEventThrottle = 32, ...props 
   );
 }
 
-/** Fades/rises its children in each time ≥1% enters the window; resets once offscreen. */
-export function Reveal({
-  children,
-  onReveal,
-  style,
-}: {
-  children: ReactNode;
-  onReveal?: () => void;
-  style?: StyleProp<ViewStyle>;
-}) {
+/**
+ * Watches one element's own on-screen bounds inside a `RevealScrollView`. Calls `onEnter` each time
+ * `threshold` of its height becomes visible and `onExit` once it is fully offscreen.
+ */
+export function useScrollVisibility(
+  targetRef: RefObject<View | null>,
+  {
+    onEnter,
+    onExit,
+    threshold = REVEAL_THRESHOLD,
+  }: {
+    onEnter: () => void;
+    onExit?: () => void;
+    threshold?: number;
+  },
+) {
   const registry = useContext(RevealContext);
   const { height: windowHeight } = useWindowDimensions();
-  const frameRef = useRef<View>(null);
   const visibleRef = useRef(false);
-  const progress = useSharedValue(0);
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * RISE_Y }],
-  }));
 
   const check = useCallback(() => {
-    frameRef.current?.measureInWindow((_x, y, _width, height) => {
+    targetRef.current?.measureInWindow((_x, y, _width, height) => {
       if (height <= 0) return;
       const visibleHeight = Math.min(windowHeight, y + height) - Math.max(0, y);
-      if (visibleHeight / height >= REVEAL_THRESHOLD) {
+      if (visibleHeight / height >= threshold) {
         if (visibleRef.current) return;
         visibleRef.current = true;
-        const delay = nextRevealDelay();
-        progress.set(withDelay(delay, withTiming(1, { duration: DURATION_MS })));
-        if (onReveal) setTimeout(onReveal, delay);
+        onEnter();
       } else if (visibleHeight <= 0 && visibleRef.current) {
         visibleRef.current = false;
-        progress.set(0);
+        onExit?.();
       }
     });
-  }, [onReveal, progress, windowHeight]);
+  }, [onEnter, onExit, targetRef, threshold, windowHeight]);
 
   useEffect(() => {
     const unregister = registry?.register(check);
@@ -114,8 +112,46 @@ export function Reveal({
     };
   }, [check, registry]);
 
+  return check;
+}
+
+/** Fades/rises its children in each time `threshold` of it enters the window; resets once fully offscreen. */
+export function Reveal({
+  children,
+  onHide,
+  onReveal,
+  style,
+  threshold = REVEAL_THRESHOLD,
+}: {
+  children: ReactNode;
+  onHide?: () => void;
+  onReveal?: () => void;
+  style?: StyleProp<ViewStyle>;
+  /** Fraction of this section's own height that must be on screen (default 1%). */
+  threshold?: number;
+}) {
+  const progress = useSharedValue(0);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * RISE_Y }],
+  }));
+
+  const handleEnter = useCallback(() => {
+    const delay = nextRevealDelay();
+    progress.set(withDelay(delay, withTiming(1, { duration: DURATION_MS })));
+    if (onReveal) setTimeout(onReveal, delay);
+  }, [onReveal, progress]);
+
+  const handleExit = useCallback(() => {
+    progress.set(0);
+    onHide?.();
+  }, [onHide, progress]);
+
+  const frameRef = useRef<View>(null);
+  const checkVisibility = useScrollVisibility(frameRef, { onEnter: handleEnter, onExit: handleExit, threshold });
+
   return (
-    <View collapsable={false} onLayout={check} ref={frameRef}>
+    <View collapsable={false} onLayout={checkVisibility} ref={frameRef}>
       <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>
     </View>
   );

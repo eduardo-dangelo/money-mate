@@ -234,6 +234,7 @@ export default function SnapshotScreen() {
   const totalsVisibleRef = useRef(false);
   const whereVisibleRef = useRef(false);
   const [healthPlayId, setHealthPlayId] = useState(0);
+  const [healthOffscreen, setHealthOffscreen] = useState(false);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
   const [fuFootReady, setFuFootReady] = useState(false);
@@ -295,9 +296,11 @@ export default function SnapshotScreen() {
       if (ratio >= 0.8 && !healthVisibleRef.current) {
         healthVisibleRef.current = true;
         healthStartedRef.current = true;
+        setHealthOffscreen(false);
         setHealthPlayId((current) => current + 1);
       } else if (ratio === 0 && healthVisibleRef.current) {
         healthVisibleRef.current = false;
+        setHealthOffscreen(true);
       }
     });
     fuSectionRef.current?.measureInWindow((_x, y, _width, height) => {
@@ -492,6 +495,7 @@ export default function SnapshotScreen() {
               <View>
                 <View ref={healthCardRef} collapsable={false} onLayout={updateHealthVisibility}>
                   <HealthGauge
+                    offscreen={healthOffscreen}
                     actions={
                       <View style={styles.healthActions}>
                         <View style={styles.fuLinkSlot}>
@@ -548,9 +552,14 @@ export default function SnapshotScreen() {
                   />
                   <SlotMachineNumber
                     decimals={1}
+                    durationMs={FU_SLOT_MS}
+                    easing={AVERAGES_SLOT_EASE}
                     fontSize={28}
                     onSettled={() => setFuFootReady(true)}
                     playId={fuPlayId}
+                    settleSteps={AVERAGES_SLOT_SETTLE_STEPS}
+                    spins={0}
+                    staggerMs={AVERAGES_SLOT_STAGGER_MS}
                     style={styles.fuHero}
                     suffix="months"
                     value={fu.runwayMonths}
@@ -1513,6 +1522,7 @@ function periodSuffix(period?: Granularity): string | null {
   return null;
 }
 
+const FU_SLOT_MS = 650;
 const AVERAGES_SLOT_MS = 650;
 const AVERAGES_SLOT_STAGGER_MS = 25;
 const AVERAGES_SLOT_SETTLE_STEPS = 2;
@@ -1581,6 +1591,7 @@ function PlainFigure({
 function HealthGauge({
   actions,
   band,
+  offscreen,
   playId,
   recalculating,
   score,
@@ -1590,6 +1601,7 @@ function HealthGauge({
 }: {
   actions: ReactNode;
   band: HealthBand | null;
+  offscreen: boolean;
   playId: number;
   recalculating: boolean;
   score: number;
@@ -1612,27 +1624,53 @@ function HealthGauge({
   onSettledRef.current = onSettled;
   const recalculatingRef = useRef(recalculating);
   recalculatingRef.current = recalculating;
+  const hasGoneOffscreenRef = useRef(false);
+
+  // Park at 80% while completely offscreen (after first entrance) so re-entry starts there with no flash.
+  useEffect(() => {
+    if (!offscreen || playId <= 0) return;
+    hasGoneOffscreenRef.current = true;
+    progress.set(target * 0.8);
+  }, [offscreen, playId, progress, target]);
 
   useEffect(() => {
-    progress.value = 0;
-    setDisplayScore(0);
     if (playId <= 0) {
+      progress.set(0);
+      setDisplayScore(0);
       revealOpacity.value = 0;
       setChromeReady(false);
       return;
     }
     // Read at play start only — do not re-run when spinner clears (recalculating → false).
     const keepChrome = recalculatingRef.current;
+    const isReentry = hasGoneOffscreenRef.current && !keepChrome;
     const notifySettled = () => onSettledRef.current?.();
     const markChromeReady = () => setChromeReady(true);
+
+    if (isReentry) {
+      progress.set(target * 0.8);
+      revealOpacity.value = 0.72;
+      revealOpacity.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.cubic) });
+      progress.set(withTiming(
+        target,
+        { duration: 650, easing: Easing.out(Easing.cubic) },
+        () => {
+          runOnJS(notifySettled)();
+        },
+      ));
+      return;
+    }
+
+    progress.set(0);
+    setDisplayScore(0);
     if (!keepChrome) {
       revealOpacity.value = 0;
       setChromeReady(false);
     }
-    progress.value = withTiming(
+    progress.set(withTiming(
       target,
       {
-        duration: 3850,
+        duration: 2200,
         // Ease-in-out with a very long decelerating tail so settling near the score dominates.
         easing: Easing.bezier(0.33, 0.0, 0.04, 1),
       },
@@ -1652,7 +1690,7 @@ function HealthGauge({
           }
         });
       },
-    );
+    ));
   }, [playId, progress, revealOpacity, target]);
 
   const revealStyle = useAnimatedStyle(() => ({ opacity: revealOpacity.value }));

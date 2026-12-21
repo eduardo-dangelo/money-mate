@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Easing } from 'react-native-reanimated';
 import { ProjectionCard } from './ProjectionCard';
 import { SlotMachineNumber } from './SlotMachineNumber';
+import { StandingOrdersCard } from './StandingOrdersCard';
 import { Reveal } from './StaggerEnter';
 import { TripPlannerCard } from './TripPlannerCard';
 import { Card } from './ui';
@@ -51,7 +52,6 @@ export function SavingsPlanSection({
 }) {
   const { ledger, asOfISO, updateSettings } = useLedger();
   const [granularity, setGranularity] = useState<Granularity>('month');
-  const [projectionSlotPlayId, setProjectionSlotPlayId] = useState(0);
   const [draftPounds, setDraftPounds] = useState<number | null>(null);
   /** Continuous pounds while dragging; figures round to the nearest £1 until release. */
   const [livePounds, setLivePounds] = useState<number | null>(null);
@@ -132,6 +132,18 @@ export function SavingsPlanSection({
   return (
     <EntrancePlayIdContext.Provider value={entrancePlayId}>
       <View style={styles.stack}>
+        <Reveal>
+          <ProjectionCard
+            asOfISO={asOfISO}
+            bestMonthLeftoverPence={monthExtremes.bestLeftoverPence}
+            currentBalancePence={currentBalancePence}
+            monthlyLeftoverPence={monthlyAverages.leftoverPence}
+            worstMonthLeftoverPence={monthExtremes.worstSpendLeftoverPence}
+          />
+        </Reveal>
+
+        <StandingOrdersCard />
+
         <Reveal onReveal={onCalculatorReveal}>
           <Card>
             <View style={styles.cardHead}>
@@ -199,17 +211,6 @@ export function SavingsPlanSection({
 
         <Reveal>
           <TripPlannerCard />
-        </Reveal>
-
-        <Reveal onReveal={() => setProjectionSlotPlayId((current) => current + 1)}>
-          <ProjectionCard
-            asOfISO={asOfISO}
-            bestMonthLeftoverPence={monthExtremes.bestLeftoverPence}
-            currentBalancePence={currentBalancePence}
-            monthlyLeftoverPence={monthlyAverages.leftoverPence}
-            slotPlayId={projectionSlotPlayId}
-            worstMonthLeftoverPence={monthExtremes.worstSpendLeftoverPence}
-          />
         </Reveal>
       </View>
     </EntrancePlayIdContext.Provider>
