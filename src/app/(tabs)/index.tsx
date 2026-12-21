@@ -418,12 +418,9 @@ export default function SnapshotScreen() {
 
   if (ledger.documents.length === 0) {
     return (
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 40 }]}>
-        <UploadEmpty
-          subtitle="No numbers yet, and that’s completely fine. Add a statement or two and we’ll do the sums for you."
-          title={`Hi ${name}, let’s get started`}
-        />
-      </ScrollView>
+      <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: 48 }]}>
+        <UploadEmpty />
+      </RevealScrollView>
     );
   }
 

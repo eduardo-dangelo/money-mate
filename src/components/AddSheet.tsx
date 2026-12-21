@@ -15,7 +15,7 @@ type Props = {
 
 export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
   const { loadPreset } = useLedger();
-  const { busy, chooseFiles, snapPhoto } = useAddFiles();
+  const { busy, chooseFiles } = useAddFiles();
   const [samples, setSamples] = useState(samplesOnly);
   const [loading, setLoading] = useState(false);
 
@@ -25,11 +25,6 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
 
   async function pickFiles() {
     await chooseFiles();
-    onClose();
-  }
-
-  async function pickPhoto() {
-    await snapPhoto();
     onClose();
   }
 
@@ -63,7 +58,6 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
             label="Upload files"
             onPress={() => void pickFiles()}
           />
-          <Row description="Paper statements or letters." icon="camera-outline" label="Snap a photo" onPress={() => void pickPhoto()} />
           <Row
             badge="Coming soon"
             description="Automatic updates from your accounts."

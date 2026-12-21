@@ -30,7 +30,7 @@ export function useAddFiles() {
     const result = await DocumentPicker.getDocumentAsync({
       copyToCacheDirectory: true,
       multiple: true,
-      type: ['application/pdf', 'text/csv', 'text/comma-separated-values', 'text/plain', 'image/*'],
+      type: ['application/pdf', 'text/csv', 'text/comma-separated-values', 'text/plain'],
     });
     if (result.canceled) return;
     const payloads: UploadPayload[] = [];
