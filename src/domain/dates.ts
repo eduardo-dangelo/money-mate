@@ -24,6 +24,12 @@ export function addMonths(iso: string, months: number): string {
   return asISODate(date);
 }
 
+export function addDays(iso: string, days: number): string {
+  const date = parseISODate(iso);
+  date.setUTCDate(date.getUTCDate() + days);
+  return asISODate(date);
+}
+
 export function daysBetween(fromISO: string, toISO: string): number {
   const ms = parseISODate(toISO).getTime() - parseISODate(fromISO).getTime();
   return Math.round(ms / 86_400_000);

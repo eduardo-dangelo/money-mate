@@ -4,6 +4,13 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 <!-- Newest first -->
 
+### Source-agnostic accounts & balance anchors
+- Status: evolving
+- What: Every input source links its transactions to a matched-or-created account and writes balance anchors; balances roll forward from anchors through that account's transactions.
+- Paths: `src/domain/engine/accounts.ts`, `src/ingest/ingest.ts`, `src/data/LedgerContext.tsx`, `src/domain/engine/balanceSeries.ts`
+- Invariants: All drafts go through `linkSource` (match by provider + type, then last-4 mask, then name). No opening balance → derived opening = closing walked back through the source's transactions (`source: 'derived'`). No anchors at all → relative running total and `needsStartingBalance` set until `setStartingBalance` pins one (`source: 'user'`). Anchors and source-created accounts are dropped when their source is removed (`syncSourceAccounts` in `prepareLedger`). Sample accounts (no `sourceIds`) keep their stored balances; the several_banks Dec balance test stays green.
+- Updated: 2026-12-21
+
 ### Scheduled card
 - Status: evolving
 - What: Snapshot card with one chronological timeline of mock direct debits and standing orders, soonest first.

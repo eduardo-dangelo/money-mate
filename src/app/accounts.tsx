@@ -12,8 +12,10 @@ import { colors } from '../theme/tokens';
 /** Full accounts & sources configuration — linked from Snapshot “See all”. */
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
-  const { ledger, deleteAll } = useLedger();
+  const { ledger, deleteAll, rescan } = useLedger();
   const [clearing, setClearing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const storedDocuments = ledger.documents.filter((document) => document.localUri);
 
   async function handleClearAll() {
     setClearing(true);
@@ -22,6 +24,15 @@ export default function AccountsScreen() {
       router.replace('/');
     } finally {
       setClearing(false);
+    }
+  }
+
+  async function handleRefreshAll() {
+    setRefreshing(true);
+    try {
+      for (const document of storedDocuments) await rescan(document.id);
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -51,6 +62,18 @@ export default function AccountsScreen() {
           <Text style={styles.clearBtnText}>{clearing ? 'Clearing…' : 'Clear all data'}</Text>
         </Pressable>
       ) : null}
+      {__DEV__ && storedDocuments.length > 0 ? (
+        <Pressable
+          accessibilityLabel="Refresh uploaded files"
+          accessibilityRole="button"
+          disabled={refreshing}
+          onPress={() => void handleRefreshAll()}
+          style={[styles.clearBtn, refreshing && styles.clearBtnDisabled]}
+        >
+          <Ionicons color={colors.lavender} name="refresh-outline" size={16} />
+          <Text style={styles.refreshBtnText}>{refreshing ? 'Refreshing…' : 'Refresh files (dev)'}</Text>
+        </Pressable>
+      ) : null}
     </RevealScrollView>
   );
 }
@@ -73,4 +96,5 @@ const styles = StyleSheet.create({
   },
   clearBtnDisabled: { opacity: 0.5 },
   clearBtnText: { color: colors.coral, fontFamily: fonts.semibold, fontSize: 15 },
+  refreshBtnText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 15 },
 });

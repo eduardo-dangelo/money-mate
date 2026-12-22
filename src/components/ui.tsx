@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors, radii } from '../theme/tokens';
@@ -51,12 +51,19 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   const { height } = useWindowDimensions();
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={styles.backdrop} />
-      <View style={[styles.sheet, { maxHeight: Math.round(height * 0.52) }]}>
-        <ScrollView bounces={false} contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetRoot}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={styles.backdrop} />
+        <View style={[styles.sheet, { maxHeight: Math.round(height * 0.52) }]}>
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={styles.sheetBody}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -131,6 +138,9 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     height: 26,
     width: 26,
+  },
+  sheetRoot: {
+    flex: 1,
   },
   backdrop: {
     backgroundColor: 'rgba(8, 6, 14, 0.62)',

@@ -13,11 +13,17 @@ export type AiTransaction = {
 export type AiExtraction = {
   documentType: 'bank_statement' | 'credit_card' | 'finance_agreement' | 'utility' | 'unknown';
   provider: string | null;
+  accountName: string | null;
+  accountLast4: string | null;
   balancePence: number | null;
   monthlyPaymentPence: number | null;
   apr: number | null;
   remainingMonths: number | null;
   dueDate: string | null;
+  openingBalancePence: number | null;
+  openingBalanceDate: string | null;
+  closingBalancePence: number | null;
+  closingBalanceDate: string | null;
   transactions: AiTransaction[];
 };
 
@@ -60,20 +66,30 @@ export function validateExtraction(value: unknown): AiExtraction | null {
       ? Math.round(record.remainingMonths)
       : null;
   const dueDate = typeof record.dueDate === 'string' ? parseUkDate(record.dueDate) : null;
+  const dateField = (value: unknown) => (typeof value === 'string' ? parseUkDate(value) : null);
+  const accountLast4 =
+    typeof record.accountLast4 === 'string' && /^\d{4}$/.test(record.accountLast4.trim()) ? record.accountLast4.trim() : null;
 
   const extraction: AiExtraction = {
     documentType,
     provider: cleanText(record.provider),
+    accountName: cleanText(record.accountName),
+    accountLast4,
     balancePence: poundsToPence(record.balance),
     monthlyPaymentPence: poundsToPence(record.monthlyPayment),
     apr,
     remainingMonths,
     dueDate,
+    openingBalancePence: poundsToPence(record.openingBalance),
+    openingBalanceDate: dateField(record.openingBalanceDate),
+    closingBalancePence: poundsToPence(record.closingBalance),
+    closingBalanceDate: dateField(record.closingBalanceDate),
     transactions,
   };
   const hasSignal =
     extraction.transactions.length > 0 ||
     extraction.balancePence !== null ||
+    extraction.closingBalancePence !== null ||
     extraction.monthlyPaymentPence !== null;
   return hasSignal ? extraction : null;
 }
@@ -94,21 +110,49 @@ function stripFence(text: string): string {
   return (fenced?.[1] ?? text).trim();
 }
 
-export async function extractWithAi(input: { text?: string; imageBase64?: string; mimeType?: string }): Promise<AiExtraction | null> {
+export async function extractWithAi(input: {
+  text?: string;
+  imageBase64?: string;
+  pdfBase64?: string;
+  filename?: string;
+  mimeType?: string;
+}): Promise<AiExtraction | null> {
   const key = process.env.EXPO_PUBLIC_AI_API_KEY;
-  if (!key) return null;
+  if (!key) {
+    console.warn('[ingest/ai] EXPO_PUBLIC_AI_API_KEY is not set; skipping AI extraction.');
+    return null;
+  }
+  if (!input.text && !input.imageBase64 && !input.pdfBase64) {
+    console.warn('[ingest/ai] No text, image, or PDF data provided; skipping AI extraction.');
+    return null;
+  }
   const base = (process.env.EXPO_PUBLIC_AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
   const model = process.env.EXPO_PUBLIC_AI_MODEL ?? 'gpt-4o-mini';
   const instruction =
-    'Return only JSON with keys documentType, provider, balance, monthlyPayment, apr, remainingMonths, dueDate, transactions. ' +
+    'Return only JSON with keys documentType, provider, accountName, accountLast4, balance, monthlyPayment, apr, remainingMonths, dueDate, ' +
+    'openingBalance, openingBalanceDate, closingBalance, closingBalanceDate, transactions. ' +
     'documentType is bank_statement, credit_card, finance_agreement, utility, or unknown. ' +
-    'balance and monthlyPayment are numbers in pounds or null. apr is a decimal like 0.249 or null. ' +
+    'provider is the bank or lender name. accountName is the account product name (e.g. "Current Account", "Savings Pot") or null. ' +
+    'accountLast4 is only the last 4 digits of the account or card number as a string, or null. ' +
+    'balance is the amount owed on a credit card or finance agreement in pounds, or null for bank statements. ' +
+    'monthlyPayment is a number in pounds or null. apr is a decimal like 0.249 or null. ' +
     'remainingMonths is an integer or null. dueDate is YYYY-MM-DD or null. ' +
+    'openingBalance and closingBalance are the statement start and end balances in pounds (negative if overdrawn), or null; ' +
+    'openingBalanceDate and closingBalanceDate are their YYYY-MM-DD dates or null. ' +
     'transactions is an array of { date, merchant, amount, direction } where amount is pounds and direction is in or out. ' +
-    'Do not include account numbers, sort codes, addresses, or full names.';
+    'Do not include full account numbers, sort codes, addresses, or full names.';
 
   const userContent: unknown[] = [{ type: 'text', text: instruction }];
   if (input.text) userContent.push({ type: 'text', text: redactPii(input.text).slice(0, 12000) });
+  if (input.pdfBase64) {
+    userContent.push({
+      type: 'file',
+      file: {
+        filename: input.filename ?? 'statement.pdf',
+        file_data: `data:application/pdf;base64,${input.pdfBase64}`,
+      },
+    });
+  }
   if (input.imageBase64) {
     const mime = input.mimeType ?? 'image/jpeg';
     userContent.push({ type: 'image_url', image_url: { url: `data:${mime};base64,${input.imageBase64}` } });
@@ -123,16 +167,27 @@ export async function extractWithAi(input: { text?: string; imageBase64?: string
       },
       body: JSON.stringify({
         model,
-        temperature: 0,
         messages: [{ role: 'user', content: userContent }],
       }),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      console.error('[ingest/ai] OpenAI request failed:', response.status, errorBody);
+      return null;
+    }
     const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
     const content = payload.choices?.[0]?.message?.content;
-    if (!content) return null;
-    return validateExtraction(JSON.parse(stripFence(content)));
-  } catch {
+    if (!content) {
+      console.warn('[ingest/ai] OpenAI returned empty message content.');
+      return null;
+    }
+    const parsed = validateExtraction(JSON.parse(stripFence(content)));
+    if (!parsed) {
+      console.warn('[ingest/ai] OpenAI response contained no usable transactions or agreement fields.');
+    }
+    return parsed;
+  } catch (error) {
+    console.error('[ingest/ai] AI extraction error:', error);
     return null;
   }
 }

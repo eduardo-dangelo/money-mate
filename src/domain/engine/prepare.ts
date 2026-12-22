@@ -1,4 +1,5 @@
 import { normalizeLedger, type Ledger, type ProjectionBaseline } from '../types';
+import { syncSourceAccounts } from './accounts';
 import { detectRecurring, seriesForProvider } from './recurring';
 import { generateTweaks } from './tweaks';
 
@@ -22,7 +23,7 @@ function derivedProjection(ledger: Ledger): ProjectionBaseline {
 }
 
 export function prepareLedger(ledger: Ledger, asOfISO: string): Ledger {
-  ledger = normalizeLedger(ledger);
+  ledger = syncSourceAccounts(normalizeLedger(ledger), asOfISO);
   const projection = derivedProjection(ledger);
   const series = detectRecurring(ledger.transactions);
   const recurringIds = new Set(series.flatMap((item) => item.transactionIds));

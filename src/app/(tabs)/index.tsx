@@ -29,7 +29,7 @@ import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
-import { buildBalanceBreakdown } from '../../domain/engine/balanceSeries';
+import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
 import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
@@ -161,14 +161,21 @@ function sparkRangeIsAvailable(
   return false;
 }
 
-function sparkLabelIndexes(count: number, slot: number): Set<number> {
-  if (count <= 0) return new Set();
-  if (count === 1) return new Set([0]);
-  const minPx = 44;
-  const step = Math.max(1, Math.ceil(minPx / Math.max(slot, 1)));
+function sparkLabelIndexes(points: HomeBalancePoint[], slot: number): Set<number> {
   const indexes = new Set<number>();
-  for (let index = 0; index < count; index += step) indexes.add(index);
-  indexes.add(count - 1);
+  if (points.length === 0) return indexes;
+  const minPx = 36;
+  let lastMonth = '';
+  let lastLabeledIndex = -Infinity;
+  for (let index = 0; index < points.length; index += 1) {
+    const month = points[index]!.period.slice(0, 7);
+    if (month === lastMonth) continue;
+    lastMonth = month;
+    if ((index - lastLabeledIndex) * Math.max(slot, 1) >= minPx) {
+      indexes.add(index);
+      lastLabeledIndex = index;
+    }
+  }
   return indexes;
 }
 
@@ -399,10 +406,10 @@ export default function SnapshotScreen() {
   const balanceStrip = useMemo(() => {
     const bounds = sparklineBounds(activeSparkRange, asOfISO, earliestBalanceMonth);
     if (!bounds) return [];
-    return buildBalanceBreakdown(ledger, asOfISO, bounds).rows.map((row) => ({
-      period: row.period,
-      totalPence: row.totalPence,
-      projected: row.projected,
+    return buildBalanceSeries(ledger, asOfISO, 'day', bounds).points.map((point) => ({
+      period: point.period,
+      totalPence: point.totalPence,
+      projected: false,
     }));
   }, [activeSparkRange, asOfISO, earliestBalanceMonth, ledger]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
@@ -992,12 +999,14 @@ function HomeBalanceTimeline({
   const [scrubTouch, setScrubTouch] = useState<{ x: number; y: number } | null>(null);
   const scrubIndexRef = useRef<number | null>(null);
   const height = 184;
-  const pad = { top: 22, bottom: 24, left: 4, right: 16 };
+  const pad = { top: 22, bottom: 24, left: 10, right: 16 };
   const historyCount = points.filter((point) => !point.projected).length;
   const spanSlots = Math.max(points.length - 1, 1);
+  const labelAllowance = 28;
   const chartWidth = Math.max(viewport, 1);
-  const slot = viewport > 0 ? (viewport - pad.left - pad.right) / spanSlots : 56;
-  const labeledIndexes = sparkLabelIndexes(points.length, slot);
+  const slot =
+    viewport > 0 ? Math.max(viewport - pad.left - labelAllowance, 1) / spanSlots : 8;
+  const labeledIndexes = sparkLabelIndexes(points, slot);
   const rangeKey = `${range}:${points[0]?.period ?? ''}:${points[points.length - 1]?.period ?? ''}`;
   const values = points.map((point) => point.totalPence);
   const dataMax = Math.max(...values);
@@ -1022,6 +1031,8 @@ function HomeBalanceTimeline({
   const activePoint = points[activeIndex];
   const activeLabelY = activePt ? activePt.y - 10 : 0;
   const scrubbing = scrubIndex !== null;
+  const visibleHistoryPts =
+    scrubIndex !== null ? historyPts.slice(0, scrubIndex + 1) : historyPts;
   const historyPathLength = useMemo(() => {
     if (viewport <= 0 || historyCount < 2) return 0;
     let length = 0;
@@ -1151,38 +1162,61 @@ function HomeBalanceTimeline({
     opacity: chromeOpacity.value,
   }));
 
-  const applyScrub = useCallback((x: number, y: number) => {
-    const series = ptsRef.current;
-    if (series.length === 0) return;
-    const next = nearestSeriesIndex(
-      series.map((point) => point.x),
-      x,
-    );
-    setScrubTouch({ x, y });
-    if (scrubIndexRef.current === next) return;
-    scrubIndexRef.current = next;
-    setScrubIndex(next);
-    const point = pointsRef.current[next];
-    if (point) setScrubSlotText(formatGBP(point.totalPence));
-  }, []);
+  const applyScrub = useCallback(
+    (x: number, y: number) => {
+      const series = ptsRef.current;
+      if (series.length === 0) return;
+      historyProgress.set(1);
+      const next = nearestSeriesIndex(
+        series.map((point) => point.x),
+        x,
+      );
+      setScrubTouch({ x, y });
+      if (scrubIndexRef.current === next) return;
+      scrubIndexRef.current = next;
+      setScrubIndex(next);
+      const point = pointsRef.current[next];
+      if (point) setScrubSlotText(formatGBP(point.totalPence));
+    },
+    [historyProgress],
+  );
 
   const clearScrub = useCallback(() => {
+    const releasedIndex = scrubIndexRef.current;
     scrubIndexRef.current = null;
+    if (releasedIndex !== null && historyPathLength > 0) {
+      const series = ptsRef.current;
+      const clamped = Math.min(releasedIndex, series.length - 1);
+      if (clamped < series.length - 1) {
+        let partial = 0;
+        for (let index = 1; index <= clamped; index += 1) {
+          const prev = series[index - 1]!;
+          const next = series[index]!;
+          partial += Math.hypot(next.x - prev.x, next.y - prev.y);
+        }
+        historyProgress.set(Math.max(0, Math.min(partial / historyPathLength, 1)));
+        historyProgress.set(
+          withTiming(1, {
+            duration: 350,
+            easing: Easing.out(Easing.cubic),
+          }),
+        );
+      }
+    }
     setScrubIndex(null);
     setScrubTouch(null);
     setScrubSlotPlayId(0);
     setScrubSlotText('');
     setScrubSlotLive(false);
-  }, []);
+  }, [historyPathLength, historyProgress]);
 
   const scrubGesture = useMemo(
     () =>
       Gesture.Pan()
-        .minDistance(0)
-        .activeOffsetX([-4, 4])
-        .failOffsetY([-16, 16])
+        .activeOffsetX([-6, 6])
+        .failOffsetY([-8, 8])
         .runOnJS(true)
-        .onStart((event) => applyScrub(event.x, event.y))
+        .onBegin((event) => applyScrub(event.x, event.y))
         .onUpdate((event) => applyScrub(event.x, event.y))
         .onFinalize(() => clearScrub()),
     [applyScrub, clearScrub],
@@ -1291,17 +1325,17 @@ function HomeBalanceTimeline({
                 />
               );
             })}
-            {historyPts.length > 1 ? (
+            {visibleHistoryPts.length > 1 ? (
               <Path
                 clipPath="url(#homeBalanceAreaClip)"
-                d={areaPath(historyPts, chartBottom)}
+                d={areaPath(visibleHistoryPts, chartBottom)}
                 fill="url(#homeBalanceFill)"
               />
             ) : null}
-            {historyPts.length > 0 ? (
+            {visibleHistoryPts.length > 0 ? (
               <AnimatedPath
                 animatedProps={historyLineProps}
-                d={linePath(historyPts)}
+                d={linePath(visibleHistoryPts)}
                 fill="none"
                 stroke={colors.violet}
                 strokeDasharray={historyPathLength > 0 ? `${historyPathLength} ${historyPathLength}` : undefined}
@@ -1310,7 +1344,7 @@ function HomeBalanceTimeline({
                 strokeWidth={3}
               />
             ) : null}
-            {projectedPts.length > 1 ? (
+            {!scrubbing && projectedPts.length > 1 ? (
               <Path
                 d={linePath(projectedPts)}
                 fill="none"
@@ -1356,7 +1390,7 @@ function HomeBalanceTimeline({
                   x={xAt(index)}
                   y={height - 5}
                 >
-                  {formatSparklineMonth(point.period)}
+                  {formatMonthShort(point.period)}
                 </SvgText>
               );
             })}
@@ -1375,7 +1409,7 @@ function HomeBalanceTimeline({
               ]}
             >
               <SlotMachineNumber
-                color={colors.pearl}
+                color={activePoint.totalPence < 0 ? colors.coral : colors.pearl}
                 durationMs={BALANCE_SLOT_MS}
                 easing={BALANCE_SLOT_EASE}
                 fontFamily={fonts.semibold}
@@ -1408,14 +1442,19 @@ function HomeBalanceTimeline({
               <View style={styles.scrubPopover}>
                 {scrubSlotLive || scrubSlotPlayId <= 0 ? (
                   <View style={styles.scrubPopoverValueRow}>
-                    <Text style={styles.scrubPopoverValue}>
+                    <Text
+                      style={[
+                        styles.scrubPopoverValue,
+                        activePoint.totalPence < 0 && { color: colors.coral },
+                      ]}
+                    >
                       {scrubSlotText || formatGBP(activePoint.totalPence)}
                     </Text>
                     <Text style={styles.scrubPopoverSuffix}>/m</Text>
                   </View>
                 ) : (
                   <SlotMachineNumber
-                    color={colors.pearl}
+                    color={activePoint.totalPence < 0 ? colors.coral : colors.pearl}
                     durationMs={SCRUB_SLOT_MS}
                     easing={SCRUB_SLOT_EASE}
                     fontFamily={fonts.semibold}
@@ -1451,6 +1490,10 @@ function HomeBalanceTimeline({
 }
 
 function formatSparklineMonth(period: string): string {
+  if (period.length >= 10) {
+    const day = Number(period.slice(8, 10));
+    return `${day} ${formatMonthShort(period)}`;
+  }
   return `${formatMonthShort(period)} ${period.slice(2, 4)}`;
 }
 
@@ -1801,7 +1844,7 @@ const styles = StyleSheet.create({
   timeline: { alignSelf: 'stretch', width: '100%' },
   timelineHead: { marginBottom: -6 },
   sparkRangeRow: { flexDirection: 'row', gap: 8, marginBottom: 8, paddingRight: 4 },
-  sparkChart: { alignSelf: 'stretch', overflow: 'visible', position: 'relative', width: '100%' },
+  sparkChart: { alignSelf: 'stretch', marginRight: 4, overflow: 'visible', position: 'relative' },
   balanceSlotLabel: { position: 'absolute', zIndex: 2 },
   scrubPopoverWrap: {
     alignItems: 'center',

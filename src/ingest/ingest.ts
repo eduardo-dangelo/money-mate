@@ -1,4 +1,5 @@
-import { addMonths, todayISO } from '../domain/dates';
+import { addDays, addMonths, todayISO } from '../domain/dates';
+import type { AccountHint, BalanceAnchorInput } from '../domain/engine/accounts';
 import { categoriseMerchant } from '../domain/merchants';
 import { formatGBP } from '../domain/money';
 import type { Agreement, AgreementType, Document, DocumentType, FileKind, Transaction } from '../domain/types';
@@ -13,6 +14,9 @@ export type IngestDraft = {
   transactions: Transaction[];
   agreements: Agreement[];
   needsManual: boolean;
+  /** Account this source describes; linked via `linkSource` so every input type shares one model. */
+  account: AccountHint | null;
+  balanceAnchors: BalanceAnchorInput[];
 };
 
 export type UploadPayload = {
@@ -132,6 +136,15 @@ async function persistOriginal(documentId: string, payload: UploadPayload, kind:
   return null;
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const size = 0x8000;
+  for (let index = 0; index < bytes.length; index += size) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + size));
+  }
+  return btoa(binary);
+}
+
 export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO()): Promise<IngestDraft> {
   const documentId = createId('doc');
   const kind = fileKind(payload.filename, payload.mimeType);
@@ -147,21 +160,56 @@ export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO())
   if (parsed) {
     const transactions = transactionsFromRows(parsed.rows, documentId, asOfISO);
     const draft = await finish(documentId, payload.filename, kind, 'deterministic', transactions, [], false, localUri);
-    if (transactions.length > 0) return draft;
+    if (transactions.length > 0) return { ...draft, account: CSV_ACCOUNTS[parsed.adapter] ?? null };
   }
+
+  const pdfBase64 = kind === 'pdf' && !text && payload.bytes ? bytesToBase64(payload.bytes) : undefined;
 
   const ai = await extractWithAi({
     text: text ? redactPii(text) : undefined,
     imageBase64: payload.imageBase64,
+    pdfBase64,
+    filename: payload.filename,
     mimeType: payload.mimeType ?? undefined,
   });
   if (ai) {
     const transactions = transactionsFromRows(ai.transactions, documentId, asOfISO);
-    const agreement = agreementFromExtraction(ai, documentId);
-    return finish(documentId, payload.filename, kind, 'ai', transactions, agreement ? [agreement] : [], false, localUri);
+    const agreement = ai.documentType === 'bank_statement' ? null : agreementFromExtraction(ai, documentId);
+    const draft = await finish(documentId, payload.filename, kind, 'ai', transactions, agreement ? [agreement] : [], false, localUri);
+    return { ...draft, account: accountFromExtraction(ai), balanceAnchors: anchorsFromExtraction(ai, draft.document) };
   }
 
   return finish(documentId, payload.filename, kind, 'manual', [], [], true, localUri);
+}
+
+const CSV_ACCOUNTS: Record<string, AccountHint> = {
+  monzo: { provider: 'Monzo', name: null, mask: null, type: 'current' },
+  starling: { provider: 'Starling', name: null, mask: null, type: 'current' },
+  lloyds: { provider: 'Lloyds', name: null, mask: null, type: 'current' },
+  hsbc: { provider: 'HSBC', name: null, mask: null, type: 'current' },
+  natwest: { provider: 'NatWest', name: null, mask: null, type: 'current' },
+  barclays: { provider: 'Barclays', name: null, mask: null, type: 'current' },
+};
+
+function accountFromExtraction(ai: AiExtraction): AccountHint | null {
+  if (ai.documentType !== 'bank_statement') return null;
+  const provider = ai.provider ?? 'Bank account';
+  const name = ai.accountName ?? provider;
+  return { provider, name, mask: ai.accountLast4, type: /saving|\bpot\b|isa/i.test(name) ? 'savings' : 'current' };
+}
+
+function anchorsFromExtraction(ai: AiExtraction, document: Document): BalanceAnchorInput[] {
+  if (ai.documentType !== 'bank_statement') return [];
+  const anchors: BalanceAnchorInput[] = [];
+  const openingDate = ai.openingBalanceDate ?? document.periodStart;
+  if (ai.openingBalancePence !== null && openingDate) {
+    anchors.push({ date: addDays(openingDate, -1), balancePence: ai.openingBalancePence });
+  }
+  const closingDate = ai.closingBalanceDate ?? document.periodEnd;
+  if (ai.closingBalancePence !== null && closingDate) {
+    anchors.push({ date: closingDate, balancePence: ai.closingBalancePence });
+  }
+  return anchors;
 }
 
 async function finish(
@@ -193,6 +241,8 @@ async function finish(
     transactions,
     agreements,
     needsManual,
+    account: null,
+    balanceAnchors: [],
   };
 }
 

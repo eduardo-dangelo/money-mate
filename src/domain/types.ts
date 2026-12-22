@@ -92,9 +92,15 @@ export type Account = {
   currency: string;
   /** Latest known balance in pence (owed positive for credit/loan). */
   balancePence: number;
+  /** Last four digits of the account number, used to match sources to the same account. */
+  mask?: string | null;
+  /** Documents or connections that created / feed this account. Empty → account is pruned. */
+  sourceIds?: string[];
+  /** Source-fed account with no statement, derived, or user balance — history is relative only. */
+  needsStartingBalance?: boolean;
 };
 
-export type BalanceSource = 'statement' | 'derived';
+export type BalanceSource = 'statement' | 'derived' | 'user';
 
 export type AccountBalance = {
   id: string;
@@ -102,6 +108,8 @@ export type AccountBalance = {
   date: string;
   balance: number;
   source: BalanceSource;
+  /** Document or connection that supplied this anchor; anchors are dropped with their source. */
+  sourceId?: string | null;
 };
 
 export type InvestmentSnapshot = {
@@ -206,6 +214,9 @@ function migrateAccount(raw: Account & { kind?: string; displayName?: string }):
     paidFromAccountId: raw.paidFromAccountId ?? null,
     currency: raw.currency ?? 'GBP',
     balancePence: raw.balancePence ?? 0,
+    mask: raw.mask ?? null,
+    ...(raw.sourceIds ? { sourceIds: raw.sourceIds } : {}),
+    ...(raw.needsStartingBalance !== undefined ? { needsStartingBalance: raw.needsStartingBalance } : {}),
   };
 }
 

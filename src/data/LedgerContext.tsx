@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { todayISO } from '../domain/dates';
+import { linkSource, pinStartingBalance } from '../domain/engine/accounts';
 import { prepareLedger } from '../domain/engine/prepare';
 import { buildSnapshot, listMonths, type MonthSnapshot } from '../domain/engine/snapshot';
 import { formatGBP } from '../domain/money';
@@ -37,6 +38,8 @@ type LedgerApi = {
   updateSettings: (patch: Partial<Settings>) => void;
   setAccountGroups: (groups: AccountGroup[]) => void;
   setDisplayName: (name: string) => void;
+  /** Absolute balance (pence) the day before an account's first transaction, for accounts flagged `needsStartingBalance`. */
+  setStartingBalance: (accountId: string, balancePence: number) => void;
   deleteAll: () => Promise<void>;
 };
 
@@ -125,12 +128,15 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       addDraft: (draft) => {
         touch((current) =>
           prepareLedger(
-            {
-              ...current,
-              documents: [...current.documents, draft.document],
-              transactions: [...current.transactions, ...draft.transactions],
-              agreements: [...current.agreements, ...draft.agreements],
-            },
+            linkSource(
+              {
+                ...current,
+                documents: [...current.documents, draft.document],
+                transactions: [...current.transactions, ...draft.transactions],
+                agreements: [...current.agreements, ...draft.agreements],
+              },
+              { sourceId: draft.document.id, account: draft.account, anchors: draft.balanceAnchors },
+            ),
             asOfISO,
           ),
         );
@@ -138,22 +144,25 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       replaceDocument: (id, draft) => {
         touch((current) =>
           prepareLedger(
-            {
-              ...current,
-              documents: current.documents.map((document) =>
-                document.id === id
-                  ? { ...draft.document, id, localUri: document.localUri ?? draft.document.localUri, readAt: document.readAt }
-                  : document,
-              ),
-              transactions: [
-                ...current.transactions.filter((transaction) => transaction.documentId !== id),
-                ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
-              ],
-              agreements: [
-                ...current.agreements.filter((agreement) => agreement.documentId !== id),
-                ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
-              ],
-            },
+            linkSource(
+              {
+                ...current,
+                documents: current.documents.map((document) =>
+                  document.id === id
+                    ? { ...draft.document, id, localUri: document.localUri ?? draft.document.localUri, readAt: document.readAt }
+                    : document,
+                ),
+                transactions: [
+                  ...current.transactions.filter((transaction) => transaction.documentId !== id),
+                  ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
+                ],
+                agreements: [
+                  ...current.agreements.filter((agreement) => agreement.documentId !== id),
+                  ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
+                ],
+              },
+              { sourceId: id, account: draft.account, anchors: draft.balanceAnchors },
+            ),
             asOfISO,
           ),
         );
@@ -173,22 +182,25 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         if (!draft) return;
         touch((current) =>
           prepareLedger(
-            {
-              ...current,
-              documents: current.documents.map((item) =>
-                item.id === id
-                  ? { ...draft.document, id, localUri: item.localUri ?? draft.document.localUri, readAt: item.readAt }
-                  : item,
-              ),
-              transactions: [
-                ...current.transactions.filter((transaction) => transaction.documentId !== id),
-                ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
-              ],
-              agreements: [
-                ...current.agreements.filter((agreement) => agreement.documentId !== id),
-                ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
-              ],
-            },
+            linkSource(
+              {
+                ...current,
+                documents: current.documents.map((item) =>
+                  item.id === id
+                    ? { ...draft.document, id, localUri: item.localUri ?? draft.document.localUri, readAt: item.readAt }
+                    : item,
+                ),
+                transactions: [
+                  ...current.transactions.filter((transaction) => transaction.documentId !== id),
+                  ...draft.transactions.map((transaction) => ({ ...transaction, documentId: id })),
+                ],
+                agreements: [
+                  ...current.agreements.filter((agreement) => agreement.documentId !== id),
+                  ...draft.agreements.map((agreement) => ({ ...agreement, documentId: id })),
+                ],
+              },
+              { sourceId: id, account: draft.account, anchors: draft.balanceAnchors },
+            ),
             asOfISO,
           ),
         );
@@ -246,6 +258,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       setDisplayName: (name) => {
         touch((current) => ({ ...current, profile: { ...current.profile, displayName: name } }));
+      },
+      setStartingBalance: (accountId, balancePence) => {
+        touch((current) => prepareLedger(pinStartingBalance(current, accountId, balancePence), asOfISO));
       },
       deleteAll: async () => {
         persist.current = false;
