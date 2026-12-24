@@ -1,7 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Easing,
@@ -42,6 +56,7 @@ import { colors } from '../../theme/tokens';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
+const AnimatedLine = Reanimated.createAnimatedComponent(Line);
 const AnimatedRect = Reanimated.createAnimatedComponent(Rect);
 
 function bandLabel(band: HealthBand | null): string {
@@ -995,7 +1010,11 @@ function HomeBalanceTimeline({
   };
   const [viewport, setViewport] = useState(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
-  const [scrubTouch, setScrubTouch] = useState<{ x: number; y: number } | null>(null);
+  const [frozenScrubIndex, setFrozenScrubIndex] = useState<number | null>(null);
+  const frozenScrubIndexRef = useRef<number | null>(null);
+  const scrubX = useSharedValue(0);
+  const scrubLineY = useSharedValue(0);
+  const scrubTouchY = useSharedValue(0);
   const scrubIndexRef = useRef<number | null>(null);
   const height = 184;
   const pad = { top: 22, bottom: 24, left: 10, right: 16 };
@@ -1025,13 +1044,14 @@ function HomeBalanceTimeline({
   const ptsRef = useRef(pts);
   ptsRef.current = pts;
   const chartBottom = height - pad.bottom;
-  const activeIndex = scrubIndex ?? Math.max(historyCount - 1, 0);
+  const slicedIndex = scrubIndex ?? frozenScrubIndex;
+  const activeIndex = slicedIndex ?? Math.max(historyCount - 1, 0);
   const activePt = pts[activeIndex];
   const activePoint = points[activeIndex];
   const activeLabelY = activePt ? activePt.y - 10 : 0;
   const scrubbing = scrubIndex !== null;
   const visibleHistoryPts =
-    scrubIndex !== null ? historyPts.slice(0, scrubIndex + 1) : historyPts;
+    slicedIndex !== null ? historyPts.slice(0, slicedIndex + 1) : historyPts;
   const historyPathLength = useMemo(() => {
     if (viewport <= 0 || historyCount < 2) return 0;
     return linePathLength(historyPts) + 2;
@@ -1101,6 +1121,13 @@ function HomeBalanceTimeline({
       setBalanceSlotPlayId(0);
       return;
     }
+    if (frozenScrubIndexRef.current !== null) {
+      debugHold('draw replay skipped — day detail holds the scrubbed point', frozenScrubIndexRef.current);
+      historyProgress.value = 1;
+      chromeOpacity.value = 1;
+      return;
+    }
+    debugHold('draw replay', drawPlayId);
     setDrawReady(false);
     setBalanceSlotPlayId(0);
     historyProgress.value = 0;
@@ -1153,59 +1180,171 @@ function HomeBalanceTimeline({
   const chromeRevealStyle = useAnimatedStyle(() => ({
     opacity: chromeOpacity.value,
   }));
+  const scrubCrosshairProps = useAnimatedProps(() => ({
+    x1: scrubX.get(),
+    x2: scrubX.get(),
+  }));
+  const scrubDotProps = useAnimatedProps(() => ({
+    cx: scrubX.get(),
+    cy: scrubLineY.get(),
+    opacity: chromeOpacity.value,
+  }));
+  const scrubPopoverPositionStyle = useAnimatedStyle(() => ({
+    left: Math.min(Math.max(scrubX.get(), 56), Math.max(chartWidth - 56, 56)),
+    // Grow upward from above the finger (never below the line) so tooltips never cover the touch.
+    bottom: height - Math.min(scrubTouchY.get(), scrubLineY.get()) + 24,
+  }));
+
+  const [dayDetailPeriod, setDayDetailPeriod] = useState<string | null>(null);
+  const [dayDetailReelId, setDayDetailReelId] = useState(0);
+  const dayDetailReelDirection = useSharedValue(1);
+  const showDayDetail = useCallback((period: string) => {
+    setDayDetailReelId((id) => id + 1);
+    setDayDetailPeriod(period);
+  }, []);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const dayDetailOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelDayDetailOpenTimer = useCallback(() => {
+    if (!dayDetailOpenTimerRef.current) return;
+    clearTimeout(dayDetailOpenTimerRef.current);
+    dayDetailOpenTimerRef.current = null;
+  }, []);
+  const openDayDetail = useCallback(
+    (trigger: string) => {
+      const index = scrubIndexRef.current ?? pointsRef.current.length - 1;
+      const period =
+        pointsRef.current[index]?.period ?? pointsRef.current[pointsRef.current.length - 1]?.period ?? asOfISO;
+      const count = transactionsByDate.get(period)?.length ?? 0;
+      debugHold(`open via ${trigger}`, period, count === 0 ? '(no transactions — showing empty state)' : `${count} tx`);
+      const heldIndex = scrubIndexRef.current;
+      const wasScrubbing = heldIndex !== null;
+      if (heldIndex !== null) {
+        frozenScrubIndexRef.current = heldIndex;
+        setFrozenScrubIndex(heldIndex);
+        debugHold('chart frozen at index', heldIndex);
+      }
+      scrubIndexRef.current = null;
+      setScrubIndex(null);
+      setScrubSlotPlayId(0);
+      setScrubSlotText('');
+      setScrubSlotLive(false);
+      cancelDayDetailOpenTimer();
+      if (wasScrubbing) {
+        dayDetailOpenTimerRef.current = setTimeout(() => {
+          dayDetailOpenTimerRef.current = null;
+          showDayDetail(period);
+        }, SCRUB_TOOLTIP_EXIT_MS);
+        return;
+      }
+      showDayDetail(period);
+    },
+    [asOfISO, cancelDayDetailOpenTimer, showDayDetail, transactionsByDate],
+  );
+  useEffect(() => cancelDayDetailOpenTimer, [cancelDayDetailOpenTimer]);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dayDetailFiredRef = useRef(false);
+  const forceSensingRef = useRef(false);
+  const cancelHoldTimer = useCallback(() => {
+    if (!holdTimerRef.current) return;
+    clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = null;
+  }, []);
+  /** Restarted on every snap to a new point, so scrubbing to a day and pausing opens it. */
+  const restartHoldTimer = useCallback(() => {
+    cancelHoldTimer();
+    if (dayDetailFiredRef.current) return;
+    holdTimerRef.current = setTimeout(() => {
+      holdTimerRef.current = null;
+      if (dayDetailFiredRef.current) return;
+      dayDetailFiredRef.current = true;
+      openDayDetail('hold');
+    }, DAY_DETAIL_HOLD_MS);
+  }, [cancelHoldTimer, openDayDetail]);
+  useEffect(() => cancelHoldTimer, [cancelHoldTimer]);
+  const handleChartTouchStart = (event: GestureResponderEvent) => {
+    const force = event.nativeEvent.force ?? 0;
+    forceSensingRef.current = Platform.OS === 'ios' && force > 0;
+    debugHold('touch down', forceSensingRef.current ? `force sensing on (${force.toFixed(2)})` : 'no force sensing');
+  };
+  const handleChartTouchMove = (event: GestureResponderEvent) => {
+    if (!forceSensingRef.current || dayDetailFiredRef.current) return;
+    const force = event.nativeEvent.force ?? 0;
+    if (force < FIRM_PRESS_FORCE) return;
+    dayDetailFiredRef.current = true;
+    cancelHoldTimer();
+    openDayDetail(`firm press (force ${force.toFixed(2)})`);
+  };
 
   const applyScrub = useCallback(
     (x: number, y: number) => {
       const series = ptsRef.current;
       if (series.length === 0) return;
+      if (frozenScrubIndexRef.current !== null) return;
       historyProgress.set(1);
+      scrubTouchY.set(y);
       const next = nearestSeriesIndex(
         series.map((point) => point.x),
         x,
       );
-      setScrubTouch({ x, y });
       if (scrubIndexRef.current === next) return;
+      const target = series[next]!;
+      if (scrubIndexRef.current === null) {
+        dayDetailFiredRef.current = false;
+        scrubX.set(target.x);
+        scrubLineY.set(target.y);
+      } else {
+        scrubX.set(withTiming(target.x, SCRUB_SNAP_TIMING));
+        scrubLineY.set(withTiming(target.y, SCRUB_SNAP_TIMING));
+      }
       scrubIndexRef.current = next;
       setScrubIndex(next);
+      restartHoldTimer();
       const point = pointsRef.current[next];
       if (point) setScrubSlotText(formatScrubGBP(point.totalPence));
     },
-    [historyProgress],
+    [historyProgress, restartHoldTimer, scrubLineY, scrubTouchY, scrubX],
+  );
+
+  const redrawHistoryFromIndex = useCallback(
+    (releasedIndex: number | null) => {
+      if (releasedIndex === null || historyPathLength <= 0) return;
+      const series = ptsRef.current;
+      const clamped = Math.min(releasedIndex, series.length - 1);
+      if (clamped >= series.length - 1) return;
+      const partial = linePathLength(series.slice(0, clamped + 1));
+      historyProgress.set(Math.max(0, Math.min(partial / historyPathLength, 1)));
+      historyProgress.set(
+        withTiming(1, {
+          duration: 350,
+          easing: Easing.out(Easing.cubic),
+        }),
+      );
+    },
+    [historyPathLength, historyProgress],
   );
 
   const clearScrub = useCallback(() => {
+    cancelHoldTimer();
     const releasedIndex = scrubIndexRef.current;
     scrubIndexRef.current = null;
-    if (releasedIndex !== null && historyPathLength > 0) {
-      const series = ptsRef.current;
-      const clamped = Math.min(releasedIndex, series.length - 1);
-      if (clamped < series.length - 1) {
-        const partial = linePathLength(series.slice(0, clamped + 1));
-        historyProgress.set(Math.max(0, Math.min(partial / historyPathLength, 1)));
-        historyProgress.set(
-          withTiming(1, {
-            duration: 350,
-            easing: Easing.out(Easing.cubic),
-          }),
-        );
-      }
+    debugHold('scrub cleared', { releasedIndex, frozen: frozenScrubIndexRef.current });
+    if (frozenScrubIndexRef.current === null) {
+      redrawHistoryFromIndex(releasedIndex);
     }
     setScrubIndex(null);
-    setScrubTouch(null);
     setScrubSlotPlayId(0);
     setScrubSlotText('');
     setScrubSlotLive(false);
-  }, [historyPathLength, historyProgress]);
+  }, [cancelHoldTimer, redrawHistoryFromIndex]);
 
-  const [dayDetailPeriod, setDayDetailPeriod] = useState<string | null>(null);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const openDayDetail = useCallback(() => {
-    const index = scrubIndexRef.current ?? pointsRef.current.length - 1;
-    const period = pointsRef.current[index]?.period ?? pointsRef.current[pointsRef.current.length - 1]?.period ?? asOfISO;
-    debugHold('modal set to visible', period);
-    setDayDetailPeriod(period);
-  }, [asOfISO]);
-  const closeDayDetail = useCallback(() => setDayDetailPeriod(null), []);
+  const closeDayDetail = useCallback(() => {
+    const releasedIndex = frozenScrubIndexRef.current;
+    debugHold('day detail closed, unfreezing from index', releasedIndex);
+    frozenScrubIndexRef.current = null;
+    setFrozenScrubIndex(null);
+    setDayDetailPeriod(null);
+    redrawHistoryFromIndex(releasedIndex);
+  }, [redrawHistoryFromIndex]);
   const periodDragStartIndex = useSharedValue(0);
   const periodDragCommitted = useSharedValue(false);
   const periodReelDirection = useSharedValue(1);
@@ -1250,9 +1389,10 @@ function HomeBalanceTimeline({
       Gesture.Pan()
         .activeOffsetX([-HOLD_DEAD_ZONE_PX, HOLD_DEAD_ZONE_PX])
         .failOffsetY([-12, 12])
+        // Keep RN touch events flowing during the scrub so firm-press force readings still arrive.
+        .cancelsTouchesInView(false)
         .runOnJS(true)
         .onBegin((event) => applyScrub(event.x, event.y))
-        .onStart(() => debugHold('drag start (cancels the long press via JS responder)'))
         .onUpdate((event) => applyScrub(event.x, event.y))
         .onFinalize(() => clearScrub()),
     [applyScrub, clearScrub],
@@ -1262,6 +1402,9 @@ function HomeBalanceTimeline({
     (sum, tx) => sum + (tx.direction === 'in' ? Math.abs(tx.amount) : -Math.abs(tx.amount)),
     0,
   );
+  const dayDetailEndBalance = dayDetailPeriod
+    ? (points.find((point) => point.period === dayDetailPeriod)?.totalPence ?? null)
+    : null;
 
   /**
    * One open settle per drag session: fire playId 1 immediately on open (SlotMachineNumber
@@ -1281,7 +1424,6 @@ function HomeBalanceTimeline({
   useEffect(() => {
     scrubIndexRef.current = null;
     setScrubIndex(null);
-    setScrubTouch(null);
     setScrubSlotPlayId(0);
     setScrubSlotText('');
     setScrubSlotLive(false);
@@ -1334,15 +1476,7 @@ function HomeBalanceTimeline({
         <Text style={styles.sparkEmpty}>No balance data for {windowLabel}.</Text>
       ) : null}
       {points.length > 0 ? (
-      <Pressable
-        delayLongPress={DAY_DETAIL_HOLD_MS}
-        onLongPress={() => {
-          debugHold('long-press fired');
-          openDayDetail();
-        }}
-        onPressIn={() => debugHold('touch down')}
-        unstable_pressDelay={0}
-      >
+      <View onTouchMove={handleChartTouchMove} onTouchStart={handleChartTouchStart}>
       <GestureDetector gesture={scrubGesture}>
         <View
           collapsable={false}
@@ -1431,12 +1565,11 @@ function HomeBalanceTimeline({
               />
             ) : null}
             {scrubbing && activePt && drawReady ? (
-              <Line
+              <AnimatedLine
+                animatedProps={scrubCrosshairProps}
                 stroke={colors.pearl}
                 strokeOpacity={0.18}
                 strokeWidth={1}
-                x1={activePt.x}
-                x2={activePt.x}
                 y1={pad.top}
                 y2={chartBottom}
               />
@@ -1451,7 +1584,16 @@ function HomeBalanceTimeline({
                 strokeWidth={1.5}
               />
             ) : null}
-            {activePt ? (
+            {activePt && scrubbing ? (
+              <AnimatedCircle
+                animatedProps={scrubDotProps}
+                fill={activePoint?.projected ? colors.lavender : colors.violet}
+                r={4}
+                stroke={colors.card}
+                strokeWidth={1.5}
+              />
+            ) : null}
+            {activePt && !scrubbing ? (
               <AnimatedCircle
                 animatedProps={chromeRevealProps}
                 cx={activePt.x}
@@ -1482,7 +1624,7 @@ function HomeBalanceTimeline({
               );
             })}
           </Svg>
-          {pts.length > 1 && !scrubbing ? (
+          {pts.length > 1 ? (
             <View
               pointerEvents="none"
               style={[
@@ -1503,7 +1645,7 @@ function HomeBalanceTimeline({
               </Text>
             </View>
           ) : null}
-          {activePt && activePoint && !scrubbing ? (
+          {activePt && activePoint && slicedIndex === null ? (
             <Reanimated.View
               pointerEvents="none"
               style={[
@@ -1530,24 +1672,14 @@ function HomeBalanceTimeline({
               />
             </Reanimated.View>
           ) : null}
-          {scrubbing && activePt && activePoint && scrubTouch ? (() => {
+          {scrubbing && activePt && activePoint ? (() => {
             const dayTransactions = transactionsByDate.get(activePoint.period) ?? [];
             return (
               <Reanimated.View
                 entering={scrubPopoverEntering}
                 exiting={scrubPopoverExiting}
                 pointerEvents="none"
-                style={[
-                  styles.scrubPopoverWrap,
-                  {
-                    left: Math.min(
-                      Math.max(activePt.x, 56),
-                      Math.max(chartWidth - 56, 56),
-                    ),
-                    // Grow upward from above the finger so multi-transaction tooltips never cover the touch.
-                    bottom: height - scrubTouch.y + 24,
-                  },
-                ]}
+                style={[styles.scrubPopoverWrap, scrubPopoverPositionStyle]}
               >
                 <View style={styles.scrubPopover}>
                   {dayTransactions.length > 0 ? (() => {
@@ -1613,7 +1745,7 @@ function HomeBalanceTimeline({
           })() : null}
         </View>
       </GestureDetector>
-      </Pressable>
+      </View>
       ) : null}
       <Pressable
         onPress={() => router.push({ pathname: '/balance-breakdown', params: { range: 'ytd' } })}
@@ -1684,6 +1816,8 @@ function HomeBalanceTimeline({
               { maxHeight: Math.round(windowHeight * 0.7), width: Math.min(windowWidth - 48, 420) },
             ]}
           >
+            <BlurView intensity={40} style={StyleSheet.absoluteFill} tint="systemThinMaterialDark" />
+            <View style={[StyleSheet.absoluteFill, styles.dayDetailGlassScrim]} />
             <View style={styles.dayDetailHead}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{dayDetailPeriod ? formatSparklineMonth(dayDetailPeriod) : ''}</Text>
@@ -1725,11 +1859,28 @@ function HomeBalanceTimeline({
             </ScrollView>
             <View style={styles.dayDetailTotal}>
               <Text style={styles.dayDetailMeta}>Net for the day</Text>
-              <Text style={[styles.dayDetailAmount, dayDetailNet >= 0 ? styles.deltaUp : styles.deltaDown]}>
-                {dayDetailNet >= 0 ? '+' : '-'}
-                {formatScrubGBP(Math.abs(dayDetailNet))}
-              </Text>
+              <View style={styles.dayDetailReelClip}>
+                <DayDetailReelNumber
+                  color={dayDetailNet >= 0 ? colors.mint : colors.coral}
+                  direction={dayDetailReelDirection}
+                  reelId={dayDetailReelId}
+                  text={`${dayDetailNet >= 0 ? '+' : '-'}${formatScrubGBP(Math.abs(dayDetailNet))}`}
+                />
+              </View>
             </View>
+            {dayDetailEndBalance !== null ? (
+              <View style={styles.dayDetailBalanceRow}>
+                <Text style={styles.dayDetailMeta}>Balance</Text>
+                <View style={styles.dayDetailReelClip}>
+                  <DayDetailReelNumber
+                    color={dayDetailEndBalance < 0 ? colors.coral : colors.pearl}
+                    direction={dayDetailReelDirection}
+                    reelId={dayDetailReelId}
+                    text={formatScrubGBP(dayDetailEndBalance)}
+                  />
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -1737,8 +1888,12 @@ function HomeBalanceTimeline({
   );
 }
 
-const DAY_DETAIL_HOLD_MS = 3000;
+const DAY_DETAIL_HOLD_MS = 1000;
+const SCRUB_TOOLTIP_EXIT_MS = 170;
+/** Normalised iOS touch force (force / maximumPossibleForce); ~0.15–0.3 is a normal touch. */
+const FIRM_PRESS_FORCE = 0.6;
 const HOLD_DEAD_ZONE_PX = 10;
+const SCRUB_SNAP_TIMING = { duration: 180, easing: Easing.out(Easing.cubic) };
 const PERIOD_DRAG_STEP_PX = 40;
 
 function debugHold(...args: unknown[]) {
@@ -1850,6 +2005,9 @@ function areaPath(points: { x: number; y: number }[], baseline: number): string 
 
 const PERIOD_REEL_TRAVEL_PX = 24;
 const PERIOD_REEL_SPRING = { dampingRatio: 0.85, duration: 220 };
+const DAY_DETAIL_SPIN_MS = 420;
+const DAY_DETAIL_SPIN_STAGGER_MS = 22;
+const DAY_DETAIL_SPIN_EASE = Easing.bezier(0.215, 0.61, 0.355, 1);
 
 function periodReelEntering(direction: SharedValue<number>) {
   return () => {
@@ -1873,15 +2031,46 @@ function periodReelExiting(direction: SharedValue<number>) {
   };
 }
 
-/** Period label that spins vertically like a slot reel once per `reelId` change. */
+/** Summary amount that slides in like `PeriodReelLabel` while each digit spins like a slot reel. */
+function DayDetailReelNumber({
+  color,
+  direction,
+  reelId,
+  text,
+}: {
+  color: string;
+  direction: SharedValue<number>;
+  reelId: number;
+  text: string;
+}) {
+  return (
+    <Reanimated.View entering={reelId > 0 ? periodReelEntering(direction) : undefined} key={reelId}>
+      <SlotMachineNumber
+        color={color}
+        durationMs={DAY_DETAIL_SPIN_MS}
+        easing={DAY_DETAIL_SPIN_EASE}
+        fontFamily={fonts.semibold}
+        fontSize={20}
+        playId={Math.max(reelId, 1)}
+        spins={1}
+        staggerMs={DAY_DETAIL_SPIN_STAGGER_MS}
+        text={text}
+      />
+    </Reanimated.View>
+  );
+}
+
+/** Label that spins vertically like a slot reel once per `reelId` change. */
 function PeriodReelLabel({
   direction,
   label,
   reelId,
+  style,
 }: {
   direction: SharedValue<number>;
   label: string;
   reelId: number;
+  style?: StyleProp<TextStyle>;
 }) {
   return (
     <View>
@@ -1890,7 +2079,7 @@ function PeriodReelLabel({
         exiting={periodReelExiting(direction)}
         key={reelId}
         numberOfLines={1}
-        style={[styles.chipText, styles.chipTextOn]}
+        style={style ?? [styles.chipText, styles.chipTextOn]}
       >
         {label}
       </Reanimated.Text>
@@ -2317,33 +2506,37 @@ const styles = StyleSheet.create({
   },
   scrubTxItem: { alignItems: 'flex-end' },
   dayDetailRoot: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  dayDetailBackdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  dayDetailBackdrop: { backgroundColor: 'rgba(0,0,0,0.35)' },
   dayDetailCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.hairline,
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(255,255,255,0.14)',
     borderRadius: 20,
     borderWidth: 1,
-    elevation: 12,
+    overflow: 'hidden',
     padding: 20,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
   },
+  dayDetailGlassScrim: { backgroundColor: 'rgba(12,10,24,0.45)' },
   dayDetailHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, marginBottom: 8 },
   dayDetailMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: 2 },
   dayDetailRow: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 10 },
   dayDetailRowDivider: { borderTopColor: colors.hairline, borderTopWidth: 1 },
   dayDetailAmount: { fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  dayDetailBalanceRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
   dayDetailTotal: {
     alignItems: 'center',
-    borderTopColor: colors.pearl,
-    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 4,
     paddingTop: 10,
   },
+  dayDetailReelClip: { overflow: 'hidden' },
   scrubTxAmount: {
     fontFamily: fonts.semibold,
     fontSize: 14,

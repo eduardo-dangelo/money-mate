@@ -6,10 +6,10 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 ### Home balance chart scrub & day detail
 - Status: evolving
-- What: Fixed-width daily balance chart on Snapshot with a Monthly/Yearly toggle and prev/next navigation, touch-to-scrub popover (day net + balance sum), and a 3s long-press day-detail modal.
-- Paths: `src/app/(tabs)/index.tsx` (`HomeBalanceTimeline`)
-- Invariants: Defaults to Monthly on the current month, or the latest month with data. Prev/next jump only between months or years that have transactions and grey out at the first and last ones. No horizontal scrolling and no projection line. Touch shows the popover at the nearest point, and releasing clears it. While scrubbing, the line and fill stop at the finger. Popover amounts always show 2 decimals, right-aligned, with no "/m" suffix. Holding still for 3s (Pressable `onLongPress`, `delayLongPress` 3000) opens a centred, fixed day-detail modal for the scrubbed day, even if that day has no transactions. A drag cancels the hold. Tapping outside or the close button dismisses it.
-- Updated: 2026-12-22
+- What: Fixed-width daily balance chart on Snapshot with an M/Y toggle in the title row, a period chip (tap for an anchored picker, drag to step with a slot-reel label), a touch-to-scrub popover (day net + balance sum), and a hold-to-open day-detail modal.
+- Paths: `src/app/(tabs)/index.tsx` (`HomeBalanceTimeline`, `PeriodReelLabel`)
+- Invariants: Defaults to Yearly on the latest period with data. The picker and chip drag only offer periods with transactions; one drag = one step, with no reel at the data edges. Scrub snaps to the nearest point with a 180ms glide; the tooltip never sits below the line; releasing clears it. Popover amounts always show 2 decimals. The day-detail hold timer (500ms) restarts on every snap, so scrubbing to a day and pausing opens it; lifting cancels. Firm press also opens it, but only on iOS devices reporting force > 0. The open path never exits silently and shows an empty state for days with no transactions.
+- Updated: 2026-12-24
 
 ### Source-agnostic accounts & balance anchors
 - Status: evolving
