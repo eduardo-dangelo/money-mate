@@ -4,6 +4,13 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 <!-- Newest first -->
 
+### Home balance chart scrub & day detail
+- Status: evolving
+- What: Fixed-width daily balance chart on Snapshot with a Monthly/Yearly toggle and prev/next navigation, touch-to-scrub popover (day net + balance sum), and a 3s long-press day-detail modal.
+- Paths: `src/app/(tabs)/index.tsx` (`HomeBalanceTimeline`)
+- Invariants: Defaults to Monthly on the current month, or the latest month with data. Prev/next jump only between months or years that have transactions and grey out at the first and last ones. No horizontal scrolling and no projection line. Touch shows the popover at the nearest point, and releasing clears it. While scrubbing, the line and fill stop at the finger. Popover amounts always show 2 decimals, right-aligned, with no "/m" suffix. Holding still for 3s (Pressable `onLongPress`, `delayLongPress` 3000) opens a centred, fixed day-detail modal for the scrubbed day, even if that day has no transactions. A drag cancels the hold. Tapping outside or the close button dismisses it.
+- Updated: 2026-12-22
+
 ### Source-agnostic accounts & balance anchors
 - Status: evolving
 - What: Every input source links its transactions to a matched-or-created account and writes balance anchors; balances roll forward from anchors through that account's transactions.

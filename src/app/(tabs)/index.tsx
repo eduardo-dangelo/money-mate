@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Easing,
@@ -16,6 +16,7 @@ import Reanimated, {
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, LinearGradient, Line, Mask, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -27,7 +28,7 @@ import { RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
 import { iconForSpendLabel } from '../../components/spendIcons';
 import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
-import { addMonths, formatMonthShort, monthKey } from '../../domain/dates';
+import { formatMonthShort, monthKey } from '../../domain/dates';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
 import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
@@ -35,7 +36,7 @@ import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
 import { buildTotalsForPeriod } from '../../domain/engine/totalsPeriod';
 import { formatGBP } from '../../domain/money';
-import type { DocumentType, Ledger } from '../../domain/types';
+import type { DocumentType, Ledger, Transaction } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
 import { colors } from '../../theme/tokens';
 
@@ -106,62 +107,44 @@ function scrubPopoverExiting() {
   };
 }
 
-type SparklineRange = 'all' | '5y' | '1y' | 'ytd';
+type SparklineRange = 'month' | 'year';
 
-function monthsBetween(fromMonth: string, toMonth: string): number {
-  const [fromYear, fromMo] = fromMonth.split('-').map(Number);
-  const [toYear, toMo] = toMonth.split('-').map(Number);
-  return (toYear! - fromYear!) * 12 + (toMo! - fromMo!);
-}
-
+/** Monthly = one calendar month; Yearly = Jan–Dec of the anchor's year (series clips to as-of). */
 function sparklineBounds(
   range: SparklineRange,
-  asOfISO: string,
+  anchorMonth: string,
   earliestMonth: string | null,
 ): { fromMonth: string; toMonth: string } | null {
-  const asOfMonth = monthKey(asOfISO);
   if (!earliestMonth) return null;
-  if (range === 'all') return { fromMonth: earliestMonth, toMonth: asOfMonth };
-  if (range === 'ytd') {
-    // Calendar year through as-of; series builder clips to real months only.
-    return { fromMonth: `${asOfMonth.slice(0, 4)}-01`, toMonth: asOfMonth };
-  }
-  if (range === '1y') {
-    return { fromMonth: addMonths(asOfISO, -12).slice(0, 7), toMonth: asOfMonth };
-  }
-  return { fromMonth: addMonths(`${asOfMonth}-01`, -59).slice(0, 7), toMonth: asOfMonth };
+  if (range === 'month') return { fromMonth: anchorMonth, toMonth: anchorMonth };
+  const year = anchorMonth.slice(0, 4);
+  return { fromMonth: `${year}-01`, toMonth: `${year}-12` };
 }
 
-function historySpansFiveYears(earliestMonth: string | null, latestMonth: string | null): boolean {
-  if (!earliestMonth || !latestMonth) return false;
-  return monthsBetween(earliestMonth, latestMonth) >= 60;
-}
-
-/** Trailing windows that start before the first real month are hidden. */
-function sparkRangeIsAvailable(
+/** Selectable periods that have transaction data (newest first). */
+function sparkPeriodOptions(
   range: SparklineRange,
-  asOfISO: string,
-  earliestMonth: string | null,
-  latestMonth: string | null,
-  balanceMonths: string[],
-): boolean {
-  if (!earliestMonth || balanceMonths.length === 0) return false;
-  const asOfMonth = monthKey(asOfISO);
-  if (range === 'all') return true;
-  if (range === 'ytd') return balanceMonths.some((month) => month.startsWith(asOfMonth.slice(0, 4)));
-  if (range === '1y') {
-    const fromMonth = addMonths(asOfISO, -12).slice(0, 7);
-    return fromMonth >= earliestMonth;
+  dataMonthsDesc: string[],
+): { anchorMonth: string; label: string }[] {
+  if (range === 'month') {
+    return dataMonthsDesc.map((month) => ({ anchorMonth: month, label: sparkWindowLabel('month', month) }));
   }
-  if (range === '5y') {
-    if (!historySpansFiveYears(earliestMonth, latestMonth)) return false;
-    const fromMonth = addMonths(`${asOfMonth}-01`, -59).slice(0, 7);
-    return fromMonth >= earliestMonth;
+  const seen = new Set<string>();
+  const options: { anchorMonth: string; label: string }[] = [];
+  for (const month of dataMonthsDesc) {
+    const year = month.slice(0, 4);
+    if (seen.has(year)) continue;
+    seen.add(year);
+    options.push({ anchorMonth: month, label: year });
   }
-  return false;
+  return options;
 }
 
-function sparkLabelIndexes(points: HomeBalancePoint[], slot: number): Set<number> {
+function sparkWindowLabel(range: SparklineRange, anchorMonth: string): string {
+  return range === 'month' ? `${formatMonthShort(anchorMonth)} ${anchorMonth.slice(0, 4)}` : anchorMonth.slice(0, 4);
+}
+
+function sparkLabelIndexes(points: HomeBalancePoint[], slot: number, range: SparklineRange): Set<number> {
   const indexes = new Set<number>();
   if (points.length === 0) return indexes;
   const minPx = 36;
@@ -169,7 +152,7 @@ function sparkLabelIndexes(points: HomeBalancePoint[], slot: number): Set<number
   let lastLabeledIndex = -Infinity;
   for (let index = 0; index < points.length; index += 1) {
     const month = points[index]!.period.slice(0, 7);
-    if (month === lastMonth) continue;
+    if (range === 'year' && month === lastMonth) continue;
     lastMonth = month;
     if ((index - lastLabeledIndex) * Math.max(slot, 1) >= minPx) {
       indexes.add(index);
@@ -213,8 +196,8 @@ export default function SnapshotScreen() {
   const [granularity, setGranularity] = useState<Granularity>('month');
   /** `null` = current year; `'all'` or a calendar year like `2026`. */
   const [totalsPeriod, setTotalsPeriod] = useState<'all' | string | null>(null);
-  const [sparkRange, setSparkRange] = useState<SparklineRange>('ytd');
-  const [balanceTip, setBalanceTip] = useState(false);
+  const [sparkRange, setSparkRange] = useState<SparklineRange>('year');
+  const [sparkAnchorMonth, setSparkAnchorMonth] = useState(() => monthKey(asOfISO));
   const [healthTip, setHealthTip] = useState(false);
   const [fuTip, setFuTip] = useState(false);
   const [averagesTip, setAveragesTip] = useState(false);
@@ -396,22 +379,23 @@ export default function SnapshotScreen() {
   );
   const earliestBalanceMonth = balanceMonths[balanceMonths.length - 1] ?? null;
   const latestBalanceMonth = balanceMonths[0] ?? null;
-  const availableSparkRanges = (['all', '5y', '1y', 'ytd'] as SparklineRange[]).filter((id) =>
-    sparkRangeIsAvailable(id, asOfISO, earliestBalanceMonth, latestBalanceMonth, balanceMonths),
+  const anchorMonth = balanceMonths.includes(sparkAnchorMonth)
+    ? sparkAnchorMonth
+    : (latestBalanceMonth ?? monthKey(asOfISO));
+  const sparkOptions = useMemo(
+    () => sparkPeriodOptions(sparkRange, balanceMonths),
+    [balanceMonths, sparkRange],
   );
-  const activeSparkRange: SparklineRange = availableSparkRanges.includes(sparkRange)
-    ? sparkRange
-    : (availableSparkRanges.find((id) => id === 'ytd') ?? availableSparkRanges[0] ?? 'all');
 
   const balanceStrip = useMemo(() => {
-    const bounds = sparklineBounds(activeSparkRange, asOfISO, earliestBalanceMonth);
+    const bounds = sparklineBounds(sparkRange, anchorMonth, earliestBalanceMonth);
     if (!bounds) return [];
     return buildBalanceSeries(ledger, asOfISO, 'day', bounds).points.map((point) => ({
       period: point.period,
       totalPence: point.totalPence,
       projected: false,
     }));
-  }, [activeSparkRange, asOfISO, earliestBalanceMonth, ledger]);
+  }, [anchorMonth, asOfISO, earliestBalanceMonth, ledger, sparkRange]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(
     () => buildTotalsForPeriod(ledger, asOfISO, activeTotalsPeriod),
@@ -423,6 +407,11 @@ export default function SnapshotScreen() {
   );
   const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
 
+  const transactionsByDate = useMemo(
+    () => groupTransactionsByDate(ledger.transactions),
+    [ledger.transactions],
+  );
+
   if (ledger.documents.length === 0) {
     return (
       <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: 48 }]}>
@@ -433,16 +422,19 @@ export default function SnapshotScreen() {
 
   const score = health.score ?? 0;
   const sparkline =
-    balanceStrip.length > 0 ? (
+    earliestBalanceMonth !== null ? (
       <View ref={balanceChartRef} collapsable={false} onLayout={updateHealthVisibility}>
         <HomeBalanceTimeline
+          anchorMonth={anchorMonth}
           asOfISO={asOfISO}
-          availableRanges={availableSparkRanges}
           drawPlayId={balanceDrawPlayId}
-          onInfo={() => setBalanceTip(true)}
           onRangeChange={setSparkRange}
+          onSelectAnchor={setSparkAnchorMonth}
+          periodOptions={sparkOptions}
           points={balanceStrip}
-          range={activeSparkRange}
+          range={sparkRange}
+          transactionsByDate={transactionsByDate}
+          windowLabel={sparkWindowLabel(sparkRange, anchorMonth)}
         />
       </View>
     ) : null;
@@ -763,23 +755,6 @@ export default function SnapshotScreen() {
         onCalculatorReveal={startSavingsEntrance}
       />
 
-      <Sheet onClose={() => setBalanceTip(false)} visible={balanceTip}>
-        <Text style={styles.cardTitle}>Account balance over time</Text>
-        <Text style={styles.tipBody}>
-          Your total balance across bank accounts and investments, shown as a line over time — like a stock chart for your money.
-        </Text>
-        <Text style={styles.tipKicker}>Range</Text>
-        <Text style={styles.tipBody}>
-          All time is every month on file. The year chip covers that calendar year through today, using only real months — never a flat lead-in.
-          1Y and 5Y only appear when your history reaches back that far.
-        </Text>
-        <Text style={styles.tipKicker}>How to read it</Text>
-        <Text style={styles.tipBody}>
-          Drag across the line to read any month’s balance — the crosshair and figure follow your finger. The solid line is history; the dashed
-          stretch is a short look-ahead from your usual monthly change. Release to return to today’s combined total.
-        </Text>
-      </Sheet>
-
       <Sheet onClose={() => setHealthTip(false)} visible={healthTip}>
         <Text style={styles.cardTitle}>How account health is worked out</Text>
         <Text style={styles.body}>
@@ -973,27 +948,51 @@ function nearestSeriesIndex(xs: number[], x: number): number {
 }
 
 function HomeBalanceTimeline({
+  anchorMonth,
   asOfISO,
-  availableRanges,
   drawPlayId,
-  onInfo,
   onRangeChange,
+  onSelectAnchor,
+  periodOptions,
   points,
   range,
+  transactionsByDate,
+  windowLabel,
 }: {
+  anchorMonth: string;
   asOfISO: string;
-  availableRanges: SparklineRange[];
   drawPlayId: number;
-  onInfo: () => void;
   onRangeChange: (range: SparklineRange) => void;
+  onSelectAnchor: (anchorMonth: string) => void;
+  periodOptions: { anchorMonth: string; label: string }[];
   points: HomeBalancePoint[];
   range: SparklineRange;
+  transactionsByDate: Map<string, Transaction[]>;
+  windowLabel: string;
 }) {
-  const yearLabel = monthKey(asOfISO).slice(0, 4);
-  const sparkRanges = availableRanges.map((id) => ({
-    id,
-    label: id === 'all' ? 'All time' : id === '5y' ? '5Y' : id === '1y' ? '1Y' : yearLabel,
-  }));
+  const sparkRanges: { id: SparklineRange; label: string }[] = [
+    { id: 'month', label: 'M' },
+    { id: 'year', label: 'Y' },
+  ];
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
+  const [periodPopoverRect, setPeriodPopoverRect] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const periodChipRef = useRef<View>(null);
+  const openPeriodPicker = () => {
+    const node = periodChipRef.current;
+    if (node) {
+      node.measureInWindow((x, y, width, height) => {
+        setPeriodPopoverRect({ x, y, width, height });
+        setPeriodPickerOpen(true);
+      });
+      return;
+    }
+    setPeriodPickerOpen(true);
+  };
   const [viewport, setViewport] = useState(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [scrubTouch, setScrubTouch] = useState<{ x: number; y: number } | null>(null);
@@ -1006,7 +1005,7 @@ function HomeBalanceTimeline({
   const chartWidth = Math.max(viewport, 1);
   const slot =
     viewport > 0 ? Math.max(viewport - pad.left - labelAllowance, 1) / spanSlots : 8;
-  const labeledIndexes = sparkLabelIndexes(points, slot);
+  const labeledIndexes = sparkLabelIndexes(points, slot, range);
   const rangeKey = `${range}:${points[0]?.period ?? ''}:${points[points.length - 1]?.period ?? ''}`;
   const values = points.map((point) => point.totalPence);
   const dataMax = Math.max(...values);
@@ -1035,14 +1034,7 @@ function HomeBalanceTimeline({
     scrubIndex !== null ? historyPts.slice(0, scrubIndex + 1) : historyPts;
   const historyPathLength = useMemo(() => {
     if (viewport <= 0 || historyCount < 2) return 0;
-    let length = 0;
-    for (let index = 1; index < historyCount; index += 1) {
-      const prev = pts[index - 1]!;
-      const next = pts[index]!;
-      length += Math.hypot(next.x - prev.x, next.y - prev.y);
-    }
-    // Tiny overshoot — keep visual end close to progress≈1 so handoff isn’t waiting on a fake crawl.
-    return length * 1.02;
+    return linePathLength(historyPts) + 2;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional geometry keys
   }, [historyCount, max, min, rangeKey, slot, viewport]);
 
@@ -1176,7 +1168,7 @@ function HomeBalanceTimeline({
       scrubIndexRef.current = next;
       setScrubIndex(next);
       const point = pointsRef.current[next];
-      if (point) setScrubSlotText(formatGBP(point.totalPence));
+      if (point) setScrubSlotText(formatScrubGBP(point.totalPence));
     },
     [historyProgress],
   );
@@ -1188,12 +1180,7 @@ function HomeBalanceTimeline({
       const series = ptsRef.current;
       const clamped = Math.min(releasedIndex, series.length - 1);
       if (clamped < series.length - 1) {
-        let partial = 0;
-        for (let index = 1; index <= clamped; index += 1) {
-          const prev = series[index - 1]!;
-          const next = series[index]!;
-          partial += Math.hypot(next.x - prev.x, next.y - prev.y);
-        }
+        const partial = linePathLength(series.slice(0, clamped + 1));
         historyProgress.set(Math.max(0, Math.min(partial / historyPathLength, 1)));
         historyProgress.set(
           withTiming(1, {
@@ -1210,16 +1197,70 @@ function HomeBalanceTimeline({
     setScrubSlotLive(false);
   }, [historyPathLength, historyProgress]);
 
+  const [dayDetailPeriod, setDayDetailPeriod] = useState<string | null>(null);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const openDayDetail = useCallback(() => {
+    const index = scrubIndexRef.current ?? pointsRef.current.length - 1;
+    const period = pointsRef.current[index]?.period ?? pointsRef.current[pointsRef.current.length - 1]?.period ?? asOfISO;
+    debugHold('modal set to visible', period);
+    setDayDetailPeriod(period);
+  }, [asOfISO]);
+  const closeDayDetail = useCallback(() => setDayDetailPeriod(null), []);
+  const periodDragStartIndex = useSharedValue(0);
+  const periodDragCommitted = useSharedValue(false);
+  const periodReelDirection = useSharedValue(1);
+  const [periodReelId, setPeriodReelId] = useState(0);
+  const periodDragGesture = useMemo(() => {
+    const activeIndex = () =>
+      Math.max(
+        periodOptions.findIndex((option) =>
+          range === 'month'
+            ? option.anchorMonth === anchorMonth
+            : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
+        ),
+        0,
+      );
+    const commitStep = (translationX: number) => {
+      if (periodDragCommitted.get() || Math.abs(translationX) < PERIOD_DRAG_STEP_PX) return;
+      periodDragCommitted.set(true);
+      if (periodOptions.length <= 1) return;
+      // Options are newest first: dragging left moves to newer periods.
+      const previousIndex = periodDragStartIndex.get();
+      const target = previousIndex + (translationX > 0 ? 1 : -1);
+      const nextOption = periodOptions[target];
+      const previousOption = periodOptions[previousIndex];
+      if (!nextOption || nextOption.label === previousOption?.label) return;
+      periodReelDirection.set(target < previousIndex ? 1 : -1);
+      setPeriodReelId((id) => id + 1);
+      onSelectAnchor(nextOption.anchorMonth);
+    };
+    return Gesture.Pan()
+      .activeOffsetX([-PERIOD_DRAG_STEP_PX / 4, PERIOD_DRAG_STEP_PX / 4])
+      .failOffsetY([-12, 12])
+      .runOnJS(true)
+      .onStart(() => {
+        periodDragStartIndex.set(activeIndex());
+        periodDragCommitted.set(false);
+      })
+      .onUpdate((event) => commitStep(event.translationX))
+      .onEnd((event) => commitStep(event.translationX));
+  }, [anchorMonth, onSelectAnchor, periodDragCommitted, periodDragStartIndex, periodOptions, periodReelDirection, range]);
   const scrubGesture = useMemo(
     () =>
       Gesture.Pan()
-        .activeOffsetX([-6, 6])
-        .failOffsetY([-8, 8])
+        .activeOffsetX([-HOLD_DEAD_ZONE_PX, HOLD_DEAD_ZONE_PX])
+        .failOffsetY([-12, 12])
         .runOnJS(true)
         .onBegin((event) => applyScrub(event.x, event.y))
+        .onStart(() => debugHold('drag start (cancels the long press via JS responder)'))
         .onUpdate((event) => applyScrub(event.x, event.y))
         .onFinalize(() => clearScrub()),
     [applyScrub, clearScrub],
+  );
+  const dayDetailTransactions = dayDetailPeriod ? (transactionsByDate.get(dayDetailPeriod) ?? []) : [];
+  const dayDetailNet = dayDetailTransactions.reduce(
+    (sum, tx) => sum + (tx.direction === 'in' ? Math.abs(tx.amount) : -Math.abs(tx.amount)),
+    0,
   );
 
   /**
@@ -1249,27 +1290,59 @@ function HomeBalanceTimeline({
   return (
     <View style={styles.timeline}>
       <View style={styles.timelineHead}>
-        <SectionTitle
-          icon="trending-up-outline"
-          infoLabel="Account balance tip"
-          onInfo={onInfo}
-          title="Account balance"
-        />
+        <View style={styles.cardHead}>
+          <View style={styles.titleRow}>
+            <Ionicons color={colors.lavender} name="trending-up-outline" size={18} />
+            <Text style={styles.sectionTitle}>Account balance</Text>
+          </View>
+          <View style={styles.sparkSegment}>
+            {sparkRanges.map((option) => {
+              const active = range === option.id;
+              return (
+                <Pressable
+                  key={option.id}
+                  onPress={() => onRangeChange(option.id)}
+                  style={[styles.sparkSegmentBtn, active && styles.sparkSegmentBtnOn]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sparkRangeRow}>
-        {sparkRanges.map((option) => {
-          const active = range === option.id;
-          return (
+      <View style={styles.sparkControlsRow}>
+        <View ref={periodChipRef} collapsable={false}>
+          <GestureDetector gesture={periodDragGesture}>
             <Pressable
-              key={option.id}
-              onPress={() => onRangeChange(option.id)}
-              style={[styles.chip, active && styles.chipOn]}
+              accessibilityHint="Drag left or right to change period"
+              accessibilityLabel={range === 'month' ? 'Select month' : 'Select year'}
+              onPress={openPeriodPicker}
+              style={[styles.chip, styles.chipOn, styles.sparkNavChip]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
+              <PeriodReelLabel direction={periodReelDirection} label={windowLabel} reelId={periodReelId} />
+              <Ionicons
+                color={colors.pearl}
+                name={periodPickerOpen ? 'chevron-up' : 'chevron-down'}
+                size={13}
+              />
             </Pressable>
-          );
-        })}
-      </ScrollView>
+          </GestureDetector>
+        </View>
+      </View>
+      {points.length === 0 ? (
+        <Text style={styles.sparkEmpty}>No balance data for {windowLabel}.</Text>
+      ) : null}
+      {points.length > 0 ? (
+      <Pressable
+        delayLongPress={DAY_DETAIL_HOLD_MS}
+        onLongPress={() => {
+          debugHold('long-press fired');
+          openDayDetail();
+        }}
+        onPressIn={() => debugHold('touch down')}
+        unstable_pressDelay={0}
+      >
       <GestureDetector gesture={scrubGesture}>
         <View
           collapsable={false}
@@ -1368,6 +1441,16 @@ function HomeBalanceTimeline({
                 y2={chartBottom}
               />
             ) : null}
+            {pts.length > 1 ? (
+              <Circle
+                cx={pts[0]!.x}
+                cy={pts[0]!.y}
+                fill={points[0]!.totalPence < 0 ? colors.coral : colors.violet}
+                r={4}
+                stroke={colors.card}
+                strokeWidth={1.5}
+              />
+            ) : null}
             {activePt ? (
               <AnimatedCircle
                 animatedProps={chromeRevealProps}
@@ -1375,6 +1458,8 @@ function HomeBalanceTimeline({
                 cy={activePt.y}
                 fill={activePoint?.projected ? colors.lavender : colors.violet}
                 r={4}
+                stroke={colors.card}
+                strokeWidth={1.5}
               />
             ) : null}
             {points.map((point, index) => {
@@ -1390,11 +1475,34 @@ function HomeBalanceTimeline({
                   x={xAt(index)}
                   y={height - 5}
                 >
-                  {formatMonthShort(point.period)}
+                  {range === 'month'
+                    ? `${Number(point.period.slice(8, 10))} ${formatMonthShort(point.period)}`
+                    : formatMonthShort(point.period)}
                 </SvgText>
               );
             })}
           </Svg>
+          {pts.length > 1 && !scrubbing ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.balanceSlotLabel,
+                {
+                  left: pts[0]!.x,
+                  top: pts[0]!.y > pad.top + 18 ? pts[0]!.y - 20 : pts[0]!.y + 8,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.sparkStartLabel,
+                  points[0]!.totalPence < 0 && styles.sparkStartLabelNegative,
+                ]}
+              >
+                {formatScrubGBP(points[0]!.totalPence)}
+              </Text>
+            </View>
+          ) : null}
           {activePt && activePoint && !scrubbing ? (
             <Reanimated.View
               pointerEvents="none"
@@ -1422,79 +1530,249 @@ function HomeBalanceTimeline({
               />
             </Reanimated.View>
           ) : null}
-          {scrubbing && activePt && activePoint && scrubTouch ? (
-            <Reanimated.View
-              entering={scrubPopoverEntering}
-              exiting={scrubPopoverExiting}
-              pointerEvents="none"
-              style={[
-                styles.scrubPopoverWrap,
-                {
-                  left: Math.min(
-                    Math.max(activePt.x, 56),
-                    Math.max(chartWidth - 56, 56),
-                  ),
-                  // Finger Y — no top clamp, so projection drags can rise above the chart pad.
-                  top: scrubTouch.y - 105,
-                },
-              ]}
-            >
-              <View style={styles.scrubPopover}>
-                {scrubSlotLive || scrubSlotPlayId <= 0 ? (
-                  <View style={styles.scrubPopoverValueRow}>
-                    <Text
-                      style={[
-                        styles.scrubPopoverValue,
-                        activePoint.totalPence < 0 && { color: colors.coral },
-                      ]}
-                    >
-                      {scrubSlotText || formatGBP(activePoint.totalPence)}
-                    </Text>
-                    <Text style={styles.scrubPopoverSuffix}>/m</Text>
-                  </View>
-                ) : (
-                  <SlotMachineNumber
-                    color={activePoint.totalPence < 0 ? colors.coral : colors.pearl}
-                    durationMs={SCRUB_SLOT_MS}
-                    easing={SCRUB_SLOT_EASE}
-                    fontFamily={fonts.semibold}
-                    fontSize={20}
-                    onSettled={() => setScrubSlotLive(true)}
-                    playId={scrubSlotPlayId}
-                    settleSteps={SCRUB_SLOT_SETTLE_STEPS}
-                    spins={0}
-                    staggerMs={SCRUB_SLOT_STAGGER_MS}
-                    suffix="/m"
-                    suffixMuted
-                    text={scrubSlotText || formatGBP(activePoint.totalPence)}
-                  />
-                )}
-                <Text style={styles.scrubPopoverMeta}>{formatSparklineMonth(activePoint.period)}</Text>
-              </View>
-              <View style={styles.scrubPopoverCaretWrap}>
-                <View style={styles.scrubPopoverCaretBorder} />
-                <View style={styles.scrubPopoverCaret} />
-              </View>
-            </Reanimated.View>
-          ) : null}
+          {scrubbing && activePt && activePoint && scrubTouch ? (() => {
+            const dayTransactions = transactionsByDate.get(activePoint.period) ?? [];
+            return (
+              <Reanimated.View
+                entering={scrubPopoverEntering}
+                exiting={scrubPopoverExiting}
+                pointerEvents="none"
+                style={[
+                  styles.scrubPopoverWrap,
+                  {
+                    left: Math.min(
+                      Math.max(activePt.x, 56),
+                      Math.max(chartWidth - 56, 56),
+                    ),
+                    // Grow upward from above the finger so multi-transaction tooltips never cover the touch.
+                    bottom: height - scrubTouch.y + 24,
+                  },
+                ]}
+              >
+                <View style={styles.scrubPopover}>
+                  {dayTransactions.length > 0 ? (() => {
+                    const dayNet = dayTransactions.reduce(
+                      (sum, tx) => sum + (tx.direction === 'in' ? Math.abs(tx.amount) : -Math.abs(tx.amount)),
+                      0,
+                    );
+                    return (
+                      <View style={styles.scrubTxList}>
+                        <View style={styles.scrubTxItem}>
+                          <Text
+                            style={[
+                              styles.scrubTxAmount,
+                              dayNet >= 0 ? styles.deltaUp : styles.deltaDown,
+                            ]}
+                          >
+                            {dayNet >= 0 ? '+' : '-'}
+                            {formatScrubGBP(Math.abs(dayNet))}
+                          </Text>
+                          <Text style={styles.scrubTxCaption}>
+                            {dayTransactions.length}{' '}
+                            {dayTransactions.length === 1 ? 'transaction' : 'transactions'}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })() : null}
+                  {scrubSlotLive || scrubSlotPlayId <= 0 ? (
+                    <View style={styles.scrubPopoverValueRow}>
+                      <Text
+                        style={[
+                          styles.scrubPopoverValue,
+                          activePoint.totalPence < 0 && { color: colors.coral },
+                        ]}
+                      >
+                        {scrubSlotText || formatScrubGBP(activePoint.totalPence)}
+                      </Text>
+                    </View>
+                  ) : (
+                    <SlotMachineNumber
+                      color={activePoint.totalPence < 0 ? colors.coral : colors.pearl}
+                      durationMs={SCRUB_SLOT_MS}
+                      easing={SCRUB_SLOT_EASE}
+                      fontFamily={fonts.semibold}
+                      fontSize={20}
+                      onSettled={() => setScrubSlotLive(true)}
+                      playId={scrubSlotPlayId}
+                      settleSteps={SCRUB_SLOT_SETTLE_STEPS}
+                      spins={0}
+                      staggerMs={SCRUB_SLOT_STAGGER_MS}
+                      style={{ alignSelf: 'flex-end' }}
+                      text={scrubSlotText || formatScrubGBP(activePoint.totalPence)}
+                    />
+                  )}
+                  <Text style={styles.scrubPopoverMeta}>{formatSparklineMonth(activePoint.period)}</Text>
+                </View>
+                <View style={styles.scrubPopoverCaretWrap}>
+                  <View style={styles.scrubPopoverCaretBorder} />
+                  <View style={styles.scrubPopoverCaret} />
+                </View>
+              </Reanimated.View>
+            );
+          })() : null}
         </View>
       </GestureDetector>
+      </Pressable>
+      ) : null}
       <Pressable
-        onPress={() => router.push({ pathname: '/balance-breakdown', params: { range } })}
+        onPress={() => router.push({ pathname: '/balance-breakdown', params: { range: 'ytd' } })}
         style={[styles.planLink, styles.balanceBreakdownLink]}
       >
         <Text style={styles.planLinkText}>See full breakdown →</Text>
       </Pressable>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setPeriodPickerOpen(false)}
+        statusBarTranslucent
+        transparent
+        visible={periodPickerOpen}
+      >
+        <View style={styles.periodPopoverRoot}>
+          <Pressable
+            accessibilityLabel="Close period picker"
+            onPress={() => setPeriodPickerOpen(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={[
+              styles.periodPopoverCard,
+              periodPopoverRect
+                ? {
+                    left: Math.min(periodPopoverRect.x, Math.max(12, windowWidth - 192)),
+                    top: Math.min(periodPopoverRect.y + periodPopoverRect.height + 6, Math.max(12, windowHeight - 280)),
+                  }
+                : { left: 20, top: 140 },
+            ]}
+          >
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.periodPickerList}>
+              {periodOptions.map((option) => {
+                const active =
+                  range === 'month'
+                    ? option.anchorMonth === anchorMonth
+                    : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4);
+                return (
+                  <Pressable
+                    key={option.anchorMonth}
+                    onPress={() => {
+                      onSelectAnchor(option.anchorMonth);
+                      setPeriodPickerOpen(false);
+                    }}
+                    style={[styles.periodPickerRow, active && styles.periodPickerRowOn]}
+                  >
+                    <Text style={[styles.periodPickerLabel, active && styles.periodPickerLabelOn]}>
+                      {option.label}
+                    </Text>
+                    {active ? <Ionicons color={colors.lavender} name="checkmark" size={16} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+      <Modal animationType="fade" onRequestClose={closeDayDetail} statusBarTranslucent transparent visible={dayDetailPeriod !== null}>
+        <View style={styles.dayDetailRoot}>
+          <Pressable
+            accessibilityLabel="Close"
+            onPress={closeDayDetail}
+            style={[StyleSheet.absoluteFill, styles.dayDetailBackdrop]}
+          />
+          <View
+            style={[
+              styles.dayDetailCard,
+              { maxHeight: Math.round(windowHeight * 0.7), width: Math.min(windowWidth - 48, 420) },
+            ]}
+          >
+            <View style={styles.dayDetailHead}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{dayDetailPeriod ? formatSparklineMonth(dayDetailPeriod) : ''}</Text>
+                <Text style={styles.dayDetailMeta}>
+                  {dayDetailTransactions.length} {dayDetailTransactions.length === 1 ? 'transaction' : 'transactions'}
+                </Text>
+              </View>
+              <Pressable accessibilityLabel="Close" hitSlop={10} onPress={closeDayDetail}>
+                <Ionicons color={colors.muted} name="close" size={22} />
+              </Pressable>
+            </View>
+            <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+              {dayDetailTransactions.length === 0 ? (
+                <Text style={styles.dayDetailMeta}>No transactions on this day.</Text>
+              ) : null}
+              {dayDetailTransactions.map((tx, index) => (
+                <View key={tx.id} style={[styles.dayDetailRow, index > 0 && styles.dayDetailRowDivider]}>
+                  <IconBubble
+                    name={
+                      tx.isTransfer
+                        ? 'swap-horizontal-outline'
+                        : tx.direction === 'in'
+                          ? 'arrow-down-circle-outline'
+                          : iconForSpendLabel(tx.merchant)
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={styles.catLabel}>
+                      {tx.merchant}
+                    </Text>
+                    <Text style={styles.catShare}>{tx.category}</Text>
+                  </View>
+                  <Text style={[styles.dayDetailAmount, tx.direction === 'in' ? styles.deltaUp : styles.deltaDown]}>
+                    {tx.direction === 'in' ? '+' : '-'}
+                    {formatScrubGBP(Math.abs(tx.amount))}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+            <View style={styles.dayDetailTotal}>
+              <Text style={styles.dayDetailMeta}>Net for the day</Text>
+              <Text style={[styles.dayDetailAmount, dayDetailNet >= 0 ? styles.deltaUp : styles.deltaDown]}>
+                {dayDetailNet >= 0 ? '+' : '-'}
+                {formatScrubGBP(Math.abs(dayDetailNet))}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
+const DAY_DETAIL_HOLD_MS = 3000;
+const HOLD_DEAD_ZONE_PX = 10;
+const PERIOD_DRAG_STEP_PX = 40;
+
+function debugHold(...args: unknown[]) {
+  if (__DEV__) console.log('[balance-hold-v2]', ...args);
+}
+
+const scrubCurrencyFormat = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function formatScrubGBP(pence: number): string {
+  return scrubCurrencyFormat.format(pence / 100);
+}
+
+function groupTransactionsByDate(transactions: Transaction[]): Map<string, Transaction[]> {
+  const byDate = new Map<string, Transaction[]>();
+  for (const tx of transactions) {
+    const list = byDate.get(tx.date);
+    if (list) list.push(tx);
+    else byDate.set(tx.date, [tx]);
+  }
+  return byDate;
+}
+
 function formatSparklineMonth(period: string): string {
+  const year = period.slice(0, 4);
   if (period.length >= 10) {
     const day = Number(period.slice(8, 10));
-    return `${day} ${formatMonthShort(period)}`;
+    return `${day} ${formatMonthShort(period)} ${year}`;
   }
-  return `${formatMonthShort(period)} ${period.slice(2, 4)}`;
+  return `${formatMonthShort(period)} ${year}`;
 }
 
 /** Soft cubic curves between points (Catmull–Rom → Bezier). Higher tension = rounder bends. */
@@ -1520,12 +1798,104 @@ function linePath(points: { x: number; y: number }[], tension = 1.15): string {
   return d;
 }
 
+/** Numerical arc length of the cubic Bezier path produced by linePath. */
+function linePathLength(points: { x: number; y: number }[], tension = 1.15): number {
+  if (points.length < 2) return 0;
+  if (points.length === 2) {
+    return Math.hypot(points[1]!.x - points[0]!.x, points[1]!.y - points[0]!.y);
+  }
+
+  const steps = 16;
+  let total = 0;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const p0 = points[i === 0 ? 0 : i - 1]!;
+    const p1 = points[i]!;
+    const p2 = points[i + 1]!;
+    const p3 = points[i + 2] ?? p2;
+    const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension;
+    const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension;
+    const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension;
+    const cp2y = p2.y - ((p3.y - p1.y) / 6) * tension;
+
+    let prevX = p1.x;
+    let prevY = p1.y;
+    for (let s = 1; s <= steps; s += 1) {
+      const t = s / steps;
+      const mt = 1 - t;
+      const x =
+        mt * mt * mt * p1.x +
+        3 * mt * mt * t * cp1x +
+        3 * mt * t * t * cp2x +
+        t * t * t * p2.x;
+      const y =
+        mt * mt * mt * p1.y +
+        3 * mt * mt * t * cp1y +
+        3 * mt * t * t * cp2y +
+        t * t * t * p2.y;
+      total += Math.hypot(x - prevX, y - prevY);
+      prevX = x;
+      prevY = y;
+    }
+  }
+  return total;
+}
+
 function areaPath(points: { x: number; y: number }[], baseline: number): string {
   if (points.length === 0) return '';
   const line = linePath(points);
   const first = points[0]!;
   const last = points[points.length - 1]!;
   return `${line} L${last.x},${baseline} L${first.x},${baseline} Z`;
+}
+
+const PERIOD_REEL_TRAVEL_PX = 24;
+const PERIOD_REEL_SPRING = { dampingRatio: 0.85, duration: 220 };
+
+function periodReelEntering(direction: SharedValue<number>) {
+  return () => {
+    'worklet';
+    return {
+      initialValues: { transform: [{ translateY: direction.get() * PERIOD_REEL_TRAVEL_PX }] },
+      animations: { transform: [{ translateY: withSpring(0, PERIOD_REEL_SPRING) }] },
+    };
+  };
+}
+
+function periodReelExiting(direction: SharedValue<number>) {
+  return () => {
+    'worklet';
+    return {
+      initialValues: { transform: [{ translateY: 0 }] },
+      animations: {
+        transform: [{ translateY: withSpring(-direction.get() * PERIOD_REEL_TRAVEL_PX, PERIOD_REEL_SPRING) }],
+      },
+    };
+  };
+}
+
+/** Period label that spins vertically like a slot reel once per `reelId` change. */
+function PeriodReelLabel({
+  direction,
+  label,
+  reelId,
+}: {
+  direction: SharedValue<number>;
+  label: string;
+  reelId: number;
+}) {
+  return (
+    <View>
+      <Reanimated.Text
+        entering={reelId > 0 ? periodReelEntering(direction) : undefined}
+        exiting={periodReelExiting(direction)}
+        key={reelId}
+        numberOfLines={1}
+        style={[styles.chipText, styles.chipTextOn]}
+      >
+        {label}
+      </Reanimated.Text>
+    </View>
+  );
 }
 
 function SectionTitle({
@@ -1843,7 +2213,69 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, marginTop: -6 },
   timeline: { alignSelf: 'stretch', width: '100%' },
   timelineHead: { marginBottom: -6 },
-  sparkRangeRow: { flexDirection: 'row', gap: 8, marginBottom: 8, paddingRight: 4 },
+  sparkControlsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  sparkSegment: {
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    padding: 2,
+  },
+  sparkSegmentBtn: {
+    alignItems: 'center',
+    borderColor: 'transparent',
+    borderRadius: 8,
+    borderWidth: 1,
+    minWidth: 32,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  sparkSegmentBtnOn: {
+    backgroundColor: colors.inset,
+    borderColor: colors.violet,
+  },
+  sparkNavChip: { alignItems: 'center', flexDirection: 'row', gap: 5, overflow: 'hidden' },
+  periodPopoverRoot: { flex: 1 },
+  periodPopoverCard: {
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: 14,
+    borderWidth: 1,
+    elevation: 8,
+    minWidth: 168,
+    padding: 6,
+    position: 'absolute',
+    shadowColor: '#000',
+    shadowOffset: { height: 8, width: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+  },
+  periodPickerList: { maxHeight: 256 },
+  periodPickerRow: {
+    alignItems: 'center',
+    borderRadius: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  periodPickerRowOn: { backgroundColor: colors.inset },
+  periodPickerLabel: { color: colors.muted, fontFamily: fonts.medium, fontSize: 14 },
+  periodPickerLabelOn: { color: colors.pearl, fontFamily: fonts.semibold },
+  sparkEmpty: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, paddingVertical: 48, textAlign: 'center' },
+  sparkStartLabel: {
+    color: colors.pearl,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  sparkStartLabelNegative: { color: colors.coral },
   sparkChart: { alignSelf: 'stretch', marginRight: 4, overflow: 'visible', position: 'relative' },
   balanceSlotLabel: { position: 'absolute', zIndex: 2 },
   scrubPopoverWrap: {
@@ -1867,7 +2299,62 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 10,
   },
-  scrubPopoverValueRow: { alignItems: 'baseline', flexDirection: 'row' },
+  scrubPopoverValueRow: {
+    alignItems: 'baseline',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  scrubTxList: {
+    alignItems: 'flex-end',
+    alignSelf: 'stretch',
+    borderBottomColor: colors.hairline,
+    borderBottomWidth: 1,
+    gap: 4,
+    marginBottom: 6,
+    maxWidth: 160,
+    paddingBottom: 6,
+  },
+  scrubTxItem: { alignItems: 'flex-end' },
+  dayDetailRoot: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  dayDetailBackdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  dayDetailCard: {
+    backgroundColor: colors.card,
+    borderColor: colors.hairline,
+    borderRadius: 20,
+    borderWidth: 1,
+    elevation: 12,
+    padding: 20,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+  },
+  dayDetailHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, marginBottom: 8 },
+  dayDetailMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: 2 },
+  dayDetailRow: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 10 },
+  dayDetailRowDivider: { borderTopColor: colors.hairline, borderTopWidth: 1 },
+  dayDetailAmount: { fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  dayDetailTotal: {
+    alignItems: 'center',
+    borderTopColor: colors.pearl,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingTop: 10,
+  },
+  scrubTxAmount: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
+  scrubTxCaption: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 10,
+    maxWidth: 150,
+  },
   scrubPopoverValue: {
     color: colors.pearl,
     fontFamily: fonts.semibold,
