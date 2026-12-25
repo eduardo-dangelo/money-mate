@@ -20,6 +20,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Easing,
   FadeInDown,
+  LinearTransition,
   runOnJS,
   useAnimatedProps,
   useAnimatedReaction,
@@ -30,6 +31,8 @@ import Reanimated, {
   withSequence,
   withSpring,
   withTiming,
+  type EntryAnimationsValues,
+  type ExitAnimationsValues,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,6 +41,7 @@ import { UploadEmpty } from '../../components/UploadEmpty';
 import { AccountSourcesChips } from '../../components/AccountSources';
 import { SavingsPlanSection } from '../../components/SavingsPlanSection';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
+import { StartingBalancePrompt } from '../../components/StartingBalancePrompt';
 import { RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
 import { iconForSpendLabel } from '../../components/spendIcons';
 import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
@@ -242,6 +246,7 @@ export default function SnapshotScreen() {
   const [healthOffscreen, setHealthOffscreen] = useState(false);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
+  const [balanceChartVisible, setBalanceChartVisible] = useState(false);
   const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
   const [averagesSlotPlayId, setAveragesSlotPlayId] = useState(0);
@@ -280,6 +285,7 @@ export default function SnapshotScreen() {
   const updateHealthVisibility = useCallback(() => {
     balanceChartRef.current?.measureInWindow((_x, y, _width, height) => {
       const ratio = visibleRatioInWindow(y, height);
+      setBalanceChartVisible(ratio >= BALANCE_SLIDE_DRAW_VISIBLE_RATIO);
       if (ratio >= 0.8 && !balanceDrawStartedRef.current) {
         balanceDrawStartedRef.current = true;
         setBalanceDrawPlayId((current) => current + 1);
@@ -404,12 +410,16 @@ export default function SnapshotScreen() {
 
   const balanceStrip = useMemo(() => {
     const bounds = sparklineBounds(sparkRange, anchorMonth, earliestBalanceMonth);
-    if (!bounds) return [];
-    return buildBalanceSeries(ledger, asOfISO, 'day', bounds).points.map((point) => ({
-      period: point.period,
-      totalPence: point.totalPence,
-      projected: false,
-    }));
+    if (!bounds) return { points: [], unanchoredAccountId: null };
+    const series = buildBalanceSeries(ledger, asOfISO, 'day', bounds);
+    return {
+      points: series.points.map((point) => ({
+        period: point.period,
+        totalPence: point.totalPence,
+        projected: false,
+      })),
+      unanchoredAccountId: series.unanchoredAccountIds[0] ?? null,
+    };
   }, [anchorMonth, asOfISO, earliestBalanceMonth, ledger, sparkRange]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(
@@ -442,13 +452,15 @@ export default function SnapshotScreen() {
         <HomeBalanceTimeline
           anchorMonth={anchorMonth}
           asOfISO={asOfISO}
+          chartVisible={balanceChartVisible}
           drawPlayId={balanceDrawPlayId}
           onRangeChange={setSparkRange}
           onSelectAnchor={setSparkAnchorMonth}
           periodOptions={sparkOptions}
-          points={balanceStrip}
+          points={balanceStrip.points}
           range={sparkRange}
           transactionsByDate={transactionsByDate}
+          unanchoredAccountId={balanceStrip.unanchoredAccountId}
           windowLabel={sparkWindowLabel(sparkRange, anchorMonth)}
         />
       </View>
@@ -962,9 +974,32 @@ function nearestSeriesIndex(xs: number[], x: number): number {
   return best;
 }
 
+/** Touches this far above the line still count as "on the line" and scrub. */
+const CHART_LINE_HIT_SLOP_PX = 16;
+
+/** True when (x, y) sits in the empty area above the chart line, which swipes periods instead of scrubbing. */
+function isAboveChartLine(series: { x: number; y: number }[], x: number, y: number): boolean {
+  if (series.length === 0) return false;
+  let lineY = series[series.length - 1]!.y;
+  if (x <= series[0]!.x) {
+    lineY = series[0]!.y;
+  } else {
+    for (let index = 1; index < series.length; index += 1) {
+      const right = series[index]!;
+      if (x > right.x) continue;
+      const left = series[index - 1]!;
+      const t = right.x === left.x ? 0 : (x - left.x) / (right.x - left.x);
+      lineY = left.y + (right.y - left.y) * t;
+      break;
+    }
+  }
+  return y < lineY - CHART_LINE_HIT_SLOP_PX;
+}
+
 function HomeBalanceTimeline({
   anchorMonth,
   asOfISO,
+  chartVisible,
   drawPlayId,
   onRangeChange,
   onSelectAnchor,
@@ -972,10 +1007,13 @@ function HomeBalanceTimeline({
   points,
   range,
   transactionsByDate,
+  unanchoredAccountId,
   windowLabel,
 }: {
   anchorMonth: string;
   asOfISO: string;
+  /** True once the chart card is at least BALANCE_SLIDE_DRAW_VISIBLE_RATIO on screen. */
+  chartVisible: boolean;
   drawPlayId: number;
   onRangeChange: (range: SparklineRange) => void;
   onSelectAnchor: (anchorMonth: string) => void;
@@ -983,6 +1021,8 @@ function HomeBalanceTimeline({
   points: HomeBalancePoint[];
   range: SparklineRange;
   transactionsByDate: Map<string, Transaction[]>;
+  /** A bank account in this window with no absolute balance anchor; balances are then relative and withheld. */
+  unanchoredAccountId: string | null;
   windowLabel: string;
 }) {
   const sparkRanges: { id: SparklineRange; label: string }[] = [
@@ -1052,6 +1092,9 @@ function HomeBalanceTimeline({
   const scrubbing = scrubIndex !== null;
   const visibleHistoryPts =
     slicedIndex !== null ? historyPts.slice(0, slicedIndex + 1) : historyPts;
+  const periodNetPence =
+    historyCount > 0 ? points[historyCount - 1]!.totalPence - points[0]!.totalPence : 0;
+  const historyLineColor = periodNetPence < 0 ? colors.coral : colors.mint;
   const historyPathLength = useMemo(() => {
     if (viewport <= 0 || historyCount < 2) return 0;
     return linePathLength(historyPts) + 2;
@@ -1073,6 +1116,25 @@ function HomeBalanceTimeline({
   const historyProgress = useSharedValue(0);
   const projectionProgress = useSharedValue(0);
   const chromeOpacity = useSharedValue(0);
+  /** Live horizontal offset of the chart while a period swipe is in progress. */
+  const chartDragX = useSharedValue(0);
+  /** +1 / -1 while a swiped period change slides the chart; 0 swaps it instantly. */
+  const chartSlideDirection = useSharedValue(0);
+  const chartSlidePendingRef = useRef(false);
+  const slideDrawDelayMsRef = useRef(0);
+  const chartClipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [chartClipped, setChartClipped] = useState(false);
+  const releaseChartClip = useCallback(() => {
+    if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
+    chartClipTimerRef.current = null;
+    chartSlideDirection.set(0);
+    setChartClipped(false);
+  }, [chartSlideDirection]);
+  const balancesAnchored = unanchoredAccountId === null;
+  const [startingBalanceAccountId, setStartingBalanceAccountId] = useState<string | null>(null);
+  /** A swiped period is mounted but its line waits for the chart to be on screen before drawing in. */
+  const [slideDrawPending, setSlideDrawPending] = useState(false);
+  const chartDragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: chartDragX.get() }] }));
   const historyFirstXSV = useSharedValue(0);
   const historyLastXSV = useSharedValue(0);
   const [drawReady, setDrawReady] = useState(false);
@@ -1114,6 +1176,7 @@ function HomeBalanceTimeline({
 
   useEffect(() => {
     if (drawPlayId <= 0 || historyPathLength <= 0) {
+      chartSlidePendingRef.current = false;
       historyProgress.value = 0;
       projectionProgress.value = 0;
       chromeOpacity.value = 0;
@@ -1125,6 +1188,16 @@ function HomeBalanceTimeline({
       debugHold('draw replay skipped — day detail holds the scrubbed point', frozenScrubIndexRef.current);
       historyProgress.value = 1;
       chromeOpacity.value = 1;
+      return;
+    }
+    if (chartSlidePendingRef.current) {
+      // Swiped period change: hold the line undrawn until the slide-draw effect sees the chart on screen.
+      chartSlidePendingRef.current = false;
+      historyProgress.value = 0;
+      projectionProgress.value = 1;
+      chromeOpacity.value = 0;
+      setDrawReady(false);
+      setSlideDrawPending(true);
       return;
     }
     debugHold('draw replay', drawPlayId);
@@ -1160,6 +1233,28 @@ function HomeBalanceTimeline({
 
     return () => clearTimeout(numberTimer);
   }, [chromeOpacity, drawPlayId, historyPathLength, historyProgress, projectionPathLength, projectionProgress, rangeKey]);
+
+  useEffect(() => {
+    if (!slideDrawPending || !chartVisible) return;
+    // The incoming line draws in over the same clock as the slide; dot swipes wait 180ms and match the slower dropdown draw.
+    const delayMs = slideDrawDelayMsRef.current;
+    slideDrawDelayMsRef.current = 0;
+    setSlideDrawPending(false);
+    const isDotSwipe = delayMs > 0;
+    const drawDuration = isDotSwipe ? HISTORY_DRAW_MS : CHART_SLIDE_MS;
+    const drawEasing = isDotSwipe ? LINE_EASE : CHART_SLIDE_EASE;
+    const chromeAt = delayMs + (isDotSwipe ? Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS) : CHART_SLIDE_MS * 0.6);
+    const markSlideReady = () => setDrawReady(true);
+    const drawTiming = withTiming(1, { duration: drawDuration, easing: drawEasing }, (finished) => {
+      if (finished) runOnJS(markSlideReady)();
+    });
+    historyProgress.value = isDotSwipe ? withDelay(delayMs, drawTiming) : drawTiming;
+    chromeOpacity.value = withDelay(
+      chromeAt,
+      withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
+    );
+    setBalanceSlotPlayId((current) => current + 1);
+  }, [chartVisible, chromeOpacity, historyProgress, slideDrawPending]);
 
   const historyLineProps = useAnimatedProps(() => ({
     strokeDashoffset: historyPathLength * (1 - historyProgress.value),
@@ -1267,7 +1362,7 @@ function HomeBalanceTimeline({
     debugHold('touch down', forceSensingRef.current ? `force sensing on (${force.toFixed(2)})` : 'no force sensing');
   };
   const handleChartTouchMove = (event: GestureResponderEvent) => {
-    if (!forceSensingRef.current || dayDetailFiredRef.current) return;
+    if (!forceSensingRef.current || dayDetailFiredRef.current || scrubIndexRef.current === null) return;
     const force = event.nativeEvent.force ?? 0;
     if (force < FIRM_PRESS_FORCE) return;
     dayDetailFiredRef.current = true;
@@ -1345,11 +1440,86 @@ function HomeBalanceTimeline({
     setDayDetailPeriod(null);
     redrawHistoryFromIndex(releasedIndex);
   }, [redrawHistoryFromIndex]);
+  const stepDayDetail = useCallback(
+    (step: 1 | -1) => {
+      const list = pointsRef.current;
+      if (list.length <= 1 || !dayDetailPeriod) return;
+      const currentIndex = list.findIndex((point) => point.period === dayDetailPeriod);
+      if (currentIndex < 0) return;
+      let targetIndex = currentIndex + step;
+      while (targetIndex >= 0 && targetIndex < list.length) {
+        if ((transactionsByDate.get(list[targetIndex]!.period)?.length ?? 0) > 0) break;
+        targetIndex += step;
+      }
+      if (targetIndex < 0 || targetIndex >= list.length) {
+        // Past the period's edge: wrap to the adjacent period with data (options are newest first).
+        const currentOption = periodOptions.findIndex((option) =>
+          range === 'month'
+            ? option.anchorMonth === anchorMonth
+            : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
+        );
+        const neighbour = currentOption < 0 ? undefined : periodOptions[currentOption - step];
+        if (!neighbour) return;
+        dayDetailWrapStepRef.current = step;
+        onSelectAnchor(neighbour.anchorMonth);
+        return;
+      }
+      frozenScrubIndexRef.current = targetIndex;
+      setFrozenScrubIndex(targetIndex);
+      dayDetailReelDirection.set(step);
+      showDayDetail(list[targetIndex]!.period);
+    },
+    [
+      anchorMonth,
+      dayDetailPeriod,
+      dayDetailReelDirection,
+      onSelectAnchor,
+      periodOptions,
+      range,
+      showDayDetail,
+      transactionsByDate,
+    ],
+  );
+  /** Set while the day-detail modal wraps into the adjacent period; landing happens once its points arrive. */
+  const dayDetailWrapStepRef = useRef<1 | -1 | null>(null);
+  useEffect(() => {
+    const step = dayDetailWrapStepRef.current;
+    if (step === null) return;
+    dayDetailWrapStepRef.current = null;
+    // Newer period lands on its first transaction day; older period lands on its last.
+    const txIndexes = points
+      .map((point, index) => ((transactionsByDate.get(point.period)?.length ?? 0) > 0 ? index : -1))
+      .filter((index) => index >= 0);
+    const targetIndex = step === 1 ? txIndexes[0] : txIndexes[txIndexes.length - 1];
+    if (targetIndex === undefined) return;
+    frozenScrubIndexRef.current = targetIndex;
+    setFrozenScrubIndex(targetIndex);
+    dayDetailReelDirection.set(step);
+    showDayDetail(points[targetIndex]!.period);
+  }, [dayDetailReelDirection, points, showDayDetail, transactionsByDate]);
+  const dayDetailSwipeCommitted = useSharedValue(false);
+  const dayDetailSwipeGesture = useMemo(() => {
+    const commitSwipe = (translationX: number) => {
+      if (dayDetailSwipeCommitted.get() || Math.abs(translationX) < PERIOD_DRAG_STEP_PX) return;
+      dayDetailSwipeCommitted.set(true);
+      // Swipe left = next (newer) transaction point; swipe right = previous (older) transaction point.
+      stepDayDetail(translationX < 0 ? 1 : -1);
+    };
+    return Gesture.Pan()
+      .activeOffsetX([-16, 16])
+      .failOffsetY([-18, 18])
+      .runOnJS(true)
+      .onStart(() => {
+        dayDetailSwipeCommitted.set(false);
+      })
+      .onUpdate((event) => commitSwipe(event.translationX))
+      .onEnd((event) => commitSwipe(event.translationX));
+  }, [dayDetailSwipeCommitted, stepDayDetail]);
   const periodDragStartIndex = useSharedValue(0);
   const periodDragCommitted = useSharedValue(false);
   const periodReelDirection = useSharedValue(1);
   const [periodReelId, setPeriodReelId] = useState(0);
-  const periodDragGesture = useMemo(() => {
+  const periodDragGestures = useMemo(() => {
     const activeIndex = () =>
       Math.max(
         periodOptions.findIndex((option) =>
@@ -1359,31 +1529,87 @@ function HomeBalanceTimeline({
         ),
         0,
       );
-    const commitStep = (translationX: number) => {
-      if (periodDragCommitted.get() || Math.abs(translationX) < PERIOD_DRAG_STEP_PX) return;
-      periodDragCommitted.set(true);
-      if (periodOptions.length <= 1) return;
-      // Options are newest first: dragging left moves to newer periods.
+    const targetOption = (translationX: number) => {
       const previousIndex = periodDragStartIndex.get();
       const target = previousIndex + (translationX > 0 ? 1 : -1);
       const nextOption = periodOptions[target];
       const previousOption = periodOptions[previousIndex];
-      if (!nextOption || nextOption.label === previousOption?.label) return;
-      periodReelDirection.set(target < previousIndex ? 1 : -1);
-      setPeriodReelId((id) => id + 1);
-      onSelectAnchor(nextOption.anchorMonth);
+      if (!nextOption || nextOption.label === previousOption?.label) return null;
+      return { nextOption, previousIndex, target };
     };
-    return Gesture.Pan()
-      .activeOffsetX([-PERIOD_DRAG_STEP_PX / 4, PERIOD_DRAG_STEP_PX / 4])
-      .failOffsetY([-12, 12])
-      .runOnJS(true)
-      .onStart(() => {
-        periodDragStartIndex.set(activeIndex());
-        periodDragCommitted.set(false);
-      })
-      .onUpdate((event) => commitStep(event.translationX))
-      .onEnd((event) => commitStep(event.translationX));
-  }, [anchorMonth, onSelectAnchor, periodDragCommitted, periodDragStartIndex, periodOptions, periodReelDirection, range]);
+    const settleChartDrag = (slideCommitted = false) => {
+      chartDragX.set(withSpring(0, CHART_SLIDE_SPRING));
+      if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
+      // A committed slide releases the clip from the outgoing chart's exit callback; this is only a fallback.
+      chartClipTimerRef.current = setTimeout(releaseChartClip, slideCommitted ? CHART_SLIDE_MS * 4 : CHART_SLIDE_MS + 60);
+    };
+    const commitStep = (translationX: number, drawDelayMs: number) => {
+      if (periodDragCommitted.get()) return;
+      const step = targetOption(translationX);
+      // Follow the finger until the step commits; rubber-band at the data edges.
+      chartDragX.set(step ? translationX : translationX * CHART_EDGE_RESISTANCE);
+      if (Math.abs(translationX) < PERIOD_DRAG_STEP_PX) return;
+      periodDragCommitted.set(true);
+      if (!step) {
+        settleChartDrag();
+        return;
+      }
+      // Options are newest first: dragging left moves to newer periods.
+      periodReelDirection.set(step.target < step.previousIndex ? 1 : -1);
+      setPeriodReelId((id) => id + 1);
+      chartSlideDirection.set(translationX > 0 ? 1 : -1);
+      slideDrawDelayMsRef.current = drawDelayMs;
+      chartSlidePendingRef.current = true;
+      onSelectAnchor(step.nextOption.anchorMonth);
+      settleChartDrag(true);
+    };
+    const buildStepGesture = (drawDelayMs = 0) =>
+      Gesture.Pan()
+        .activeOffsetX([-PERIOD_DRAG_STEP_PX / 4, PERIOD_DRAG_STEP_PX / 4])
+        .failOffsetY([-12, 12])
+        .runOnJS(true)
+        .onStart(() => {
+          periodDragStartIndex.set(activeIndex());
+          periodDragCommitted.set(false);
+          if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
+          setChartClipped(true);
+        })
+        .onUpdate((event) => commitStep(event.translationX, drawDelayMs))
+        .onEnd((event) => commitStep(event.translationX, drawDelayMs))
+        .onFinalize(() => {
+          if (!periodDragCommitted.get()) settleChartDrag();
+        });
+    return {
+      chart: buildStepGesture().onTouchesDown((event, manager) => {
+        const touch = event.changedTouches[0];
+        if (!touch || !isAboveChartLine(ptsRef.current, touch.x, touch.y)) manager.fail();
+      }),
+      chip: buildStepGesture(),
+      dots: buildStepGesture(DOT_SLIDE_DRAW_DELAY_MS),
+    };
+  }, [
+    anchorMonth,
+    chartDragX,
+    chartSlideDirection,
+    onSelectAnchor,
+    periodDragCommitted,
+    periodDragStartIndex,
+    periodOptions,
+    periodReelDirection,
+    range,
+    releaseChartClip,
+  ]);
+  const periodDotIndex = Math.max(
+    periodOptions.findIndex((option) =>
+      range === 'month'
+        ? option.anchorMonth === anchorMonth
+        : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
+    ),
+    0,
+  );
+  const periodDotCount = Math.min(periodOptions.length, 5);
+  // Options are newest first; dots read oldest → newest left to right.
+  const periodActiveDot = carouselActiveDot(periodOptions.length - 1 - periodDotIndex, periodOptions.length);
   const scrubGesture = useMemo(
     () =>
       Gesture.Pan()
@@ -1392,10 +1618,21 @@ function HomeBalanceTimeline({
         // Keep RN touch events flowing during the scrub so firm-press force readings still arrive.
         .cancelsTouchesInView(false)
         .runOnJS(true)
-        .onBegin((event) => applyScrub(event.x, event.y))
+        .onTouchesDown((event, manager) => {
+          const touch = event.changedTouches[0];
+          if (touch && isAboveChartLine(ptsRef.current, touch.x, touch.y)) manager.fail();
+        })
+        .onBegin((event) => {
+          if (isAboveChartLine(ptsRef.current, event.x, event.y)) return;
+          applyScrub(event.x, event.y);
+        })
         .onUpdate((event) => applyScrub(event.x, event.y))
         .onFinalize(() => clearScrub()),
     [applyScrub, clearScrub],
+  );
+  const chartGesture = useMemo(
+    () => Gesture.Race(periodDragGestures.chart, scrubGesture),
+    [periodDragGestures, scrubGesture],
   );
   const dayDetailTransactions = dayDetailPeriod ? (transactionsByDate.get(dayDetailPeriod) ?? []) : [];
   const dayDetailNet = dayDetailTransactions.reduce(
@@ -1405,6 +1642,15 @@ function HomeBalanceTimeline({
   const dayDetailEndBalance = dayDetailPeriod
     ? (points.find((point) => point.period === dayDetailPeriod)?.totalPence ?? null)
     : null;
+  const dayDetailTxDays = useMemo(
+    () => points.filter((point) => (transactionsByDate.get(point.period)?.length ?? 0) > 0),
+    [points, transactionsByDate],
+  );
+  const dayDetailTxIndex = dayDetailPeriod
+    ? dayDetailTxDays.findIndex((point) => point.period === dayDetailPeriod)
+    : -1;
+  const dayDetailDotCount = Math.min(dayDetailTxDays.length, 5);
+  const dayDetailActiveDot = carouselActiveDot(dayDetailTxIndex, dayDetailTxDays.length);
 
   /**
    * One open settle per drag session: fire playId 1 immediately on open (SlotMachineNumber
@@ -1455,7 +1701,7 @@ function HomeBalanceTimeline({
       </View>
       <View style={styles.sparkControlsRow}>
         <View ref={periodChipRef} collapsable={false}>
-          <GestureDetector gesture={periodDragGesture}>
+          <GestureDetector gesture={periodDragGestures.chip}>
             <Pressable
               accessibilityHint="Drag left or right to change period"
               accessibilityLabel={range === 'month' ? 'Select month' : 'Select year'}
@@ -1476,8 +1722,15 @@ function HomeBalanceTimeline({
         <Text style={styles.sparkEmpty}>No balance data for {windowLabel}.</Text>
       ) : null}
       {points.length > 0 ? (
+      <View collapsable={false} style={chartClipped && styles.sparkChartClip}>
+      <Reanimated.View style={chartDragStyle}>
+      <Reanimated.View
+        entering={chartSlideEntering(chartSlideDirection)}
+        exiting={chartSlideExiting(chartSlideDirection, releaseChartClip)}
+        key={rangeKey}
+      >
       <View onTouchMove={handleChartTouchMove} onTouchStart={handleChartTouchStart}>
-      <GestureDetector gesture={scrubGesture}>
+      <GestureDetector gesture={chartGesture}>
         <View
           collapsable={false}
           onLayout={(event) => setViewport(event.nativeEvent.layout.width)}
@@ -1486,8 +1739,8 @@ function HomeBalanceTimeline({
           <Svg height={height} width={chartWidth}>
             <Defs>
               <LinearGradient id="homeBalanceFill" x1="0" x2="0" y1="0" y2="1">
-                <Stop offset="0" stopColor={colors.violet} stopOpacity="0.32" />
-                <Stop offset="1" stopColor={colors.violet} stopOpacity="0.04" />
+                <Stop offset="0" stopColor={historyLineColor} stopOpacity="0.32" />
+                <Stop offset="1" stopColor={historyLineColor} stopOpacity="0.04" />
               </LinearGradient>
               {projectedPts.length > 1 && projectionPathLength > 0 ? (
                 <Mask
@@ -1544,7 +1797,7 @@ function HomeBalanceTimeline({
                 animatedProps={historyLineProps}
                 d={linePath(visibleHistoryPts)}
                 fill="none"
-                stroke={colors.violet}
+                stroke={historyLineColor}
                 strokeDasharray={historyPathLength > 0 ? `${historyPathLength} ${historyPathLength}` : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -1624,7 +1877,7 @@ function HomeBalanceTimeline({
               );
             })}
           </Svg>
-          {pts.length > 1 ? (
+          {pts.length > 1 && balancesAnchored ? (
             <View
               pointerEvents="none"
               style={[
@@ -1645,7 +1898,7 @@ function HomeBalanceTimeline({
               </Text>
             </View>
           ) : null}
-          {activePt && activePoint && slicedIndex === null ? (
+          {activePt && activePoint && slicedIndex === null && balancesAnchored ? (
             <Reanimated.View
               pointerEvents="none"
               style={[
@@ -1707,7 +1960,7 @@ function HomeBalanceTimeline({
                       </View>
                     );
                   })() : null}
-                  {scrubSlotLive || scrubSlotPlayId <= 0 ? (
+                  {!balancesAnchored ? null : scrubSlotLive || scrubSlotPlayId <= 0 ? (
                     <View style={styles.scrubPopoverValueRow}>
                       <Text
                         style={[
@@ -1746,6 +1999,40 @@ function HomeBalanceTimeline({
         </View>
       </GestureDetector>
       </View>
+      </Reanimated.View>
+      </Reanimated.View>
+      </View>
+      ) : null}
+      {periodDotCount > 1 ? (
+        <GestureDetector gesture={periodDragGestures.dots}>
+          <View
+            accessibilityHint={
+              range === 'month' ? 'Swipe left or right to change month' : 'Swipe left or right to change year'
+            }
+            accessibilityLabel={range === 'month' ? 'Month navigation' : 'Year navigation'}
+            collapsable={false}
+            style={[styles.dayDetailDots, styles.sparkMonthDots]}
+          >
+            <CarouselDots activeDot={periodActiveDot} count={periodDotCount} />
+          </View>
+        </GestureDetector>
+      ) : null}
+      {unanchoredAccountId ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setStartingBalanceAccountId(unanchoredAccountId)}
+          style={styles.sparkUnanchoredLink}
+        >
+          <Text style={styles.sparkUnanchoredText}>
+            Showing changes only — set a starting balance to see real balances →
+          </Text>
+        </Pressable>
+      ) : null}
+      {startingBalanceAccountId ? (
+        <StartingBalancePrompt
+          accountId={startingBalanceAccountId}
+          onClose={() => setStartingBalanceAccountId(null)}
+        />
       ) : null}
       <Pressable
         onPress={() => router.push({ pathname: '/balance-breakdown', params: { range: 'ytd' } })}
@@ -1810,7 +2097,9 @@ function HomeBalanceTimeline({
             onPress={closeDayDetail}
             style={[StyleSheet.absoluteFill, styles.dayDetailBackdrop]}
           />
-          <View
+          <GestureDetector gesture={dayDetailSwipeGesture}>
+          <Reanimated.View
+            layout={DAY_DETAIL_RESIZE}
             style={[
               styles.dayDetailCard,
               { maxHeight: Math.round(windowHeight * 0.7), width: Math.min(windowWidth - 48, 420) },
@@ -1834,7 +2123,13 @@ function HomeBalanceTimeline({
                 <Text style={styles.dayDetailMeta}>No transactions on this day.</Text>
               ) : null}
               {dayDetailTransactions.map((tx, index) => (
-                <View key={tx.id} style={[styles.dayDetailRow, index > 0 && styles.dayDetailRowDivider]}>
+                <Reanimated.View
+                  entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
+                    .delay(index * WHERE_SPENDER_STAGGER_MS)
+                    .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
+                  key={`${dayDetailReelId}-${tx.id}`}
+                  style={[styles.dayDetailRow, index > 0 && styles.dayDetailRowDivider]}
+                >
                   <IconBubble
                     name={
                       tx.isTransfer
@@ -1854,10 +2149,10 @@ function HomeBalanceTimeline({
                     {tx.direction === 'in' ? '+' : '-'}
                     {formatScrubGBP(Math.abs(tx.amount))}
                   </Text>
-                </View>
+                </Reanimated.View>
               ))}
             </ScrollView>
-            <View style={styles.dayDetailTotal}>
+            <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.dayDetailTotal}>
               <Text style={styles.dayDetailMeta}>Net for the day</Text>
               <View style={styles.dayDetailReelClip}>
                 <DayDetailReelNumber
@@ -1867,9 +2162,9 @@ function HomeBalanceTimeline({
                   text={`${dayDetailNet >= 0 ? '+' : '-'}${formatScrubGBP(Math.abs(dayDetailNet))}`}
                 />
               </View>
-            </View>
-            {dayDetailEndBalance !== null ? (
-              <View style={styles.dayDetailBalanceRow}>
+            </Reanimated.View>
+            {dayDetailEndBalance !== null && balancesAnchored ? (
+              <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.dayDetailBalanceRow}>
                 <Text style={styles.dayDetailMeta}>Balance</Text>
                 <View style={styles.dayDetailReelClip}>
                   <DayDetailReelNumber
@@ -1879,9 +2174,15 @@ function HomeBalanceTimeline({
                     text={formatScrubGBP(dayDetailEndBalance)}
                   />
                 </View>
-              </View>
+              </Reanimated.View>
             ) : null}
-          </View>
+            {dayDetailDotCount > 1 ? (
+              <Reanimated.View layout={DAY_DETAIL_RESIZE} pointerEvents="none" style={styles.dayDetailDots}>
+                <CarouselDots activeDot={dayDetailActiveDot} count={dayDetailDotCount} />
+              </Reanimated.View>
+            ) : null}
+          </Reanimated.View>
+          </GestureDetector>
         </View>
       </Modal>
     </View>
@@ -1889,6 +2190,7 @@ function HomeBalanceTimeline({
 }
 
 const DAY_DETAIL_HOLD_MS = 1000;
+const DAY_DETAIL_RESIZE = LinearTransition.duration(240).easing(Easing.out(Easing.cubic));
 const SCRUB_TOOLTIP_EXIT_MS = 170;
 /** Normalised iOS touch force (force / maximumPossibleForce); ~0.15–0.3 is a normal touch. */
 const FIRM_PRESS_FORCE = 0.6;
@@ -2009,6 +2311,51 @@ const DAY_DETAIL_SPIN_MS = 420;
 const DAY_DETAIL_SPIN_STAGGER_MS = 22;
 const DAY_DETAIL_SPIN_EASE = Easing.bezier(0.215, 0.61, 0.355, 1);
 
+const CHART_SLIDE_MS = 320;
+/** Extra delay before the incoming line draws in on dot-strip swipes, so it begins once the chart has entered view. */
+const DOT_SLIDE_DRAW_DELAY_MS = 180;
+/** Share of the chart card that must be on screen before a swiped period's line draws in. */
+const BALANCE_SLIDE_DRAW_VISIBLE_RATIO = 0.75;
+const CHART_SLIDE_EASE = Easing.out(Easing.cubic);
+const CHART_SLIDE_SPRING = { dampingRatio: 1, duration: CHART_SLIDE_MS };
+/** Fraction of finger travel the chart follows when there is no period to swipe to. */
+const CHART_EDGE_RESISTANCE = 0.3;
+
+function chartSlideEntering(direction: SharedValue<number>) {
+  return (values: EntryAnimationsValues) => {
+    'worklet';
+    const slide = direction.get();
+    const duration = slide === 0 ? 0 : CHART_SLIDE_MS;
+    return {
+      initialValues: { opacity: slide === 0 ? 1 : 0.4, transform: [{ translateX: -slide * values.targetWidth }] },
+      animations: {
+        opacity: withTiming(1, { duration, easing: CHART_SLIDE_EASE }),
+        transform: [{ translateX: withTiming(0, { duration, easing: CHART_SLIDE_EASE }) }],
+      },
+    };
+  };
+}
+
+/** `onSlideOut` runs once the outgoing chart has fully left, so the clip is only released after it is gone. */
+function chartSlideExiting(direction: SharedValue<number>, onSlideOut: () => void) {
+  return (values: ExitAnimationsValues) => {
+    'worklet';
+    const slide = direction.get();
+    const duration = slide === 0 ? 0 : CHART_SLIDE_MS;
+    return {
+      initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
+      animations: {
+        opacity: withTiming(slide === 0 ? 0 : 0.4, { duration, easing: CHART_SLIDE_EASE }),
+        transform: [{ translateX: withTiming(slide * values.currentWidth, { duration, easing: CHART_SLIDE_EASE }) }],
+      },
+      callback: () => {
+        'worklet';
+        if (slide !== 0) runOnJS(onSlideOut)();
+      },
+    };
+  };
+}
+
 function periodReelEntering(direction: SharedValue<number>) {
   return () => {
     'worklet';
@@ -2032,6 +2379,36 @@ function periodReelExiting(direction: SharedValue<number>) {
 }
 
 /** Summary amount that slides in like `PeriodReelLabel` while each digit spins like a slot reel. */
+/** Index of the highlighted dot in a max-5 Instagram-style strip for `index` of `total` items. */
+function carouselActiveDot(index: number, total: number): number {
+  if (index < 0 || total <= 1) return 0;
+  if (total <= 5) return index;
+  if (index <= 1) return index;
+  if (index === total - 1) return 4;
+  if (index === total - 2) return 3;
+  return 2;
+}
+
+function CarouselDots({ activeDot, count }: { activeDot: number; count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => {
+        const distance = Math.abs(index - activeDot);
+        return (
+          <View
+            key={index}
+            style={[
+              styles.dayDetailDot,
+              distance === 0 && styles.dayDetailDotActive,
+              distance >= 2 && styles.dayDetailDotOuter,
+            ]}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 function DayDetailReelNumber({
   color,
   direction,
@@ -2466,6 +2843,9 @@ const styles = StyleSheet.create({
   },
   sparkStartLabelNegative: { color: colors.coral },
   sparkChart: { alignSelf: 'stretch', marginRight: 4, overflow: 'visible', position: 'relative' },
+  sparkChartClip: { overflow: 'hidden' },
+  sparkUnanchoredLink: { alignSelf: 'flex-start', marginTop: 6, paddingVertical: 4 },
+  sparkUnanchoredText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12 },
   balanceSlotLabel: { position: 'absolute', zIndex: 2 },
   scrubPopoverWrap: {
     alignItems: 'center',
@@ -2516,6 +2896,30 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   dayDetailGlassScrim: { backgroundColor: 'rgba(12,10,24,0.45)' },
+  sparkMonthDots: { alignSelf: 'stretch', marginTop: 2, paddingVertical: 10 },
+  dayDetailDots: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+    marginTop: 14,
+  },
+  dayDetailDot: {
+    backgroundColor: 'rgba(244,242,250,0.28)',
+    borderRadius: 999,
+    height: 5,
+    width: 5,
+  },
+  dayDetailDotActive: {
+    backgroundColor: 'rgba(244,242,250,0.85)',
+    height: 6,
+    width: 6,
+  },
+  dayDetailDotOuter: {
+    backgroundColor: 'rgba(244,242,250,0.14)',
+    height: 4,
+    width: 4,
+  },
   dayDetailHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, marginBottom: 8 },
   dayDetailMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: 2 },
   dayDetailRow: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 10 },

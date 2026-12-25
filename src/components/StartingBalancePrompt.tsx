@@ -7,14 +7,20 @@ import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { PrimaryButton } from './ui';
 
-/** Asks for an absolute starting balance when a source gave neither an opening nor a closing balance. */
-export function StartingBalancePrompt() {
+/**
+ * Asks for an absolute starting balance when a source gave neither an opening nor a closing balance.
+ * With `accountId`, opens on demand for that account (e.g. after "Not now") and calls `onClose` when done.
+ */
+export function StartingBalancePrompt({ accountId, onClose }: { accountId?: string; onClose?: () => void } = {}) {
   const { ledger, setStartingBalance } = useLedger();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-  const account = ledger.accounts.find((item) => item.needsStartingBalance && !dismissedIds.includes(item.id));
+  const account = ledger.accounts.find((item) =>
+    accountId ? item.id === accountId && item.needsStartingBalance : item.needsStartingBalance && !dismissedIds.includes(item.id),
+  );
 
   function dismiss() {
     if (account) setDismissedIds((current) => [...current, account.id]);
+    onClose?.();
   }
 
   return (
@@ -27,7 +33,10 @@ export function StartingBalancePrompt() {
               account={account}
               key={account.id}
               onDismiss={dismiss}
-              onSave={(pence) => setStartingBalance(account.id, pence)}
+              onSave={(pence) => {
+                setStartingBalance(account.id, pence);
+                onClose?.();
+              }}
             />
           </View>
         ) : null}

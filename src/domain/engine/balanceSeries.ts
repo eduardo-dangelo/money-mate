@@ -37,6 +37,11 @@ export function buildBalanceSeries(
 ): {
   points: BalancePoint[];
   missingBalances: boolean;
+  /**
+   * Bank accounts with no absolute balance anchor. Their values are a running total from £0, so
+   * points include them only as a relative shape and must not be shown as real balances.
+   */
+  unanchoredAccountIds: string[];
 } {
   const asOfMonth = monthKey(asOfISO);
   const available = listMonths(ledger).filter((month) => month <= asOfMonth);
@@ -59,6 +64,7 @@ export function buildBalanceSeries(
   const investments = investmentAccounts(ledger.accounts);
   const credits = creditAccounts(ledger.accounts);
   let missingBalances = false;
+  const unanchoredAccountIds = new Set<string>();
 
   const periods =
     granularity === 'day'
@@ -82,7 +88,10 @@ export function buildBalanceSeries(
     const byAccount: BalancePoint['byAccount'] = [];
     let bankPence = 0;
     for (const account of banks) {
-      if (account.needsStartingBalance) missingBalances = true;
+      if (account.needsStartingBalance) {
+        missingBalances = true;
+        unanchoredAccountIds.add(account.id);
+      }
       const value = balanceAt(ledger, account.id, item.date);
       if (value === null) {
         missingBalances = true;
@@ -126,7 +135,7 @@ export function buildBalanceSeries(
     points[index]!.netPence = income - out;
   }
 
-  return { points, missingBalances };
+  return { points, missingBalances, unanchoredAccountIds: [...unanchoredAccountIds] };
 }
 
 export type BalanceBreakdownRow = {
