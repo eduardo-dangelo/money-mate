@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,11 +54,7 @@ export default function AveragesBreakdownScreen() {
     window.months.length > 0
       ? `${formatMonthName(window.months[window.months.length - 1]!)} – ${formatMonthName(window.months[0]!)}`
       : 'No months on file yet';
-  const [slotPlayId, setSlotPlayId] = useState(0);
-
-  useEffect(() => {
-    setSlotPlayId(1);
-  }, []);
+  const [slotPlayId] = useState(1);
 
   const leftoverPrefix =
     averages.leftoverPence > 0 ? '+' : averages.leftoverPence < 0 ? '−' : '';

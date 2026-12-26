@@ -50,7 +50,9 @@ function SlotDigit({
 }) {
   const translateY = useSharedValue(0);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   const lastPlayIdRef = useRef(0);
   const lastDigitRef = useRef(digit);
   const endOffset =

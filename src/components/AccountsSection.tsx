@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AddSheet } from './AddSheet';
 import { Card } from './ui';
 import { useLedger } from '../data/LedgerContext';
+import { loadedOpenBankingSamples } from '../data/openBankingSamples';
 import { formatMonthName, monthKey } from '../domain/dates';
 import { BANK_CONNECTIONS_ENABLED, type Document, type DocumentType } from '../domain/types';
 import { fonts } from '../theme/fonts';
@@ -71,7 +72,31 @@ export function AccountsSection() {
 
       <Card>
         <Text style={styles.connTitle}>Bank connections</Text>
-        <Text style={styles.connBody}>Coming soon: connect your bank to skip uploads.</Text>
+        {ledger.connections.length > 0 ? (
+          ledger.connections.map((connection) => {
+            const sample = loadedOpenBankingSamples().find((item) => item.file.connection.id === connection.id);
+            return (
+              <View key={connection.id} style={styles.connRow}>
+                <Text style={styles.connName}>{connection.provider}</Text>
+                <Text style={styles.connBody}>
+                  {connection.status === 'connected' ? 'Connected' : connection.status}
+                  {sample ? ` · ${sample.file.source.transactionCount} transactions` : ''}
+                </Text>
+                {__DEV__ && sample ? (
+                  <Pressable
+                    onPress={() =>
+                      router.push({ pathname: '/debug/open-banking-sample', params: { id: sample.id } })
+                    }
+                  >
+                    <Text style={styles.connJson}>View Open Banking JSON</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })
+        ) : (
+          <Text style={styles.connBody}>Coming soon: connect your bank to skip uploads.</Text>
+        )}
         {BANK_CONNECTIONS_ENABLED ? (
           <Pressable style={styles.connBtn}>
             <Text style={styles.connBtnText}>Connect a bank</Text>
@@ -80,7 +105,9 @@ export function AccountsSection() {
       </Card>
 
       {ledger.documents.length === 0 ? (
-        <Text style={styles.empty}>No files yet — tap Add files to get started.</Text>
+        ledger.connections.length === 0 ? (
+          <Text style={styles.empty}>No files yet — tap Add files to get started.</Text>
+        ) : null
       ) : (
         <>
           <View style={styles.search}>
@@ -166,6 +193,9 @@ const styles = StyleSheet.create({
   addBtnText: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 13 },
   connTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   connBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 14, marginTop: 6 },
+  connRow: { gap: 2, marginTop: 10 },
+  connName: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 16 },
+  connJson: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 13, marginTop: 6 },
   connBtn: {
     alignSelf: 'flex-start',
     backgroundColor: colors.violet,

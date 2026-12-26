@@ -255,19 +255,13 @@ export default function SnapshotScreen() {
   const fuFootReveal = useSharedValue(0);
 
   useEffect(() => {
-    if (fuPlayId <= 0) {
-      setFuFootReady(false);
-      fuFootReveal.value = 0;
-    }
-  }, [fuFootReveal, fuPlayId]);
-
-  useEffect(() => {
-    if (!fuFootReady) {
+    if (fuPlayId <= 0 || !fuFootReady) {
       fuFootReveal.value = 0;
       return;
     }
     fuFootReveal.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
-  }, [fuFootReady, fuFootReveal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable
+  }, [fuFootReady, fuPlayId]);
 
   const fuFootRevealStyle = useAnimatedStyle(() => ({ opacity: fuFootReveal.value }));
   const fuFootSkeletonStyle = useAnimatedStyle(() => ({ opacity: 1 - fuFootReveal.value }));
@@ -437,7 +431,7 @@ export default function SnapshotScreen() {
     [ledger.transactions],
   );
 
-  if (ledger.documents.length === 0) {
+  if (ledger.documents.length === 0 && ledger.connections.length === 0) {
     return (
       <RevealScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: 48 }]}>
         <UploadEmpty />
@@ -1052,6 +1046,10 @@ function HomeBalanceTimeline({
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [frozenScrubIndex, setFrozenScrubIndex] = useState<number | null>(null);
   const frozenScrubIndexRef = useRef<number | null>(null);
+  /** Set while the day-detail modal wraps into the adjacent period; landing happens once its points arrive. */
+  const [dayDetailWrapStep, setDayDetailWrapStep] = useState<1 | -1 | null>(null);
+  const [dayDetailWrapFromKey, setDayDetailWrapFromKey] = useState<string | null>(null);
+  const [dayDetailWrapReel, setDayDetailWrapReel] = useState<1 | -1 | null>(null);
   const scrubX = useSharedValue(0);
   const scrubLineY = useSharedValue(0);
   const scrubTouchY = useSharedValue(0);
@@ -1082,7 +1080,9 @@ function HomeBalanceTimeline({
   const bridgeIndex = historyCount > 0 ? historyCount - 1 : -1;
   const projectedPts = bridgeIndex >= 0 ? pts.slice(bridgeIndex) : [];
   const ptsRef = useRef(pts);
-  ptsRef.current = pts;
+  useEffect(() => {
+    ptsRef.current = pts;
+  }, [pts]);
   const chartBottom = height - pad.bottom;
   const slicedIndex = scrubIndex ?? frozenScrubIndex;
   const activeIndex = slicedIndex ?? Math.max(historyCount - 1, 0);
@@ -1125,8 +1125,6 @@ function HomeBalanceTimeline({
   const chartClipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [chartClipped, setChartClipped] = useState(false);
   const releaseChartClip = useCallback(() => {
-    if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
-    chartClipTimerRef.current = null;
     chartSlideDirection.set(0);
     setChartClipped(false);
   }, [chartSlideDirection]);
@@ -1134,6 +1132,8 @@ function HomeBalanceTimeline({
   const [startingBalanceAccountId, setStartingBalanceAccountId] = useState<string | null>(null);
   /** A swiped period is mounted but its line waits for the chart to be on screen before drawing in. */
   const [slideDrawPending, setSlideDrawPending] = useState(false);
+  const [chartSlideSwipe, setChartSlideSwipe] = useState(false);
+  const [slideDrawPlayId, setSlideDrawPlayId] = useState(0);
   const chartDragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: chartDragX.get() }] }));
   const historyFirstXSV = useSharedValue(0);
   const historyLastXSV = useSharedValue(0);
@@ -1144,7 +1144,9 @@ function HomeBalanceTimeline({
   /** After the one open roll finishes, show a static readout for the rest of the drag. */
   const [scrubSlotLive, setScrubSlotLive] = useState(false);
   const pointsRef = useRef(points);
-  pointsRef.current = points;
+  useEffect(() => {
+    pointsRef.current = points;
+  }, [points]);
   /** Enter timeline (another ~25% compress; same proportions / easing). */
   const HISTORY_DRAW_MS = 1139;
   const PROJECTION_DRAW_MS = 475;
@@ -1165,7 +1167,6 @@ function HomeBalanceTimeline({
   const PROJECTION_LEAD_MS = 104;
   /** Number fade + settle start this far before the history draw end (t≈0.948s). */
   const NUMBER_LEAD_MS = 191;
-  const LINE_EASE = Easing.bezier(0.04, 0.0, 0.02, 1);
 
   useEffect(() => {
     const first = historyPts[0]?.x ?? 0;
@@ -1174,14 +1175,58 @@ function HomeBalanceTimeline({
     historyLastXSV.value = last;
   }, [historyCount, historyFirstXSV, historyLastXSV, historyPts, rangeKey, slot, viewport]);
 
+  const drawKey = `${drawPlayId}:${historyPathLength}:${projectionPathLength}:${rangeKey}`;
+  const [seenDrawKey, setSeenDrawKey] = useState(drawKey);
+  if (drawKey !== seenDrawKey) {
+    setSeenDrawKey(drawKey);
+    if (drawPlayId <= 0 || historyPathLength <= 0) {
+      setDrawReady(false);
+      setBalanceSlotPlayId(0);
+      setChartSlideSwipe(false);
+    } else if (frozenScrubIndex === null && chartSlideSwipe) {
+      setChartSlideSwipe(false);
+      setDrawReady(false);
+      setSlideDrawPending(true);
+    } else if (frozenScrubIndex === null) {
+      setDrawReady(false);
+      setBalanceSlotPlayId(0);
+    }
+  }
+
+  if (slideDrawPending && chartVisible) {
+    setSlideDrawPending(false);
+    setSlideDrawPlayId((current) => current + 1);
+    setBalanceSlotPlayId((current) => current + 1);
+  }
+
+  const slideDrawHandledRef = useRef(0);
   useEffect(() => {
+    if (slideDrawPlayId > 0 && slideDrawHandledRef.current !== slideDrawPlayId) {
+      slideDrawHandledRef.current = slideDrawPlayId;
+      chartSlidePendingRef.current = false;
+      // The incoming line draws in over the same clock as the slide; dot swipes wait 180ms and match the slower dropdown draw.
+      const delayMs = slideDrawDelayMsRef.current;
+      slideDrawDelayMsRef.current = 0;
+      const isDotSwipe = delayMs > 0;
+      const drawDuration = isDotSwipe ? HISTORY_DRAW_MS : CHART_SLIDE_MS;
+      const drawEasing = isDotSwipe ? LINE_EASE : CHART_SLIDE_EASE;
+      const chromeAt = delayMs + (isDotSwipe ? Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS) : CHART_SLIDE_MS * 0.6);
+      const markSlideReady = () => setDrawReady(true);
+      const drawTiming = withTiming(1, { duration: drawDuration, easing: drawEasing }, (finished) => {
+        if (finished) runOnJS(markSlideReady)();
+      });
+      historyProgress.value = isDotSwipe ? withDelay(delayMs, drawTiming) : drawTiming;
+      chromeOpacity.value = withDelay(
+        chromeAt,
+        withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
+      );
+      return;
+    }
     if (drawPlayId <= 0 || historyPathLength <= 0) {
       chartSlidePendingRef.current = false;
       historyProgress.value = 0;
       projectionProgress.value = 0;
       chromeOpacity.value = 0;
-      setDrawReady(false);
-      setBalanceSlotPlayId(0);
       return;
     }
     if (frozenScrubIndexRef.current !== null) {
@@ -1196,13 +1241,9 @@ function HomeBalanceTimeline({
       historyProgress.value = 0;
       projectionProgress.value = 1;
       chromeOpacity.value = 0;
-      setDrawReady(false);
-      setSlideDrawPending(true);
       return;
     }
     debugHold('draw replay', drawPlayId);
-    setDrawReady(false);
-    setBalanceSlotPlayId(0);
     historyProgress.value = 0;
     projectionProgress.value = 0;
     chromeOpacity.value = 0;
@@ -1232,29 +1273,8 @@ function HomeBalanceTimeline({
     }
 
     return () => clearTimeout(numberTimer);
-  }, [chromeOpacity, drawPlayId, historyPathLength, historyProgress, projectionPathLength, projectionProgress, rangeKey]);
-
-  useEffect(() => {
-    if (!slideDrawPending || !chartVisible) return;
-    // The incoming line draws in over the same clock as the slide; dot swipes wait 180ms and match the slower dropdown draw.
-    const delayMs = slideDrawDelayMsRef.current;
-    slideDrawDelayMsRef.current = 0;
-    setSlideDrawPending(false);
-    const isDotSwipe = delayMs > 0;
-    const drawDuration = isDotSwipe ? HISTORY_DRAW_MS : CHART_SLIDE_MS;
-    const drawEasing = isDotSwipe ? LINE_EASE : CHART_SLIDE_EASE;
-    const chromeAt = delayMs + (isDotSwipe ? Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS) : CHART_SLIDE_MS * 0.6);
-    const markSlideReady = () => setDrawReady(true);
-    const drawTiming = withTiming(1, { duration: drawDuration, easing: drawEasing }, (finished) => {
-      if (finished) runOnJS(markSlideReady)();
-    });
-    historyProgress.value = isDotSwipe ? withDelay(delayMs, drawTiming) : drawTiming;
-    chromeOpacity.value = withDelay(
-      chromeAt,
-      withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
-    );
-    setBalanceSlotPlayId((current) => current + 1);
-  }, [chartVisible, chromeOpacity, historyProgress, slideDrawPending]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable
+  }, [drawPlayId, historyPathLength, projectionPathLength, rangeKey, slideDrawPlayId]);
 
   const historyLineProps = useAnimatedProps(() => ({
     strokeDashoffset: historyPathLength * (1 - historyProgress.value),
@@ -1333,7 +1353,15 @@ function HomeBalanceTimeline({
       }
       showDayDetail(period);
     },
-    [asOfISO, cancelDayDetailOpenTimer, showDayDetail, transactionsByDate],
+    [
+      asOfISO,
+      cancelDayDetailOpenTimer,
+      setScrubSlotLive,
+      setScrubSlotPlayId,
+      setScrubSlotText,
+      showDayDetail,
+      transactionsByDate,
+    ],
   );
   useEffect(() => cancelDayDetailOpenTimer, [cancelDayDetailOpenTimer]);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1430,7 +1458,7 @@ function HomeBalanceTimeline({
     setScrubSlotPlayId(0);
     setScrubSlotText('');
     setScrubSlotLive(false);
-  }, [cancelHoldTimer, redrawHistoryFromIndex]);
+  }, [cancelHoldTimer, redrawHistoryFromIndex, setScrubSlotLive, setScrubSlotPlayId, setScrubSlotText]);
 
   const closeDayDetail = useCallback(() => {
     const releasedIndex = frozenScrubIndexRef.current;
@@ -1442,7 +1470,7 @@ function HomeBalanceTimeline({
   }, [redrawHistoryFromIndex]);
   const stepDayDetail = useCallback(
     (step: 1 | -1) => {
-      const list = pointsRef.current;
+      const list = points;
       if (list.length <= 1 || !dayDetailPeriod) return;
       const currentIndex = list.findIndex((point) => point.period === dayDetailPeriod);
       if (currentIndex < 0) return;
@@ -1460,7 +1488,8 @@ function HomeBalanceTimeline({
         );
         const neighbour = currentOption < 0 ? undefined : periodOptions[currentOption - step];
         if (!neighbour) return;
-        dayDetailWrapStepRef.current = step;
+        setDayDetailWrapStep(step);
+        setDayDetailWrapFromKey(rangeKey);
         onSelectAnchor(neighbour.anchorMonth);
         return;
       }
@@ -1475,28 +1504,35 @@ function HomeBalanceTimeline({
       dayDetailReelDirection,
       onSelectAnchor,
       periodOptions,
+      points,
       range,
+      rangeKey,
       showDayDetail,
       transactionsByDate,
     ],
   );
-  /** Set while the day-detail modal wraps into the adjacent period; landing happens once its points arrive. */
-  const dayDetailWrapStepRef = useRef<1 | -1 | null>(null);
-  useEffect(() => {
-    const step = dayDetailWrapStepRef.current;
-    if (step === null) return;
-    dayDetailWrapStepRef.current = null;
+  if (dayDetailWrapStep !== null && dayDetailWrapFromKey !== null && rangeKey !== dayDetailWrapFromKey) {
+    const step = dayDetailWrapStep;
+    setDayDetailWrapStep(null);
+    setDayDetailWrapFromKey(null);
     // Newer period lands on its first transaction day; older period lands on its last.
     const txIndexes = points
       .map((point, index) => ((transactionsByDate.get(point.period)?.length ?? 0) > 0 ? index : -1))
       .filter((index) => index >= 0);
     const targetIndex = step === 1 ? txIndexes[0] : txIndexes[txIndexes.length - 1];
-    if (targetIndex === undefined) return;
-    frozenScrubIndexRef.current = targetIndex;
-    setFrozenScrubIndex(targetIndex);
-    dayDetailReelDirection.set(step);
-    showDayDetail(points[targetIndex]!.period);
-  }, [dayDetailReelDirection, points, showDayDetail, transactionsByDate]);
+    if (targetIndex !== undefined) {
+      setFrozenScrubIndex(targetIndex);
+      setDayDetailWrapReel(step);
+      showDayDetail(points[targetIndex]!.period);
+    }
+  }
+  useEffect(() => {
+    frozenScrubIndexRef.current = frozenScrubIndex;
+  }, [frozenScrubIndex]);
+  useEffect(() => {
+    if (dayDetailWrapReel === null) return;
+    dayDetailReelDirection.set(dayDetailWrapReel);
+  }, [dayDetailReelDirection, dayDetailWrapReel]);
   const dayDetailSwipeCommitted = useSharedValue(false);
   const dayDetailSwipeGesture = useMemo(() => {
     const commitSwipe = (translationX: number) => {
@@ -1512,7 +1548,10 @@ function HomeBalanceTimeline({
       .onStart(() => {
         dayDetailSwipeCommitted.set(false);
       })
+      // Gesture callbacks run on touch, after render.
+      // eslint-disable-next-line react-hooks/refs
       .onUpdate((event) => commitSwipe(event.translationX))
+      // eslint-disable-next-line react-hooks/refs
       .onEnd((event) => commitSwipe(event.translationX));
   }, [dayDetailSwipeCommitted, stepDayDetail]);
   const periodDragStartIndex = useSharedValue(0);
@@ -1560,6 +1599,7 @@ function HomeBalanceTimeline({
       chartSlideDirection.set(translationX > 0 ? 1 : -1);
       slideDrawDelayMsRef.current = drawDelayMs;
       chartSlidePendingRef.current = true;
+      setChartSlideSwipe(true);
       onSelectAnchor(step.nextOption.anchorMonth);
       settleChartDrag(true);
     };
@@ -1580,11 +1620,15 @@ function HomeBalanceTimeline({
           if (!periodDragCommitted.get()) settleChartDrag();
         });
     return {
+      // Gesture callbacks run on touch, after render.
+      // eslint-disable-next-line react-hooks/refs
       chart: buildStepGesture().onTouchesDown((event, manager) => {
         const touch = event.changedTouches[0];
         if (!touch || !isAboveChartLine(ptsRef.current, touch.x, touch.y)) manager.fail();
       }),
+      // eslint-disable-next-line react-hooks/refs
       chip: buildStepGesture(),
+      // eslint-disable-next-line react-hooks/refs
       dots: buildStepGesture(DOT_SLIDE_DRAW_DELAY_MS),
     };
   }, [
@@ -1618,15 +1662,20 @@ function HomeBalanceTimeline({
         // Keep RN touch events flowing during the scrub so firm-press force readings still arrive.
         .cancelsTouchesInView(false)
         .runOnJS(true)
+        // Gesture callbacks run on touch, after render.
+        // eslint-disable-next-line react-hooks/refs
         .onTouchesDown((event, manager) => {
           const touch = event.changedTouches[0];
           if (touch && isAboveChartLine(ptsRef.current, touch.x, touch.y)) manager.fail();
         })
+        // eslint-disable-next-line react-hooks/refs
         .onBegin((event) => {
           if (isAboveChartLine(ptsRef.current, event.x, event.y)) return;
           applyScrub(event.x, event.y);
         })
+        // eslint-disable-next-line react-hooks/refs
         .onUpdate((event) => applyScrub(event.x, event.y))
+        // eslint-disable-next-line react-hooks/refs
         .onFinalize(() => clearScrub()),
     [applyScrub, clearScrub],
   );
@@ -1657,22 +1706,29 @@ function HomeBalanceTimeline({
    * mounts with playId 1 and rolls), then flip to a static live readout so later snaps
    * cannot remount digits and re-trigger the roll.
    */
-  useEffect(() => {
+  const [seenScrubbing, setSeenScrubbing] = useState(scrubbing);
+  if (scrubbing !== seenScrubbing) {
+    setSeenScrubbing(scrubbing);
     if (!scrubbing) {
       setScrubSlotPlayId(0);
       setScrubSlotLive(false);
-      return;
+    } else {
+      setScrubSlotLive(false);
+      setScrubSlotPlayId(1);
     }
-    setScrubSlotLive(false);
-    setScrubSlotPlayId(1);
-  }, [scrubbing]);
+  }
 
-  useEffect(() => {
-    scrubIndexRef.current = null;
+  const [seenRangeKey, setSeenRangeKey] = useState(rangeKey);
+  if (rangeKey !== seenRangeKey) {
+    setSeenRangeKey(rangeKey);
     setScrubIndex(null);
     setScrubSlotPlayId(0);
     setScrubSlotText('');
     setScrubSlotLive(false);
+    setSeenScrubbing(false);
+  }
+  useEffect(() => {
+    scrubIndexRef.current = null;
   }, [rangeKey]);
 
   return (
@@ -2317,6 +2373,7 @@ const DOT_SLIDE_DRAW_DELAY_MS = 180;
 /** Share of the chart card that must be on screen before a swiped period's line draws in. */
 const BALANCE_SLIDE_DRAW_VISIBLE_RATIO = 0.75;
 const CHART_SLIDE_EASE = Easing.out(Easing.cubic);
+const LINE_EASE = Easing.bezier(0.04, 0.0, 0.02, 1);
 const CHART_SLIDE_SPRING = { dampingRatio: 1, duration: CHART_SLIDE_MS };
 /** Fraction of finger travel the chart follows when there is no period to swipe to. */
 const CHART_EDGE_RESISTANCE = 0.3;
@@ -2597,10 +2654,27 @@ function HealthGauge({
   const [displayScore, setDisplayScore] = useState(0);
   const [chromeReady, setChromeReady] = useState(false);
   const onSettledRef = useRef(onSettled);
-  onSettledRef.current = onSettled;
   const recalculatingRef = useRef(recalculating);
-  recalculatingRef.current = recalculating;
   const hasGoneOffscreenRef = useRef(false);
+  const [hasGoneOffscreen, setHasGoneOffscreen] = useState(false);
+  useEffect(() => {
+    onSettledRef.current = onSettled;
+    recalculatingRef.current = recalculating;
+  }, [onSettled, recalculating]);
+
+  if (offscreen && playId > 0 && !hasGoneOffscreen) {
+    setHasGoneOffscreen(true);
+  }
+
+  const [seenPlayId, setSeenPlayId] = useState(playId);
+  if (playId !== seenPlayId) {
+    setSeenPlayId(playId);
+    const isReentry = playId > 0 && hasGoneOffscreen && !recalculating;
+    if (!isReentry) {
+      setDisplayScore(0);
+      if (playId <= 0 || !recalculating) setChromeReady(false);
+    }
+  }
 
   // Park at 80% while completely offscreen (after first entrance) so re-entry starts there with no flash.
   useEffect(() => {
@@ -2612,9 +2686,7 @@ function HealthGauge({
   useEffect(() => {
     if (playId <= 0) {
       progress.set(0);
-      setDisplayScore(0);
       revealOpacity.value = 0;
-      setChromeReady(false);
       return;
     }
     // Read at play start only — do not re-run when spinner clears (recalculating → false).
@@ -2638,10 +2710,8 @@ function HealthGauge({
     }
 
     progress.set(0);
-    setDisplayScore(0);
     if (!keepChrome) {
       revealOpacity.value = 0;
-      setChromeReady(false);
     }
     progress.set(withTiming(
       target,

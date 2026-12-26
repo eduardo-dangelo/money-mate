@@ -73,7 +73,7 @@ export function UploadEmpty() {
 
         <Pressable key="samples" accessibilityRole="button" onPress={() => setSamples(true)} style={styles.sampleBtn}>
           <Ionicons color={colors.lavender} name="sparkles-outline" size={18} />
-          <Text style={styles.sampleBtnText}>Just exploring? Try sample UK data</Text>
+          <Text style={styles.sampleBtnText}>Just exploring? Try UK sample data</Text>
         </Pressable>
       </StaggerEnter>
 

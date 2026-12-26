@@ -5,7 +5,7 @@ import { formatGBP } from '../domain/money';
 import type { Agreement, AgreementType, Document, DocumentType, FileKind, Transaction } from '../domain/types';
 import { saveDocumentBytes, saveDocumentText } from '../data/documentStore';
 import { agreementTypeFor, extractWithAi, type AiExtraction } from './ai';
-import { parseBankCsv } from './csv';
+import { anchorsFromRows, convertStatementText, openBankingToRows, type OBReadTransaction6 } from './openBanking';
 import { extractPdfText } from './pdfText';
 import { redactPii } from './pii';
 
@@ -77,14 +77,15 @@ function periodFrom(transactions: Transaction[]): { periodStart: string | null; 
 }
 
 function transactionsFromRows(
-  rows: { date: string; merchant: string; amountPence: number; direction: 'in' | 'out' }[],
+  rows: { date: string; merchant: string; amountPence: number; direction: 'in' | 'out'; isTransfer?: boolean }[],
   documentId: string,
   asOfISO: string,
+  windowed = true,
 ): Transaction[] {
   return rows
-    .filter((row) => withinWindow(row.date, asOfISO))
+    .filter((row) => !windowed || withinWindow(row.date, asOfISO))
     .map((row) => {
-      const category = categoriseMerchant(row.merchant, row.direction);
+      const category = row.isTransfer ? 'transfer' : categoriseMerchant(row.merchant, row.direction);
       return {
         id: createId('tx'),
         documentId,
@@ -95,7 +96,7 @@ function transactionsFromRows(
         direction: row.direction,
         category,
         isRecurring: false,
-        isTransfer: category === 'transfer',
+        isTransfer: row.isTransfer === true || category === 'transfer',
         transferPairId: null,
       };
     });
@@ -145,6 +146,21 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** Open Banking payload → the same draft rows the CSV converter feeds `linkSource`. */
+export function ingestOpenBankingPayload(
+  payload: OBReadTransaction6,
+  sourceId: string,
+  account: AccountHint,
+  balanceAnchors?: BalanceAnchorInput[],
+): { transactions: Transaction[]; account: AccountHint; balanceAnchors: IngestDraft['balanceAnchors'] } {
+  const rows = openBankingToRows(payload);
+  return {
+    account,
+    transactions: transactionsFromRows(rows, sourceId, todayISO(), false),
+    balanceAnchors: balanceAnchors ?? anchorsFromRows(rows),
+  };
+}
+
 export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO()): Promise<IngestDraft> {
   const documentId = createId('doc');
   const kind = fileKind(payload.filename, payload.mimeType);
@@ -156,11 +172,16 @@ export async function ingestUpload(payload: UploadPayload, asOfISO = todayISO())
 
   const localUri = await persistOriginal(documentId, payload, kind);
 
-  const parsed = text && kind !== 'image' ? parseBankCsv(text) : null;
-  if (parsed) {
-    const transactions = transactionsFromRows(parsed.rows, documentId, asOfISO);
+  const converted = text && kind !== 'image' ? convertStatementText(text) : null;
+  if (converted) {
+    const rows = openBankingToRows(converted.payload);
+    const transactions = transactionsFromRows(rows, documentId, asOfISO);
     const draft = await finish(documentId, payload.filename, kind, 'deterministic', transactions, [], false, localUri);
-    if (transactions.length > 0) return { ...draft, account: CSV_ACCOUNTS[parsed.adapter] ?? null };
+    if (transactions.length > 0) {
+      // Known CSV adapters keep the same account hint as before; statement text uses the inferred one.
+      const account = converted.adapter === 'statement-text' ? converted.account : (CSV_ACCOUNTS[converted.adapter] ?? null);
+      return { ...draft, account, balanceAnchors: anchorsFromRows(rows) };
+    }
   }
 
   const pdfBase64 = kind === 'pdf' && !text && payload.bytes ? bytesToBase64(payload.bytes) : undefined;

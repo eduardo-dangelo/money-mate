@@ -1,0 +1,6173 @@
+{
+  "connection": {
+    "id": "conn-natwest-mock",
+    "provider": "NatWest",
+    "status": "connected",
+    "lastSyncedAt": null,
+    "accountIds": [
+      "mock-natwest"
+    ]
+  },
+  "account": {
+    "AccountId": "mock-natwest",
+    "Status": "Enabled",
+    "Currency": "GBP",
+    "AccountCategory": "Personal",
+    "AccountTypeCode": "CACC",
+    "Nickname": "NatWest Reward",
+    "provider": "NatWest",
+    "name": "Reward",
+    "mask": "468",
+    "sortCode": "20-40-60",
+    "type": "current",
+    "openingBalance": "8849.77",
+    "openingBalanceDate": "2025-09-11"
+  },
+  "source": {
+    "filename": "TXN_11092026_11092025_25122026_NatWest.pdf + TXN_26122026_10092026_26122026_NatWest.pdf",
+    "adapter": "natwest-pdf",
+    "transactionCount": 256,
+    "fromDate": "2025-09-12",
+    "toDate": "2026-12-24",
+    "statementFrom": "2025-09-11",
+    "statementTo": "2026-12-26",
+    "balanceAnchor": {
+      "note": "Existing 210 transactions through 11 Sep 2026 kept. Overlap on 10 and 11 Sep 2026 dropped. New rows from 12 Sep 2026 walked forward from the \u00a35,166.09 balance after 11 Sep 2026.",
+      "closingBalance": "10249.87",
+      "closingBalanceDate": "2026-12-24",
+      "derivedOpeningBalance": "8849.77",
+      "derivedOpeningBalanceDate": "2025-09-11"
+    },
+    "cardPaymentFlags": {
+      "amex": [
+        {
+          "date": "2025-12-15",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1759.24"
+        },
+        {
+          "date": "2026-01-06",
+          "description": "AMERICAN EXP 8841",
+          "amount": "2133.43"
+        },
+        {
+          "date": "2026-02-10",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1119.56"
+        },
+        {
+          "date": "2026-03-04",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1554.05"
+        },
+        {
+          "date": "2026-04-10",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1198.23"
+        },
+        {
+          "date": "2026-05-11",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1347.88"
+        },
+        {
+          "date": "2026-06-04",
+          "description": "AMERICAN EXP 8841",
+          "amount": "2860.74"
+        },
+        {
+          "date": "2026-07-15",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1550.88"
+        },
+        {
+          "date": "2026-08-13",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1497.70"
+        },
+        {
+          "date": "2026-09-15",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1267.83"
+        },
+        {
+          "date": "2026-10-13",
+          "description": "AMERICAN EXP 8841",
+          "amount": "1294.65"
+        },
+        {
+          "date": "2026-11-10",
+          "description": "AMERICAN EXP 8841",
+          "amount": "2041.59"
+        },
+        {
+          "date": "2026-12-11",
+          "description": "AMERICAN EXP 8841",
+          "amount": "2477.70"
+        }
+      ],
+      "natwestDirectDebit": [
+        {
+          "date": "2025-10-13",
+          "description": "NATWEST",
+          "amount": "1271.79"
+        },
+        {
+          "date": "2025-11-10",
+          "description": "NATWEST",
+          "amount": "1358.96"
+        },
+        {
+          "date": "2025-12-11",
+          "description": "NATWEST",
+          "amount": "196.32"
+        },
+        {
+          "date": "2026-01-12",
+          "description": "NATWEST",
+          "amount": "260.80"
+        },
+        {
+          "date": "2026-02-10",
+          "description": "NATWEST",
+          "amount": "259.61"
+        },
+        {
+          "date": "2026-03-13",
+          "description": "NATWEST",
+          "amount": "728.70"
+        },
+        {
+          "date": "2026-04-10",
+          "description": "NATWEST",
+          "amount": "399.81"
+        },
+        {
+          "date": "2026-05-11",
+          "description": "NATWEST",
+          "amount": "274.86"
+        },
+        {
+          "date": "2026-06-10",
+          "description": "NATWEST",
+          "amount": "440.52"
+        },
+        {
+          "date": "2026-07-13",
+          "description": "NATWEST",
+          "amount": "874.22"
+        },
+        {
+          "date": "2026-08-10",
+          "description": "NATWEST",
+          "amount": "316.63"
+        },
+        {
+          "date": "2026-09-10",
+          "description": "NATWEST",
+          "amount": "503.05"
+        },
+        {
+          "date": "2026-10-12",
+          "description": "NATWEST",
+          "amount": "429.15"
+        },
+        {
+          "date": "2026-11-10",
+          "description": "NATWEST",
+          "amount": "456.67"
+        },
+        {
+          "date": "2026-12-11",
+          "description": "NATWEST",
+          "amount": "283.78"
+        }
+      ],
+      "nwWorldMastercard": [
+        {
+          "date": "2025-10-13",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "1535.20"
+        },
+        {
+          "date": "2025-11-10",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "222.42"
+        },
+        {
+          "date": "2025-12-11",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "356.13"
+        },
+        {
+          "date": "2026-01-12",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "66.88"
+        },
+        {
+          "date": "2026-02-10",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "2.00"
+        },
+        {
+          "date": "2026-03-13",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "3.20"
+        },
+        {
+          "date": "2026-04-10",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "26.90"
+        },
+        {
+          "date": "2026-07-13",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "2.34"
+        },
+        {
+          "date": "2026-09-10",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "3.90"
+        },
+        {
+          "date": "2026-10-12",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "5.10"
+        },
+        {
+          "date": "2026-11-10",
+          "description": "NW WORLD MASTERCAR",
+          "amount": "18.67"
+        }
+      ]
+    }
+  },
+  "transactions": {
+    "Data": {
+      "Transaction": [
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-001",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8847.77",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22AUG A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-002",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8771.77",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-003",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-18T00:00:00+00:00",
+          "TransactionInformation": "Debit Card Transaction",
+          "Amount": {
+            "Amount": "130.12",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8641.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WWW.PAYMENT-ASSIST"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-004",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-19T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "4000.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4641.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-005",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-22T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2000.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2641.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-006",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "42.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2599.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "IKANO BANK"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-007",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2563.66",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-008",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7793.69",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-009",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6342.13",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-010",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6327.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-011",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "88.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6239.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-012",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5569.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-013",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5520.55",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-014",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "83.69",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5436.86",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "HAMM&FULH CTAX"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-015",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-13T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5434.86",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22SEP A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-016",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1271.79",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4163.07",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-017",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1535.20",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2627.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-018",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2551.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-019",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-17T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2200.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "351.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-020",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-20T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "321.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-021",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "36.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "285.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-022",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-28T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "17.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "268.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-023",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.04",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5498.82",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-024",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-31T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "69.63",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5429.19",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-025",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3977.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-026",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-03T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "150.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3827.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 31OCT"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-027",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3813.13",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-028",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "88.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3725.13",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-029",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3055.04",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-030",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-04T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3025.04",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-031",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-06T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2925.04",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-032",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-07T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2876.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-033",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-10T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2776.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-034",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1358.96",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1417.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-035",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "222.42",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1194.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-036",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1179.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-037",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1177.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22OCT A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-038",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "10.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1187.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-039",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "730.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1917.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-040",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1841.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-041",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-21T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "23.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1818.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-042",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-24T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1500.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "318.67",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-043",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-24T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "45.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "272.68",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-044",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-28T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5503.11",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-045",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-28T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "138.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5365.11",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-046",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3913.55",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-047",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3899.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-048",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "88.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3811.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-049",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3140.96",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-050",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "69.63",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3071.33",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-051",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-04T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "133.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2938.33",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-052",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2889.34",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-053",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2874.34",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-054",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-11T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "196.32",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2678.02",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-055",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-11T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "356.13",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2321.89",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-056",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2319.89",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "21NOV A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-057",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-15T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1759.24",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "560.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-058",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "484.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-059",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-22T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5714.68",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-060",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5678.69",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-061",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-30T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "130.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5548.69",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 29DEC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-062",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-31T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "69.63",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5479.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-063",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4027.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-064",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4013.00",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-065",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3342.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-066",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-05T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3312.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-067",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-06T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2133.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1179.48",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-068",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-06T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "24.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1155.48",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-069",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-07T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "75.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1080.48",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NEW HOMES LAW LTD"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-070",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-08T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1065.48",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-071",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-08T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1015.48",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-072",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "966.49",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-073",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "964.49",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22DEC A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-074",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-12T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "260.80",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "703.69",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-075",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-12T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "66.88",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "636.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-076",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-14T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "60.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "696.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JANE ROE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-077",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "620.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-078",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-20T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "570.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-079",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-21T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "7.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "563.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-080",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "41.83",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "521.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-081",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-27T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "148.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "373.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-082",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-29T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "273.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 28JAN"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-083",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.04",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5504.02",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-084",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4052.46",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-085",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4037.96",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-086",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3944.96",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-087",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3274.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-088",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-03T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "133.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3141.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-089",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-04T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.78",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3085.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-090",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-09T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3036.10",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-091",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-10T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1119.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1916.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-092",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "259.61",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1656.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-093",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1654.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-094",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1639.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-095",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1637.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22JAN A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-096",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-16T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1561.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-097",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-23T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1511.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ALEX POE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-098",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-23T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1475.94",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-099",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-27T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6705.97",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-100",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1451.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5254.41",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-101",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5239.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-102",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5146.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-103",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4476.82",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-104",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4420.15",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-105",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-04T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1554.05",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2866.10",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-106",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-06T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "400.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2466.10",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-107",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2417.11",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-108",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-13T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2415.11",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "20FEB A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-109",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "728.70",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1686.41",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-110",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "3.20",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1683.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-111",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-16T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1668.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-112",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-16T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "76.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1592.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-113",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-20T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1572.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 19MAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-114",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-23T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1536.22",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-115",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6766.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-116",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-30T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6716.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-117",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-30T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "240.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6476.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 28MAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-118",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-31T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6419.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-119",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4982.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-120",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "14.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4967.73",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TATE MEMBERS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-121",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4874.73",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-122",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4204.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-123",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-07T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "130.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4074.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-124",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-07T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3974.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 05APR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-125",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-07T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3925.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-126",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3923.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "20MAR A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-127",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1198.23",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2725.42",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-128",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2710.42",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-129",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "399.81",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2310.61",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-130",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "26.90",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2283.71",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-131",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "300.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1983.71",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-132",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "77.32",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1906.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-133",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-20T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1886.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-134",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-20T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1856.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-135",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-21T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1826.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-136",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "36.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1790.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-137",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-29T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "137.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1653.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-138",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.44",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6883.74",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-139",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-30T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6827.07",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-140",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5389.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-141",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5296.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-142",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4626.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-143",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "27.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4599.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-144",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4549.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-145",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4449.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 02MAY"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-146",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-07T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "16.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4433.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-147",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4384.24",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-148",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1347.88",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3036.36",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-149",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-11T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "274.86",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2761.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-150",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-12T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2746.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-151",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-13T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2744.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22APR A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-152",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2666.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-153",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-20T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2616.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-154",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-22T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "34.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2582.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-155",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2546.51",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-156",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-28T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7776.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-157",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6338.79",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-158",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6282.12",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-159",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6189.12",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-160",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5519.03",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-161",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-04T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2860.74",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2658.29",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-162",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-08T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "180.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2478.29",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MALU DOE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-163",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-08T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2458.29",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "MONZO PERSONAL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-164",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2409.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-165",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "440.52",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1968.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-166",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1953.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-167",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1951.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22MAY A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-168",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-12T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1851.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 12JUN"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-169",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1773.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-170",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-19T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "40.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1733.78",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST 19JUN"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-171",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1697.79",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-172",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6927.82",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-173",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-30T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6871.15",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-174",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5433.40",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-175",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5340.40",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-176",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4670.31",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-177",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-06T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "120.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4550.31",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 03JUL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-178",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4501.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "GOCARDLESS"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-179",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4499.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22JUN A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-180",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4484.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-181",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4434.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ALEX POE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-182",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "874.22",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3560.10",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-183",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "2.34",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3557.76",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-184",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-15T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1550.88",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2006.88",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-185",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1928.88",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-186",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1892.89",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-187",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-31T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.44",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7123.33",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-188",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5685.58",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-189",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-03T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "70.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5615.58",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 02AUG"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-190",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5558.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-191",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5465.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-192",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-03T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4795.82",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-193",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-07T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4746.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WISPIRE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-194",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "316.63",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4430.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-195",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4428.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22JUL A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-196",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4413.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-197",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1497.70",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2915.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-198",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-17T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2837.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-199",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-24T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2801.51",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-200",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-26T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8031.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-201",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-28T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8051.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JANE ROE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-202",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6613.79",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-203",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6557.12",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-204",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6464.12",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-205",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5794.03",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-206",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-03T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "70.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5724.03",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 02SEP"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-207",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-07T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5675.04",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WISPIRE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-208",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "503.05",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5171.99",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-209",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "3.90",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5168.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-210",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-11T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5166.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "21AUG A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-211",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-14T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5151.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-212",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-15T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1267.83",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3883.26",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-213",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3805.26",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-214",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3769.27",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-215",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8999.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-216",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-30T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8942.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-217",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7504.88",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-218",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7411.88",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-219",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6741.79",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-220",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6692.80",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WISPIRE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-221",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-12T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6677.80",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-222",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-12T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "429.15",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6248.65",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-223",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-12T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "5.10",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6243.55",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-224",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-13T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6241.55",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22SEP A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-225",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-13T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "1294.65",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4946.90",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-226",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4868.90",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-227",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4832.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-228",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-28T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.04",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "10062.95",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-229",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-30T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "40.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "10022.95",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST 30OCT"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-230",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8585.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-231",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-02T00:00:00+00:00",
+          "TransactionInformation": "ATM Transaction",
+          "Amount": {
+            "Amount": "130.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8455.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NOTEMACHINE 30OCT"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-232",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8398.53",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-233",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8305.53",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-234",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-02T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7635.44",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-235",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-09T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7586.45",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WISPIRE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-236",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-10T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2041.59",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5544.86",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-237",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "456.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5088.19",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-238",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-10T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "18.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5069.52",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NW WORLD MASTERCAR"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-239",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-12T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5067.52",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "22OCT A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-240",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-16T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4989.52",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-241",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-18T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4974.52",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-242",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-23T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "36.14",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "4938.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-243",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-30T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "10168.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-244",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-30T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "56.67",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "10112.14",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ADMIRAL INSURANCE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-245",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "1437.75",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8674.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "PARAGON ASRA HOUSI"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-246",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "93.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8581.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NUFFIELD HEALTH"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-247",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-01T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "670.09",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7911.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "LEEDS BUILDING SOC"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-248",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-08T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "48.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7862.31",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WISPIRE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-249",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-11T00:00:00+00:00",
+          "TransactionInformation": "Charges",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7860.31",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "20NOV A/C 13572468"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-250",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-11T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "2477.70",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5382.61",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "AMERICAN EXP 8841"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-251",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-11T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "283.78",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5098.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "NATWEST"
+          },
+          "InternalTransfer": true
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-252",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-14T00:00:00+00:00",
+          "TransactionInformation": "Mobile/Online Transaction",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5083.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-253",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-15T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "78.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5005.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "WANDSWORTH COUNCIL"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-254",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-21T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5055.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JANE ROE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-255",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-22T00:00:00+00:00",
+          "TransactionInformation": "Direct Debit",
+          "Amount": {
+            "Amount": "35.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "5019.84",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TESCO MOBILE"
+          }
+        },
+        {
+          "AccountId": "mock-natwest",
+          "TransactionId": "natwest-256",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-24T00:00:00+00:00",
+          "TransactionInformation": "Automated Credit",
+          "Amount": {
+            "Amount": "5230.03",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "10249.87",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "SITE ASSIST SOFTWA"
+          }
+        }
+      ]
+    },
+    "Links": {
+      "Self": "https://mock.openbanking.local/accounts/mock-natwest/transactions"
+    },
+    "Meta": {
+      "TotalPages": 1
+    }
+  }
+}

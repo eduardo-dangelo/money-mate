@@ -12,8 +12,9 @@ import {
   type Ledger,
   type Settings,
 } from '../domain/types';
-import { manualAgreement, rescanDocument, type IngestDraft } from '../ingest/ingest';
+import { ingestOpenBankingPayload, manualAgreement, rescanDocument, type IngestDraft } from '../ingest/ingest';
 import { deleteDocumentFile } from './documentStore';
+import { accountHintFromSample, loadedOpenBankingSamples, openBankingSampleById } from './openBankingSamples';
 import { loadSamplePreset, type SamplePreset } from './sample';
 import { deleteStoredLedger, loadLedger, saveLedger } from './storage';
 
@@ -28,6 +29,9 @@ type LedgerApi = {
   snapshot: MonthSnapshot | null;
   setMonth: (month: string) => void;
   loadPreset: (preset: SamplePreset) => Promise<void>;
+  loadOpenBankingSample: (sampleId: string) => Promise<void>;
+  loadOpenBankingGroup: () => Promise<void>;
+  reloadAllSources: () => Promise<void>;
   removeDocument: (id: string) => void;
   addDraft: (draft: IngestDraft) => void;
   replaceDocument: (id: string, draft: IngestDraft) => void;
@@ -109,6 +113,191 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const next = await loadSamplePreset(preset, asOfISO);
         setMonth(listMonths(next)[0] ?? '2026-12');
         touch(() => next);
+      },
+      loadOpenBankingSample: async (sampleId) => {
+        const sample = openBankingSampleById(sampleId);
+        if (!sample?.file) return;
+        const connectionId = sample.file.connection.id;
+        const feed = ingestOpenBankingPayload(
+          sample.file.transactions,
+          connectionId,
+          accountHintFromSample(sample.file),
+          sample.file.balanceAnchors,
+        );
+        const sampleConnectionIds = new Set(loadedOpenBankingSamples().map((item) => item.file.connection.id));
+        const keepExisting =
+          ledger.connections.length > 0 && ledger.connections.every((connection) => sampleConnectionIds.has(connection.id));
+        const keptConnections = keepExisting
+          ? ledger.connections.filter((connection) => connection.id !== connectionId)
+          : [];
+        const keptIds = new Set(keptConnections.map((connection) => connection.id));
+        const linked = prepareLedger(
+          linkSource(
+            {
+              ...(keepExisting ? ledger : emptyLedger()),
+              connections: [
+                ...keptConnections,
+                {
+                  ...sample.file.connection,
+                  status: 'connected',
+                  lastSyncedAt: new Date().toISOString(),
+                },
+              ],
+              documents: keepExisting ? ledger.documents.filter((document) => keptIds.has(document.id)) : [],
+              transactions: [
+                ...(keepExisting ? ledger.transactions.filter((transaction) => keptIds.has(transaction.documentId)) : []),
+                ...feed.transactions,
+              ],
+              agreements: keepExisting ? ledger.agreements : [],
+            },
+            { sourceId: connectionId, account: feed.account, anchors: feed.balanceAnchors },
+          ),
+          asOfISO,
+        );
+        const next = {
+          ...linked,
+          connections: linked.connections.map((connection) =>
+            connection.id === connectionId
+              ? {
+                  ...connection,
+                  accountIds: linked.accounts
+                    .filter((account) => account.sourceIds?.includes(connectionId))
+                    .map((account) => account.id),
+                }
+              : connection,
+          ),
+        };
+        setMonth(listMonths(next)[0] ?? null);
+        touch(() => next);
+      },
+      loadOpenBankingGroup: async () => {
+        const samples = loadedOpenBankingSamples();
+        if (samples.length === 0) return;
+        const syncedAt = new Date().toISOString();
+        const feeds = samples.map((sample) => ({
+          sample,
+          feed: ingestOpenBankingPayload(
+            sample.file.transactions,
+            sample.file.connection.id,
+            accountHintFromSample(sample.file),
+            sample.file.balanceAnchors,
+          ),
+        }));
+        let linked: Ledger = {
+          ...emptyLedger(),
+          connections: samples.map((sample) => ({
+            ...sample.file.connection,
+            status: 'connected',
+            lastSyncedAt: syncedAt,
+          })),
+          transactions: feeds.flatMap((item) => item.feed.transactions),
+        };
+        for (const { sample, feed } of feeds) {
+          linked = linkSource(linked, {
+            sourceId: sample.file.connection.id,
+            account: feed.account,
+            anchors: feed.balanceAnchors,
+          });
+        }
+        const prepared = prepareLedger(linked, asOfISO);
+        const next = {
+          ...prepared,
+          connections: prepared.connections.map((connection) => ({
+            ...connection,
+            accountIds: prepared.accounts
+              .filter((account) => account.sourceIds?.includes(connection.id))
+              .map((account) => account.id),
+          })),
+        };
+        setMonth(listMonths(next)[0] ?? null);
+        touch(() => next);
+      },
+      reloadAllSources: async () => {
+        const sampleByConnection = new Map(
+          loadedOpenBankingSamples().map((sample) => [sample.file.connection.id, sample]),
+        );
+        const connectedSamples = ledger.connections.flatMap((connection) => {
+          const sample = sampleByConnection.get(connection.id);
+          return sample ? [sample] : [];
+        });
+        const sampleIds = new Set(connectedSamples.map((sample) => sample.file.connection.id));
+        const rescanned: { id: string; draft: IngestDraft; localUri: string | null; readAt: string | null }[] = [];
+        for (const document of ledger.documents) {
+          if (!document.localUri || sampleIds.has(document.id)) continue;
+          const draft = await rescanDocument(document, asOfISO);
+          if (!draft) continue;
+          rescanned.push({ id: document.id, draft, localUri: document.localUri, readAt: document.readAt });
+        }
+
+        let next: Ledger = {
+          ...ledger,
+          connections: ledger.connections.filter((connection) => !sampleIds.has(connection.id)),
+          documents: ledger.documents.filter((document) => !sampleIds.has(document.id)),
+          transactions: ledger.transactions.filter((transaction) => !sampleIds.has(transaction.documentId)),
+          agreements: ledger.agreements.filter((agreement) => !sampleIds.has(agreement.documentId)),
+        };
+
+        const syncedAt = new Date().toISOString();
+        for (const sample of connectedSamples) {
+          const feed = ingestOpenBankingPayload(
+            sample.file.transactions,
+            sample.file.connection.id,
+            accountHintFromSample(sample.file),
+            sample.file.balanceAnchors,
+          );
+          next = {
+            ...next,
+            connections: [
+              ...next.connections,
+              { ...sample.file.connection, status: 'connected', lastSyncedAt: syncedAt },
+            ],
+            transactions: [...next.transactions, ...feed.transactions],
+          };
+          next = linkSource(next, {
+            sourceId: sample.file.connection.id,
+            account: feed.account,
+            anchors: feed.balanceAnchors,
+          });
+        }
+
+        for (const item of rescanned) {
+          next = linkSource(
+            {
+              ...next,
+              documents: next.documents.map((document) =>
+                document.id === item.id
+                  ? {
+                      ...item.draft.document,
+                      id: item.id,
+                      localUri: item.localUri ?? item.draft.document.localUri,
+                      readAt: item.readAt,
+                    }
+                  : document,
+              ),
+              transactions: [
+                ...next.transactions.filter((transaction) => transaction.documentId !== item.id),
+                ...item.draft.transactions.map((transaction) => ({ ...transaction, documentId: item.id })),
+              ],
+              agreements: [
+                ...next.agreements.filter((agreement) => agreement.documentId !== item.id),
+                ...item.draft.agreements.map((agreement) => ({ ...agreement, documentId: item.id })),
+              ],
+            },
+            { sourceId: item.id, account: item.draft.account, anchors: item.draft.balanceAnchors },
+          );
+        }
+
+        const prepared = prepareLedger(next, asOfISO);
+        const refreshed = {
+          ...prepared,
+          connections: prepared.connections.map((connection) => ({
+            ...connection,
+            accountIds: prepared.accounts
+              .filter((account) => account.sourceIds?.includes(connection.id))
+              .map((account) => account.id),
+          })),
+        };
+        touch(() => refreshed);
       },
       removeDocument: (id) => {
         const target = ledger.documents.find((document) => document.id === id);

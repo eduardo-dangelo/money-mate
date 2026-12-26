@@ -12,10 +12,10 @@ import { colors } from '../theme/tokens';
 /** Full accounts & sources configuration — linked from Snapshot “See all”. */
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
-  const { ledger, deleteAll, rescan } = useLedger();
+  const { ledger, deleteAll, reloadAllSources } = useLedger();
   const [clearing, setClearing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const storedDocuments = ledger.documents.filter((document) => document.localUri);
+  const hasSources = ledger.documents.length > 0 || ledger.connections.length > 0;
 
   async function handleClearAll() {
     setClearing(true);
@@ -30,7 +30,7 @@ export default function AccountsScreen() {
   async function handleRefreshAll() {
     setRefreshing(true);
     try {
-      for (const document of storedDocuments) await rescan(document.id);
+      await reloadAllSources();
     } finally {
       setRefreshing(false);
     }
@@ -51,7 +51,19 @@ export default function AccountsScreen() {
       <StaggerEnter>
         <AccountsSection />
       </StaggerEnter>
-      {ledger.documents.length > 0 ? (
+      {hasSources ? (
+        <Pressable
+          accessibilityLabel="Refresh all sources"
+          accessibilityRole="button"
+          disabled={refreshing}
+          onPress={() => void handleRefreshAll()}
+          style={[styles.clearBtn, refreshing && styles.clearBtnDisabled]}
+        >
+          <Ionicons color={colors.lavender} name="refresh-outline" size={16} />
+          <Text style={styles.refreshBtnText}>{refreshing ? 'Refreshing…' : 'Refresh sources'}</Text>
+        </Pressable>
+      ) : null}
+      {hasSources ? (
         <Pressable
           accessibilityRole="button"
           disabled={clearing}
@@ -60,18 +72,6 @@ export default function AccountsScreen() {
         >
           <Ionicons color={colors.coral} name="trash-outline" size={16} />
           <Text style={styles.clearBtnText}>{clearing ? 'Clearing…' : 'Clear all data'}</Text>
-        </Pressable>
-      ) : null}
-      {__DEV__ && storedDocuments.length > 0 ? (
-        <Pressable
-          accessibilityLabel="Refresh uploaded files"
-          accessibilityRole="button"
-          disabled={refreshing}
-          onPress={() => void handleRefreshAll()}
-          style={[styles.clearBtn, refreshing && styles.clearBtnDisabled]}
-        >
-          <Ionicons color={colors.lavender} name="refresh-outline" size={16} />
-          <Text style={styles.refreshBtnText}>{refreshing ? 'Refreshing…' : 'Refresh files (dev)'}</Text>
         </Pressable>
       ) : null}
     </RevealScrollView>

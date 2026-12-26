@@ -64,7 +64,10 @@ export default function BalanceBreakdownScreen() {
     [asOfISO, ledger],
   );
   const earliestMonth = balanceMonths[balanceMonths.length - 1] ?? null;
-  const bounds = sparklineBounds(range, asOfISO, earliestMonth);
+  const bounds = useMemo(
+    () => sparklineBounds(range, asOfISO, earliestMonth),
+    [asOfISO, earliestMonth, range],
+  );
 
   const breakdown = useMemo(() => {
     if (!bounds) {

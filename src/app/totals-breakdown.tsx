@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,12 +57,8 @@ export default function TotalsBreakdownScreen() {
     () => buildDataTable(ledger, asOfISO, { months: breakdown.months }),
     [asOfISO, breakdown.months, ledger],
   );
-  const [slotPlayId, setSlotPlayId] = useState(0);
+  const [slotPlayId] = useState(1);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    setSlotPlayId(1);
-  }, [resolvedPeriod]);
 
   const leftoverPrefix =
     breakdown.leftoverPence > 0 ? '+' : breakdown.leftoverPence < 0 ? '−' : '';

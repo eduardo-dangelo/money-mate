@@ -7,6 +7,13 @@ export type ParsedRow = {
   merchant: string;
   amountPence: number;
   direction: Direction;
+  /** Running balance after the transaction, when the statement has a balance column. */
+  balancePence?: number | null;
+  /** Raw statement narrative, when it differs from the merchant name. */
+  description?: string;
+  transactionId?: string;
+  /** Card repayment or own-account payment already counted on the paying account. */
+  isTransfer?: boolean;
 };
 
 type Table = { headers: string[]; rows: string[][] };
@@ -72,6 +79,23 @@ function cell(row: string[], index: number): string {
   return row[index]?.trim() ?? '';
 }
 
+function balanceColumn(headers: string[]): number {
+  return column(headers, 'balance');
+}
+
+/** Adds the running balance / narrative / id that sit alongside a parsed row, when the statement has them. */
+function withStatementExtras(parsed: ParsedRow, table: Table, row: string[]): ParsedRow {
+  const balance = parsePoundsToPence(cell(row, balanceColumn(table.headers)));
+  const description = cell(row, column(table.headers, 'description', 'narrative', 'details'));
+  const transactionId = cell(row, table.headers.indexOf('transaction id'));
+  return {
+    ...parsed,
+    ...(balance !== null ? { balancePence: balance } : {}),
+    ...(description && description !== parsed.merchant ? { description } : {}),
+    ...(transactionId ? { transactionId } : {}),
+  };
+}
+
 function signedRow(dateRaw: string, merchant: string, amountRaw: string, positiveIsOut = false): ParsedRow | null {
   const date = parseUkDate(dateRaw);
   const parsed = parsePoundsToPence(amountRaw);
@@ -123,10 +147,10 @@ const adapters: Adapter[] = [
         const merchant = cell(row, name) || cell(row, description);
         if (moneyOut >= 0 || moneyIn >= 0) {
           const split = splitColumns(cell(row, date), merchant, cell(row, moneyOut), cell(row, moneyIn));
-          if (split) return [split];
+          if (split) return [withStatementExtras(split, table, row)];
         }
         const parsed = signedRow(cell(row, date), merchant, cell(row, amount));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -139,7 +163,7 @@ const adapters: Adapter[] = [
       const amount = column(table.headers, 'amount (gbp)');
       return table.rows.flatMap((row) => {
         const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -153,7 +177,7 @@ const adapters: Adapter[] = [
       const credit = column(table.headers, 'credit amount');
       return table.rows.flatMap((row) => {
         const parsed = splitColumns(cell(row, date), cell(row, name), cell(row, debit), cell(row, credit));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -167,7 +191,7 @@ const adapters: Adapter[] = [
       const credit = column(table.headers, 'paid in');
       return table.rows.flatMap((row) => {
         const parsed = splitColumns(cell(row, date), cell(row, name), cell(row, debit), cell(row, credit));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -180,7 +204,7 @@ const adapters: Adapter[] = [
       const amount = column(table.headers, 'value');
       return table.rows.flatMap((row) => {
         const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -193,7 +217,7 @@ const adapters: Adapter[] = [
       const amount = column(table.headers, 'amount');
       return table.rows.flatMap((row) => {
         const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -206,7 +230,7 @@ const adapters: Adapter[] = [
       const amount = column(table.headers, 'amount');
       return table.rows.flatMap((row) => {
         const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount), true);
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -219,7 +243,7 @@ const adapters: Adapter[] = [
       const amount = column(table.headers, 'amount');
       return table.rows.flatMap((row) => {
         const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount));
-        return parsed ? [parsed] : [];
+        return parsed ? [withStatementExtras(parsed, table, row)] : [];
       });
     },
   },
@@ -235,10 +259,10 @@ function genericParse(table: Table): ParsedRow[] {
   return table.rows.flatMap((row) => {
     if (debit >= 0 || credit >= 0) {
       const split = splitColumns(cell(row, date), cell(row, name), cell(row, debit), cell(row, credit));
-      if (split) return [split];
+      if (split) return [withStatementExtras(split, table, row)];
     }
     const parsed = signedRow(cell(row, date), cell(row, name), cell(row, amount));
-    return parsed ? [parsed] : [];
+    return parsed ? [withStatementExtras(parsed, table, row)] : [];
   });
 }
 

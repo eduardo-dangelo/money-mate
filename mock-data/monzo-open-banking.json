@@ -1,0 +1,3749 @@
+{
+  "connection": {
+    "id": "conn-monzo-mock",
+    "provider": "Monzo",
+    "status": "connected",
+    "lastSyncedAt": null,
+    "accountIds": [
+      "mock-monzo"
+    ]
+  },
+  "account": {
+    "AccountId": "mock-monzo",
+    "Status": "Enabled",
+    "Currency": "GBP",
+    "AccountCategory": "Personal",
+    "AccountTypeCode": "CACC",
+    "Nickname": "Monzo",
+    "provider": "Monzo",
+    "name": null,
+    "mask": null,
+    "type": "current",
+    "openingBalance": "285.93",
+    "openingBalanceDate": "2025-09-29"
+  },
+  "source": {
+    "filename": "Monzo_Data_Export_-_CSV__Friday__25_December_2026_.csv",
+    "adapter": "monzo",
+    "transactionCount": 161,
+    "fromDate": "2025-09-29",
+    "toDate": "2026-12-21"
+  },
+  "transactions": {
+    "Data": {
+      "Transaction": [
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AygYFR0isgU25aA7Gt",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-29T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "147.39",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AyiMT6cafrYTxVqRYh",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-09-30T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "337.40",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "484.79",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AyopOYY3Tj2h2KpqfR",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-03T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "351.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AypiffCXUUnwTNV48f",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-03T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "301.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AyuCPqJs9zSaOsAb1W",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-05T00:00:00+00:00",
+          "TransactionInformation": "Bill split for TicketWeb UK",
+          "Amount": {
+            "Amount": "21.19",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "280.35",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AywreLemvjdp4c3fcZ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-07T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "636.24",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "916.59",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000Az5rJT51staI1krG8v",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-11T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "901.59",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzEGIZJ1IuxjOAg7zG",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-15T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "162.40",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "739.19",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzIrNsh17nEkGWdZkA",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-17T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "739.19",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.00",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzOxJw7KDTcsBUVxnl",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-20T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "30.00",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzOxO4sfZkAhTeEaLi",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-20T00:00:00+00:00",
+          "TransactionInformation": "T1000000001",
+          "Amount": {
+            "Amount": "21.60",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "8.40",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzPC7ceuEdPMrSPW8v",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-20T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "1938.33",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1946.73",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzPln3VinmoaYweQMb",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-20T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "1900.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "46.73",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzQ9R6gqhKFi26MOqQ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "11.74",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzdeJT5n95gGclvjSU",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-27T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "110.48",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "122.22",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzefC1PLyJG7mHhM96",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "16.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000Azf3CoFelp2kXYvdFD",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-28T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "17.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.68",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzfRjFRPc5AJnI88p9",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-10-28T00:00:00+00:00",
+          "TransactionInformation": "Harry Sample",
+          "Amount": {
+            "Amount": "110.48",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "111.16",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Harry Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000Azt9ttyYgPMdq5E2io",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-04T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "22.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000AzuASdVQ6WguAqB94z",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-04T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000Azy8yUQlxR5z1qdspd",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-06T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "107.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000Azy93AmmQOLaqVSpbl",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-06T00:00:00+00:00",
+          "TransactionInformation": "Harry Sample",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "7.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Harry Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B04VZZQhhMZPiPeFDJ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-09T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "107.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B04W157XypNRUT4dgA",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-09T00:00:00+00:00",
+          "TransactionInformation": "0000088123             ADIR          MAR",
+          "Amount": {
+            "Amount": "51.32",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "56.59",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "ATM"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0GerqkPHSOpKztIQM",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-15T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6.59",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0LKC1v8K4alrXfrLn",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "1875.79",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1882.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0LKQk2n4M5iaCiTD9",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "730.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1152.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0LKZJLFiVN0oEbuTa",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "1100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "52.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0LKiuF7t9qtFAplcg",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-17T00:00:00+00:00",
+          "TransactionInformation": "John Doe",
+          "Amount": {
+            "Amount": "10.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "42.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "John Doe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0N7FnYGmFjR9MSLw1",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-18T00:00:00+00:00",
+          "TransactionInformation": "T1000000002",
+          "Amount": {
+            "Amount": "29.47",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "12.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0QKw6S8m6rFYc6f4t",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-20T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "22.08",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0SyvCIHxQokB5IwPh",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-21T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "23.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.92",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0gvFBrJbaUkjyqGaA",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "137.62",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0hejxX3PxsXLMbchd",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-11-28T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "138.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0myFSr1skRcE55brm",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-01T00:00:00+00:00",
+          "TransactionInformation": "November overdraft fees",
+          "Amount": {
+            "Amount": "0.01",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.37",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "November overdraft fees"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0rGmNpOAOqI050aJE",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-03T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "132.88",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B0uMibALogtZDjH0bZ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-04T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "133.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.12",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1K03erg0tFdfwHbPe",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-16T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "250.11",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "250.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1K2ypLpthA8kWyyRd",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-17T00:00:00+00:00",
+          "TransactionInformation": "Chris Adey",
+          "Amount": {
+            "Amount": "120.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "370.23",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Chris Adey"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1OReYkRC2954Rav5O",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-19T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "335.24",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1PckLGtVKe0RlBFpp",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-19T00:00:00+00:00",
+          "TransactionInformation": "EMPORIUM DA CARNE",
+          "Amount": {
+            "Amount": "35.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "300.24",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "EMPORIUM DA CARNE LTD"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1R8ynPf3ztqJXefcy",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-20T00:00:00+00:00",
+          "TransactionInformation": "T1000000003",
+          "Amount": {
+            "Amount": "41.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "258.74",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1W5rplwZ3zYi7EOH4",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-22T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Brazilian Centre",
+          "Amount": {
+            "Amount": "13.69",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "245.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1jBcizmbUor2A5WXC",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2025-12-29T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "106.51",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1pWi543F9HsxhfWhH",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-01T00:00:00+00:00",
+          "TransactionInformation": "December overdraft fees",
+          "Amount": {
+            "Amount": "0.06",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "106.45",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "December overdraft fees"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1uX9T435kT47cwhwQ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-03T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "136.45",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B1xfhsBDbK7EJBtceb",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-05T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "3.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B212UoQn6mgCpHz3bu",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-06T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "24.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "27.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B212WX5uXNAMr5Dadt",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-06T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "26.66",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B250Wq6GS4CAQiJtuk",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-08T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "50.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B250euHYmp8HPBQsk6",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-08T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2TX1l7krXCiBbyhU3",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-20T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "50.54",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2TX5SJ0lqV5DNmKdl",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-20T00:00:00+00:00",
+          "TransactionInformation": "T1000000004",
+          "Amount": {
+            "Amount": "21.56",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "28.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2UqxSeplqVxfOdkWZ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6.01",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2Vuj4yxancPb6VzX8",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-21T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "7.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.99",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2ginzIl4wXtvM6Lcg",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-26T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "148.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "148.99",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2gipmpCRDxrij3GBV",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-26T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "10.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "138.99",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2jMZLAtrDcJqedY3t",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-01-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.45",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2vmh9lJ6Q99nLB0Yl",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-03T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "132.80",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2wBOvm2rwYzipLXPd",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-03T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "133.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2xbzfzlHzDXe18GHL",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-04T00:00:00+00:00",
+          "TransactionInformation": "AIRBNB PAYMENTS UK",
+          "Amount": {
+            "Amount": "390.42",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "390.62",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Citibank"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B2xrghRzFjkx6SWFGg",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-04T00:00:00+00:00",
+          "TransactionInformation": "511208394627",
+          "Amount": {
+            "Amount": "295.81",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "94.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Thames Water",
+            "MerchantCategoryCode": "5411"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3AzKqEZEwowWtRVUf",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-10T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "74.81",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3LRlcASO2fTGFA3dZ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-15T00:00:00+00:00",
+          "TransactionInformation": "EMPORIUM DA CARNE",
+          "Amount": {
+            "Amount": "21.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "52.82",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "EMPORIUM DA CARNE LTD"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3SZ8RZS0l4T4OddMA",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-18T00:00:00+00:00",
+          "TransactionInformation": "Marco Sample",
+          "Amount": {
+            "Amount": "42.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "95.32",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Marco Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3SxXk2asJ97m9icnW",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-19T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "60.33",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3TpIi2XQX6Tq3QJyD",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-02-19T00:00:00+00:00",
+          "TransactionInformation": "T1000000005",
+          "Amount": {
+            "Amount": "36.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "23.83",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3prp296gQan6fg7Xd",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-02T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "114.71",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B3yorTlgP8hEWRvPNZ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-06T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "400.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "285.29",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B46Ke7ZgAKoySphwmc",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-10T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "152.04",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B4Ozveq9KcasG70CWY",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-19T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "117.05",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B4Pyk0NLX238jabFFi",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-19T00:00:00+00:00",
+          "TransactionInformation": "T1000000006",
+          "Amount": {
+            "Amount": "22.13",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "94.92",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ann Smith"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B4iJp1lDPBnysrBQ3e",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-28T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "144.92",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B4lnbLDDrqy2bQrJmz",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-03-30T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6.38",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B4pnblNvKsNwNxx8Sb",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-01T00:00:00+00:00",
+          "TransactionInformation": "March overdraft fees",
+          "Amount": {
+            "Amount": "0.22",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "6.16",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "March overdraft fees"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B52N2qnX996g6UgY4n",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-07T00:00:00+00:00",
+          "TransactionInformation": "309 5821 460183725",
+          "Amount": {
+            "Amount": "133.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "127.09",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Barclays Partner Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B52zLwOaM5ocGqIlwA",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-07T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "130.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5A3RxlhvJMVvi62z5",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "300.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "302.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5A3ir3e7uow2XXeny",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-10T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "300.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5Oh0AUbjpCpcbFMWJ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-17T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "22.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5Oh1kiqWSveHP28rj",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-17T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5UA1lvfu6k1WKOtQP",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-20T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "32.91",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5VOzazLIu1wgq6UVv",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2.08",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5W3wWfwyiAtpJekjN",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-21T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "30.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "27.92",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5W4MdvAf7hzzCLWLq",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-21T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "26.08",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1.84",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5juXHFozzJzLqSgaX",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "136.70",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5lYPeBQ3XOlKTSprl",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-04-28T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "137.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5zJNZCmoYmekurUh7",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "50.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5zJSKy9AhGXZ4cQNN",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5zJTrJKPZaUJgLh57",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "27.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "27.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B5zJUufDQlBwqgzZ57",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-05T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "26.66",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B63I1pU8HciqvhoREo",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-07T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "16.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "16.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B63I9HTOceRkiPCcmP",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-07T00:00:00+00:00",
+          "TransactionInformation": "Nico Sample",
+          "Amount": {
+            "Amount": "15.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Nico Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6T2TENTIJdbZRmyhN",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-19T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "51.21",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6T2Z348GU0abPWG3Q",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-19T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "22.81",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "28.40",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6UBFNT5nC8LxEoq8H",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-20T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "26.66",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1.74",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6VaQOmPwpHq6ECTcQ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "33.25",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6WwM2MhjfziyCiOHb",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-21T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "34.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "0.75",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6ZHcU8qiXWVfoXGjb",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-22T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "107.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "107.75",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6fh9XPBGj1Mbty305",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-26T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "32.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "140.25",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B6k61QwMhBDC6iq6XB",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-05-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1.71",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B717WErp2K28RH6nVx",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-05T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000001,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "19.35",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "21.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000001,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B73d7vpHlRboWmcntS",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-06T00:00:00+00:00",
+          "TransactionInformation": "DP",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "41.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "JOHN DOE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B73d9XrXpaeThNQlFa",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-06T00:00:00+00:00",
+          "TransactionInformation": "Bill split for DICE",
+          "Amount": {
+            "Amount": "40.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7Th7qRZEBNZqejuLv",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-19T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Debit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "33.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7Vfhvf9UPb3kzyWXM",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-20T00:00:00+00:00",
+          "TransactionInformation": "448201",
+          "Amount": {
+            "Amount": "1663.39",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1629.46",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "TRUE SOL CLTS AC"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7WPLPZmhZ7oJM2DvI",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-20T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "22.62",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1606.84",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7h9ffzXuxBntlJN1l",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-25T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Dalston Rehearsal",
+          "Amount": {
+            "Amount": "26.66",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1580.18",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7oQqOA9bUI1AGKWsJ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-06-29T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1441.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7sms4VCeC5krQFZf0",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-01T00:00:00+00:00",
+          "TransactionInformation": "June overdraft fees",
+          "Amount": {
+            "Amount": "0.02",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1441.62",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "June overdraft fees"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7vHJSsXVgqIy7RoNH",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-02T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000002,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "8.72",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1450.34",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000002,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B7zi8lkYTw08YJFzZS",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-04T00:00:00+00:00",
+          "TransactionInformation": "Gas",
+          "Amount": {
+            "Amount": "7.62",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1442.72",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Gas"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8INXV03UMAiW8Xj7Z",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-13T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1462.72",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8OMaFdo7ATCtFm8ih",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-16T00:00:00+00:00",
+          "TransactionInformation": "Sam Placeholder",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1482.72",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Sam Placeholder"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8X8kHLwxDRfbSXP7M",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-20T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "22.57",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1460.15",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8Y1hCd7YLiWf6zraT",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1425.16",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8f1hi53ypexSX4j0T",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-24T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "41.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1466.16",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8m3ZGbZoG1nvRsMCZ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-27T00:00:00+00:00",
+          "TransactionInformation": "Pat Example",
+          "Amount": {
+            "Amount": "10.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1456.16",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Pat Example"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8mXKJhX0utyqLmx5H",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1317.62",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8r7ILQE1CxmUA3MUU",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-07-30T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000003,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "22.68",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1340.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000003,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8vPq1joHlCoOLUuHa",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-01T00:00:00+00:00",
+          "TransactionInformation": "Rehersal",
+          "Amount": {
+            "Amount": "15.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1325.30",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Sam Placeholder"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B8yYd3YZh5RKgSQM6C",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-02T00:00:00+00:00",
+          "TransactionInformation": "Bill split for Brazilian Centre",
+          "Amount": {
+            "Amount": "26.41",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1298.89",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B912SYLsFBYSWCC2yH",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-04T00:00:00+00:00",
+          "TransactionInformation": "511208394627",
+          "Amount": {
+            "Amount": "265.83",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1033.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Thames Water",
+            "MerchantCategoryCode": "5411"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B92myWA2iOM55iP7YL",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-04T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "95.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "938.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9C4QzOX46DzjlIevL",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-09T00:00:00+00:00",
+          "TransactionInformation": "WWW.LBHF.GOV.UK        LONDON        GBR",
+          "Amount": {
+            "Amount": "80.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "858.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "London Borough of Hammersmith & Fulham"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9CPnw5NdF85pdLNOk",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-09T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "808.06",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9YDCHCXkgwUtNM0F0",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-20T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "773.07",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9Yw8ndJj1EgI06ok8",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-20T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "21.83",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "751.24",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9YwFFdUWZzaaWpK5K",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-20T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "23.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "728.24",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9onHt4B6T3dh2q72B",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "589.70",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000B9vZI1hEyibm98wm95",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-08-31T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "7.50",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "582.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BA02DEKWFpvyPDrJHG",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-02T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "25.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "607.20",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BA1gpI5mu9v23QV7ZZ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-03T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000004,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "29.43",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "636.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000004,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BA2IKKBKsncXwT00DC",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-03T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "586.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BABzyT5fE0wcTOYTc9",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-08T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "566.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAPmBO0ikCWXyudGVw",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-14T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "10.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "556.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAWDkKsqE42xXJxm5J",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-18T00:00:00+00:00",
+          "TransactionInformation": "Maria Sample",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "456.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Maria Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAbxaffrdg3JoVO1BZ",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-20T00:00:00+00:00",
+          "TransactionInformation": "Sam Placeholder",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "476.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Sam Placeholder"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAbxnCKS3V71OlXjqF",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-20T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "20.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "496.63",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAcYJyxUNrNyqJ9ssl",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "461.64",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAczZ4JjRKGtGsnSb3",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-21T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "22.42",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "439.22",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAr4HYtyCz97wKoUr4",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-09-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "300.68",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BAxhHQbW7Z6tmiJtc9",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-01T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000005,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "27.25",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "327.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000005,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BB8lE1pkIVcwDGtqOv",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-06T00:00:00+00:00",
+          "TransactionInformation": "Maria Sample",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "277.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Maria Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBRjTDfw2nHSQSIXbO",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-15T00:00:00+00:00",
+          "TransactionInformation": "Room arrangement",
+          "Amount": {
+            "Amount": "1800.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2077.93",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Riley Quinn"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBbJswDytUsffYI7c1",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-20T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "22.95",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2054.98",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBcjLAdDc9rsM4hQYs",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "2019.99",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBrEZBeeQOR9PoxnHt",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-28T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1881.45",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBtsGkkU6ereiVNLYy",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-29T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000006,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "22.98",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1904.43",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000006,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BBz0Vdt9fI9dYCOufs",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-10-31T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1854.43",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BC6mCoFL5QCBbsyzxb",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-04T00:00:00+00:00",
+          "TransactionInformation": "Maria Sample",
+          "Amount": {
+            "Amount": "100.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1754.43",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Maria Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCIeiArMaqCMjnjpVh",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-10T00:00:00+00:00",
+          "TransactionInformation": "Maria Sample",
+          "Amount": {
+            "Amount": "400.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1354.43",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Maria Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCapce6fXO2J62xjX8",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-19T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1319.44",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCbn5bT8Jkbpzp8Kfr",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-19T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "19.94",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1299.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCdbGB9dgTkH1M58dO",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-20T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "2.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1297.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCgIXAJ0mHeMwx2aR8",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-21T00:00:00+00:00",
+          "TransactionInformation": "Alex Poe",
+          "Amount": {
+            "Amount": "80.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1217.50",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Alex Poe"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BCxdjZ1S6mZhV42NCk",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-11-30T00:00:00+00:00",
+          "TransactionInformation": "18-204917",
+          "Amount": {
+            "Amount": "138.54",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1078.96",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Close Brothers Motor Finance"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BD4oscbub2188tI6Ij",
+          "CreditDebitIndicator": "Credit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-03T00:00:00+00:00",
+          "TransactionInformation": "CCI : 0500000007,PURP:DEVELOPER PROCEEDS,APPLE",
+          "Amount": {
+            "Amount": "34.45",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1113.41",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "CCI : 0500000007,PURP:DEVELOPER PROCEEDS,APPLE"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BDU9J2hX4PASKfO9hZ",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-15T00:00:00+00:00",
+          "TransactionInformation": "Hugo Sample",
+          "Amount": {
+            "Amount": "50.00",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1063.41",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Hugo Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BDbZ292mC0BCnPI5AY",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-19T00:00:00+00:00",
+          "TransactionInformation": "Lina Sample",
+          "Amount": {
+            "Amount": "42.31",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "1021.10",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Lina Sample"
+          }
+        },
+        {
+          "AccountId": "mock-monzo",
+          "TransactionId": "tx_0000BDfAyOztJdRIFFmaOH",
+          "CreditDebitIndicator": "Debit",
+          "Status": "BOOK",
+          "BookingDateTime": "2026-12-21T00:00:00+00:00",
+          "TransactionInformation": "4KQ8W2P",
+          "Amount": {
+            "Amount": "34.99",
+            "Currency": "GBP"
+          },
+          "Balance": {
+            "CreditDebitIndicator": "Credit",
+            "Type": "ITBD",
+            "Amount": {
+              "Amount": "986.11",
+              "Currency": "GBP"
+            }
+          },
+          "MerchantDetails": {
+            "MerchantName": "Ourtaap"
+          }
+        }
+      ]
+    },
+    "Links": {
+      "Self": "https://mock.openbanking.local/accounts/mock-monzo/transactions"
+    },
+    "Meta": {
+      "TotalPages": 1
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Easing } from 'react-native-reanimated';
@@ -127,7 +127,7 @@ export function SavingsPlanSection({
     [updateSettings],
   );
 
-  if (ledger.documents.length === 0) return null;
+  if (ledger.documents.length === 0 && ledger.connections.length === 0) return null;
 
   return (
     <EntrancePlayIdContext.Provider value={entrancePlayId}>
@@ -386,8 +386,10 @@ function SaveSlider({
   const lastPageXRef = useRef(0);
   const onDragRef = useRef(onDrag);
   const onCommitRef = useRef(onCommit);
-  onDragRef.current = onDrag;
-  onCommitRef.current = onCommit;
+  useEffect(() => {
+    onDragRef.current = onDrag;
+    onCommitRef.current = onCommit;
+  }, [onCommit, onDrag]);
 
   const ratio = Math.min(Math.max(value / SLIDER_MAX, 0), 1);
   const showMarker = markerPounds >= 0 && markerPounds <= SLIDER_MAX;
@@ -439,8 +441,12 @@ function SaveSlider({
         .minDistance(0)
         .maxPointers(1)
         .runOnJS(true)
+        // Gesture callbacks run on touch, after render.
+        // eslint-disable-next-line react-hooks/refs
         .onBegin((event) => beginSession(event.absoluteX))
+        // eslint-disable-next-line react-hooks/refs
         .onUpdate((event) => applyPageX(event.absoluteX))
+        // eslint-disable-next-line react-hooks/refs
         .onFinalize(() => endSession()),
     [applyPageX, beginSession, endSession],
   );

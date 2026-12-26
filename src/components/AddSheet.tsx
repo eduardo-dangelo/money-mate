@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLedger, type SamplePreset } from '../data/LedgerContext';
+import { OPEN_BANKING_SAMPLES } from '../data/openBankingSamples';
 import { useAddFiles } from '../hooks/useAddFiles';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
@@ -14,14 +16,18 @@ type Props = {
 };
 
 export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
-  const { loadPreset } = useLedger();
+  const { loadPreset, loadOpenBankingSample, loadOpenBankingGroup } = useLedger();
   const { busy, chooseFiles } = useAddFiles();
   const [samples, setSamples] = useState(samplesOnly);
   const [loading, setLoading] = useState(false);
+  const [sheetVisible, setSheetVisible] = useState(visible);
+  const [sheetSamplesOnly, setSheetSamplesOnly] = useState(samplesOnly);
 
-  useEffect(() => {
+  if (visible !== sheetVisible || samplesOnly !== sheetSamplesOnly) {
+    setSheetVisible(visible);
+    setSheetSamplesOnly(samplesOnly);
     if (visible) setSamples(samplesOnly);
-  }, [samplesOnly, visible]);
+  }
 
   async function pickFiles() {
     await chooseFiles();
@@ -32,6 +38,28 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
     setLoading(true);
     try {
       await loadPreset(preset);
+      setSamples(false);
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function pickOpenBankingSample(sampleId: string) {
+    setLoading(true);
+    try {
+      await loadOpenBankingSample(sampleId);
+      setSamples(false);
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function pickOpenBankingGroup() {
+    setLoading(true);
+    try {
+      await loadOpenBankingGroup();
       setSamples(false);
       onClose();
     } finally {
@@ -68,7 +96,7 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
           />
         </View>
         <Pressable onPress={() => setSamples(true)} style={styles.sampleLink}>
-          <Text style={styles.sampleLinkText}>Try with sample UK data</Text>
+          <Text style={styles.sampleLinkText}>Try UK sample data</Text>
         </Pressable>
         <Pressable onPress={onClose} style={styles.cancel}>
           <Text style={styles.cancelText}>Cancel</Text>
@@ -82,10 +110,38 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
         }}
         visible={showSamples}
       >
-        <Text style={styles.title}>Try sample UK data</Text>
+        <Text style={styles.title}>UK sample data</Text>
         <Text style={styles.body}>
-          {loading ? 'Building Sam’s six months…' : 'Three datasets — each with surplus months and short ones. This replaces what’s here.'}
+          {loading ? 'Loading sample…' : 'Pick a dataset to load. Bank connections in a group stay separate.'}
         </Text>
+        <View style={styles.sampleGroup}>
+          <Pressable disabled={loading} onPress={() => void pickOpenBankingGroup()}>
+            <Text style={styles.sampleGroupTitle}>John Doe sample data</Text>
+            <Text style={styles.sampleChoiceBody}>Load every bank in this group together. Each stays its own account.</Text>
+          </Pressable>
+          {OPEN_BANKING_SAMPLES.map((sample) => (
+            <View key={sample.id} style={styles.sampleSubChoice}>
+              <Pressable
+                disabled={loading || !sample.file}
+                onPress={() => void pickOpenBankingSample(sample.id)}
+                style={!sample.file && styles.sampleDisabled}
+              >
+                <Text style={styles.sampleChoiceTitle}>{sample.title}</Text>
+                <Text style={styles.sampleChoiceBody}>{sample.body}</Text>
+              </Pressable>
+              {__DEV__ && sample.file ? (
+                <Pressable
+                  onPress={() => {
+                    onClose();
+                    router.push({ pathname: '/debug/open-banking-sample', params: { id: sample.id } });
+                  }}
+                >
+                  <Text style={styles.sampleViewJson}>View JSON</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+        </View>
         <Pressable disabled={loading} onPress={() => void pickSample('one_bank')} style={styles.sampleChoice}>
           <Text style={styles.sampleChoiceTitle}>One bank</Text>
           <Text style={styles.sampleChoiceBody}>Monzo only — six CSV statements. FU runway under a month.</Text>
@@ -158,6 +214,11 @@ const styles = StyleSheet.create({
   cancel: { alignItems: 'center', backgroundColor: colors.inset, borderRadius: 999, marginTop: 8, paddingVertical: 14 },
   cancelText: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 16 },
   sampleChoice: { backgroundColor: colors.inset, borderRadius: 16, gap: 4, marginBottom: 10, padding: 14 },
+  sampleGroup: { backgroundColor: colors.inset, borderRadius: 16, gap: 8, marginBottom: 10, padding: 14 },
+  sampleGroupTitle: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 16 },
+  sampleSubChoice: { backgroundColor: colors.card, borderRadius: 14, gap: 4, padding: 12 },
   sampleChoiceTitle: { color: colors.pearl, fontFamily: fonts.semibold, fontSize: 16 },
   sampleChoiceBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 14 },
+  sampleViewJson: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 13, marginTop: 8 },
+  sampleDisabled: { opacity: 0.55 },
 });

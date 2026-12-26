@@ -11,6 +11,13 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Invariants: Defaults to Yearly on the latest period with data. The picker and chip drag only offer periods with transactions; one drag = one step, with no reel at the data edges. Scrub snaps to the nearest point with a 180ms glide; the tooltip never sits below the line; releasing clears it. Popover amounts always show 2 decimals. The day-detail hold timer (500ms) restarts on every snap, so scrubbing to a day and pausing opens it; lifting cancels. Firm press also opens it, but only on iOS devices reporting force > 0. The open path never exits silently and shows an empty state for days with no transactions. In the day-detail modal, slot-machine digit animation is reserved for Net and Balance only; the date title and transaction amounts stay plain text, and transaction rows cascade-fade in on open and on each day swipe. In both Monthly and Yearly views, a dot strip below the chart (outside the scrub area, max 5 faded dots, oldest left) steps one period per horizontal swipe using the same logic as the chip drag. Chip/dot swipes slide the chart with the finger, then the outgoing chart slides out while the incoming chart slides in and draws its line progressively over the same 320ms clock, but only once the chart card is at least 75% on screen (otherwise the line waits undrawn). If any bank account in the window has no balance anchor (`unanchoredAccountIds` from `buildBalanceSeries`), the chart still draws the shape but withholds every absolute balance figure (start label, end pin, tooltip balance, modal Balance row) and shows a link that opens `StartingBalancePrompt` for that account. Non-swipe period changes still redraw from scratch. Day-detail swipes wrap across period edges: stepping past the first/last transaction day switches the chart to the adjacent period with data and lands on its last (older) or first (newer) transaction day, with the modal staying open. On the chart, touches starting more than 16px above the line swipe periods (same 40px commit); touches on or below the line scrub and open the tooltip. The history line and its area fill are mint when the period's last actual balance is at or above its first, coral when below.
 - Updated: 2026-12-24
 
+### Open Banking statement converter
+- Status: evolving
+- What: CSV and extracted statement text convert to Open Banking v4.0.1 `OBReadTransaction6` JSON, then an adapter turns that payload back into the same ingest draft `linkSource` already consumes. Bundled bank mocks load through that same adapter as selectable samples.
+- Paths: `src/ingest/openBanking.ts`, `src/ingest/ingest.ts`, `src/data/openBankingSamples.ts`, `mock-data/natwest-open-banking.json`, `mock-data/natwest-reward-card-open-banking.json`, `mock-data/amex-open-banking.json`
+- Invariants: Every converted transaction has AccountId, CreditDebitIndicator, Status `BOOK`, BookingDateTime, and an unsigned Amount with Currency. Running balances become the transaction Balance block and statement balance anchors. Upload still converts inside ingest. Tapping John Doe sample data loads every mock JSON in the group in one pass; each bank stays its own connection and account. Tapping a bank sub-card loads only that bank. NatWest current mock keeps the original 210 rows through 11 Sep 2026 and appends only later rows from the newer statement. NatWest Reward card mock includes the 16 Sep 2026 statement, so the August–September 2026 gap is closed. Card payments flagged `InternalTransfer` stay in the list and still move the card balance, and they are excluded from spending and net. Matching NatWest current-account `NATWEST` direct debits use the same flag. Amex Gold mock covers 26 Oct 2025–24 Dec 2026 statements; `PAYMENT RECEIVED` credits and the returned-payment reversal are `InternalTransfer`, and matching NatWest `AMERICAN EXP 8841` payments use the same flag. Dev JSON viewer is `__DEV__` only at `/debug/open-banking-sample`.
+- Updated: 2026-12-26
+
 ### Source-agnostic accounts & balance anchors
 - Status: evolving
 - What: Every input source links its transactions to a matched-or-created account and writes balance anchors; balances roll forward from anchors through that account's transactions.
@@ -64,8 +71,8 @@ Status: `locked` = must not regress · `evolving` = still iterating
 - Status: evolving
 - What: Full accounts/files/bank-connections config on `/accounts`; Snapshot only shows a sources preview + See all.
 - Paths: `src/app/accounts.tsx`, `src/components/AccountsSection.tsx`, `src/app/(tabs)/index.tsx`
-- Invariants: Not inline on Snapshot. See all / chips open `/accounts`. Add files and Coming soon bank connect live here. Empty state still offers Add files.
-- Updated: 2026-12-17
+- Invariants: Not inline on Snapshot. See all / chips open `/accounts`. Add files and Coming soon bank connect live here. Empty state still offers Add files. A loaded Open Banking sample shows as a connected bank. Refresh sources sits below the cards and reloads every connected sample plus uploaded files in one pass. In dev, View Open Banking JSON opens the raw mock.
+- Updated: 2026-12-26
 
 ### Plan calculator
 - Status: evolving
@@ -83,10 +90,10 @@ Status: `locked` = must not regress · `evolving` = still iterating
 
 ### Sample ledgers
 - Status: evolving
-- What: Three Sam Jul–Dec 2026 datasets with balances, eToro, card links, and transfers.
-- Paths: `src/data/sample.ts`, `src/data/pdfSample.ts`
-- Invariants: Presets `one_bank`, `several_banks`, `full`. ≥2 surplus and ≥2 short months. Dec Bank £3,080 + eToro £4,085 = Total £7,165. FU 3.4 months (stress-adjusted spend 10% below average after income stops); health 50 Tight; averages £2,508 / £2,352; all-time £15,048 / £14,112 / +£936.
-- Updated: 2026-12-14
+- What: UK sample data chooser: John Doe sample data group of Open Banking bank mocks, plus three Sam Jul–Dec 2026 datasets.
+- Paths: `src/data/sample.ts`, `src/data/pdfSample.ts`, `src/data/openBankingSamples.ts`, `src/components/AddSheet.tsx`
+- Invariants: Chooser title is “UK sample data”. John Doe sample data is a group listing Monzo, Revolut, NatWest Reward, NatWest Reward card, and Amex. Tapping the group card loads every bank that has mock JSON; tapping a sub-card loads only that bank. Amex loads the Preferred Rewards Gold mock. Presets `one_bank`, `several_banks`, `full`. ≥2 surplus and ≥2 short months. Dec Bank £3,080 + eToro £4,085 = Total £7,165. FU 3.4 months (stress-adjusted spend 10% below average after income stops); health 50 Tight; averages £2,508 / £2,352; all-time £15,048 / £14,112 / +£936.
+- Updated: 2026-12-26
 
 ### iOS scene lifecycle
 - Status: evolving
