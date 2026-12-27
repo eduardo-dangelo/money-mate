@@ -41,16 +41,17 @@ import { SavingsPlanSection } from '../../components/SavingsPlanSection';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
 import { StartingBalancePrompt } from '../../components/StartingBalancePrompt';
 import { RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
-import { iconForSpendLabel } from '../../components/spendIcons';
+import { iconForCategoryKey, iconForSpendLabel } from '../../components/spendIcons';
 import { AppMark, Card, IconBubble, Money, Sheet } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { formatMonthShort, monthKey } from '../../domain/dates';
+import { isSpending, roundHalfUpPounds, txsInMonths } from '../../domain/engine/analysis';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
 import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
 import { buildHealth, type HealthBand } from '../../domain/engine/health';
 import { listMonths } from '../../domain/engine/snapshot';
-import { buildTotalsForPeriod } from '../../domain/engine/totalsPeriod';
+import { buildPeriodTotals, buildTotalsForPeriod } from '../../domain/engine/totalsPeriod';
 import { formatGBP } from '../../domain/money';
 import type { DocumentType, Ledger, Transaction } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
@@ -77,6 +78,13 @@ function bandColor(band: HealthBand | null): string {
 
 /** Flip to false to show the Account balance sparkline without a Card wrapper. */
 const SPARKLINE_IN_CARD = true;
+
+const CHART_PERIOD_CATEGORY_LABELS: Record<string, string> = {
+  essentials: 'Essentials',
+  agreements: 'Agreements',
+  everyday: 'Everyday',
+  subscriptions: 'Subscriptions',
+};
 
 /** Subtle cascade for Where your money goes spender rows (mirrors StaggerEnter). */
 const WHERE_SPENDER_ENTER_MS = 400;
@@ -257,11 +265,15 @@ export default function SnapshotScreen() {
   const [totalsPeriod, setTotalsPeriod] = useState<'all' | string | null>(null);
   const [sparkRange, setSparkRange] = useState<SparklineRange>('year');
   const [sparkAnchorMonth, setSparkAnchorMonth] = useState(() => monthKey(asOfISO));
+  const [chartPreviewAnchor, setChartPreviewAnchor] = useState<string | null>(null);
   const [healthTip, setHealthTip] = useState(false);
   const [fuTip, setFuTip] = useState(false);
   const [averagesTip, setAveragesTip] = useState(false);
   const [totalsTip, setTotalsTip] = useState(false);
   const [whereTip, setWhereTip] = useState(false);
+  const [chartPeriodTotalsTip, setChartPeriodTotalsTip] = useState(false);
+  const [chartPeriodWhereTip, setChartPeriodWhereTip] = useState(false);
+  const [accountsTip, setAccountsTip] = useState(false);
   const healthCardRef = useRef<View>(null);
   const fuSectionRef = useRef<View>(null);
   const balanceChartRef = useRef<View>(null);
@@ -274,6 +286,14 @@ export default function SnapshotScreen() {
   const accountsBlockRef = useRef<View>(null);
   const accountsVisibleRef = useRef(false);
   const [accountsPlayId, setAccountsPlayId] = useState(0);
+  const chartPeriodTotalsRef = useRef<View>(null);
+  const chartPeriodTotalsVisibleRef = useRef(false);
+  const chartPeriodTotalsStartedRef = useRef(false);
+  const [chartPeriodTotalsSlotPlayId, setChartPeriodTotalsSlotPlayId] = useState(0);
+  const chartPeriodWhereRef = useRef<View>(null);
+  const chartPeriodWhereVisibleRef = useRef(false);
+  const chartPeriodWhereStartedRef = useRef(false);
+  const [chartPeriodWherePlayId, setChartPeriodWherePlayId] = useState(0);
   const fuStartedRef = useRef(false);
   const balanceDrawStartedRef = useRef(false);
   const averagesStartedRef = useRef(false);
@@ -323,6 +343,26 @@ export default function SnapshotScreen() {
         setBalanceDrawPlayId((current) => current + 1);
       } else if (ratio === 0 && balanceDrawStartedRef.current) {
         balanceDrawStartedRef.current = false;
+      }
+    });
+    chartPeriodTotalsRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.8 && !chartPeriodTotalsVisibleRef.current) {
+        chartPeriodTotalsVisibleRef.current = true;
+        chartPeriodTotalsStartedRef.current = true;
+        setChartPeriodTotalsSlotPlayId((current) => current + 1);
+      } else if (ratio === 0 && chartPeriodTotalsVisibleRef.current) {
+        chartPeriodTotalsVisibleRef.current = false;
+      }
+    });
+    chartPeriodWhereRef.current?.measureInWindow((_x, y, _width, height) => {
+      const ratio = visibleRatioInWindow(y, height);
+      if (ratio >= 0.5 && !chartPeriodWhereVisibleRef.current) {
+        chartPeriodWhereVisibleRef.current = true;
+        chartPeriodWhereStartedRef.current = true;
+        setChartPeriodWherePlayId((current) => current + 1);
+      } else if (ratio === 0 && chartPeriodWhereVisibleRef.current) {
+        chartPeriodWhereVisibleRef.current = false;
       }
     });
     accountsBlockRef.current?.measureInWindow((_x, y, _width, height) => {
@@ -435,6 +475,7 @@ export default function SnapshotScreen() {
   const anchorMonth = balanceMonths.includes(sparkAnchorMonth)
     ? sparkAnchorMonth
     : (latestBalanceMonth ?? monthKey(asOfISO));
+  const displayAnchorMonth = chartPreviewAnchor ?? anchorMonth;
   const sparkOptions = useMemo(
     () => sparkPeriodOptions(sparkRange, balanceMonths),
     [balanceMonths, sparkRange],
@@ -507,10 +548,42 @@ export default function SnapshotScreen() {
     () => buildTotalsForPeriod(ledger, asOfISO, activeTotalsPeriod),
     [activeTotalsPeriod, asOfISO, ledger],
   );
+  const chartPeriodTotals = useMemo(() => {
+    const bounds = sparklineBounds(sparkRange, displayAnchorMonth, earliestBalanceMonth);
+    if (!bounds) return null;
+    return buildPeriodTotals(ledger, asOfISO, 'custom', null, `${bounds.fromMonth}-01`, `${bounds.toMonth}-28`);
+  }, [asOfISO, displayAnchorMonth, earliestBalanceMonth, ledger, sparkRange]);
+
+  /** Re-settle chart-period totals when M/Q/Y or the displayed period changes — only after first scroll-in. */
+  useEffect(() => {
+    if (!chartPeriodTotalsStartedRef.current) return;
+    setChartPeriodTotalsSlotPlayId((current) => current + 1);
+  }, [displayAnchorMonth, sparkRange]);
+
+  /** Replay chart-period category rows when the displayed period changes — only after first scroll-in. */
+  useEffect(() => {
+    if (!chartPeriodWhereStartedRef.current) return;
+    setChartPeriodWherePlayId((current) => current + 1);
+  }, [displayAnchorMonth, sparkRange]);
   const topSpenders = useMemo(
     () => topMerchantsForPeriod(ledger, totals.months, null, 3),
     [ledger, totals.months],
   );
+  const chartPeriodCategories = useMemo(() => {
+    if (!chartPeriodTotals) return [];
+    const txs = txsInMonths(ledger, chartPeriodTotals.months).filter(isSpending);
+    const byCategory = new Map<string, number>();
+    for (const item of txs) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
+    const catSum = [...byCategory.values()].reduce((sum, value) => sum + value, 0) || 1;
+    return [...byCategory.entries()]
+      .map(([key, amount]) => ({
+        key,
+        label: CHART_PERIOD_CATEGORY_LABELS[key] ?? key,
+        amountPence: roundHalfUpPounds(amount),
+        share: amount / catSum,
+      }))
+      .sort((left, right) => right.amountPence - left.amountPence);
+  }, [chartPeriodTotals, ledger]);
   const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
 
   const transactionsByDate = useMemo(
@@ -534,8 +607,15 @@ export default function SnapshotScreen() {
           anchorMonth={anchorMonth}
           asOfISO={asOfISO}
           drawPlayId={balanceDrawPlayId}
-          onRangeChange={setSparkRange}
-          onSelectAnchor={setSparkAnchorMonth}
+          onPreviewAnchor={setChartPreviewAnchor}
+          onRangeChange={(nextRange) => {
+            setChartPreviewAnchor(null);
+            setSparkRange(nextRange);
+          }}
+          onSelectAnchor={(nextAnchor) => {
+            setChartPreviewAnchor(null);
+            setSparkAnchorMonth(nextAnchor);
+          }}
           newerAnchored={visibleNewerStrip != null && visibleNewerStrip.unanchoredAccountId == null}
           newerPoints={visibleNewerStrip?.points ?? null}
           olderAnchored={visibleOlderStrip != null && visibleOlderStrip.unanchoredAccountId == null}
@@ -552,12 +632,107 @@ export default function SnapshotScreen() {
   const accountsBlock = (
     <View ref={accountsBlockRef} collapsable={false} onLayout={updateHealthVisibility}>
       <AccountsSourcesBlock
+        onInfo={() => setAccountsTip(true)}
         onOpenSources={() => router.push('/accounts')}
         playId={accountsPlayId}
         sources={accountSources}
       />
     </View>
   );
+  const chartPeriodTotalsBlock = chartPeriodTotals ? (
+    <View
+      ref={chartPeriodTotalsRef}
+      collapsable={false}
+      onLayout={updateHealthVisibility}
+      style={styles.fuBlock}
+    >
+      <SectionTitle
+        icon="calculator-outline"
+        infoLabel="Chart period totals tip"
+        onInfo={() => setChartPeriodTotalsTip(true)}
+        title="Totals"
+      />
+      <View style={styles.avgFigures}>
+        <View style={styles.avgPair}>
+          <PlainFigure
+            color={colors.mint}
+            label="Total in"
+            amount={chartPeriodTotals.incomePence}
+            slotPlayId={chartPeriodTotalsSlotPlayId}
+          />
+          <PlainFigure
+            color={colors.coral}
+            label="Total out"
+            amount={chartPeriodTotals.spendingPence}
+            slotPlayId={chartPeriodTotalsSlotPlayId}
+          />
+        </View>
+        <PlainFigure
+          color={colors.sky}
+          label="Leftover"
+          amount={chartPeriodTotals.leftoverPence}
+          signed
+          size="secondary"
+          slotPlayId={chartPeriodTotalsSlotPlayId}
+        />
+      </View>
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: '/totals-breakdown', params: { period: displayAnchorMonth.slice(0, 4) } })
+        }
+        style={[styles.planLink, styles.chartPeriodTotalsBreakdownLink]}
+      >
+        <Text style={styles.planLinkText}>See full breakdown →</Text>
+      </Pressable>
+    </View>
+  ) : null;
+  const chartPeriodWhereBlock = chartPeriodTotals ? (
+    <View
+      ref={chartPeriodWhereRef}
+      collapsable={false}
+      onLayout={updateHealthVisibility}
+      style={styles.fuBlock}
+    >
+      <SectionTitle
+        icon="pie-chart-outline"
+        infoLabel="Chart period spending tip"
+        onInfo={() => setChartPeriodWhereTip(true)}
+        title="Where your money goes"
+      />
+      {chartPeriodCategories.length === 0 ? (
+        <Text style={styles.fuFoot}>No spending categories in this period yet.</Text>
+      ) : (
+        chartPeriodCategories.map((item, index) => (
+          <Reanimated.View
+            key={`${chartPeriodWherePlayId}-${sparkRange}-${displayAnchorMonth}-${item.key}`}
+            entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
+              .delay(index * WHERE_SPENDER_STAGGER_MS)
+              .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
+          >
+            <View style={[styles.whereSpenderRow, index > 0 && styles.whereSpenderRowDivider]}>
+              <IconBubble name={iconForCategoryKey(item.key)} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.catLabel}>{item.label}</Text>
+                <Text style={styles.catShare}>{Math.round(item.share * 100)}% of spend</Text>
+              </View>
+              <Money amount={item.amountPence} size={15} />
+            </View>
+          </Reanimated.View>
+        ))
+      )}
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: '/averages-breakdown',
+            params: { granularity: sparkRange === 'year' ? 'year' : 'month' },
+          })
+        }
+        style={[styles.planLink, styles.chartPeriodTotalsBreakdownLink]}
+      >
+        <Text style={styles.planLinkText}>See full list →</Text>
+      </Pressable>
+    </View>
+  ) : null;
 
   return (
     <RevealScrollView
@@ -580,10 +755,16 @@ export default function SnapshotScreen() {
         {SPARKLINE_IN_CARD ? (
           <Card>
             {sparkline}
+            {chartPeriodTotalsBlock}
+            {chartPeriodWhereBlock}
             {accountsBlock}
           </Card>
         ) : (
-          <Card>{accountsBlock}</Card>
+          <>
+            {chartPeriodTotalsBlock ? <Card>{chartPeriodTotalsBlock}</Card> : null}
+            {chartPeriodWhereBlock ? <Card>{chartPeriodWhereBlock}</Card> : null}
+            <Card>{accountsBlock}</Card>
+          </>
         )}
 
         <Card>
@@ -866,6 +1047,46 @@ export default function SnapshotScreen() {
         onCalculatorReveal={startSavingsEntrance}
       />
 
+      <Sheet onClose={() => setChartPeriodTotalsTip(false)} visible={chartPeriodTotalsTip}>
+        <Text style={styles.cardTitle}>How these totals are worked out</Text>
+        <Text style={styles.tipBody}>
+          Total in, total out, and leftover for the same month, quarter, or year as the balance chart. Whole pounds only.
+        </Text>
+        <Text style={styles.tipKicker}>Period</Text>
+        <Text style={styles.tipBody}>
+          Follows the chart selection. Now: {sparkWindowLabel(sparkRange, anchorMonth)}
+          {chartPeriodTotals ? ` · ${chartPeriodTotals.monthCount} months` : ''}.
+        </Text>
+        <Text style={styles.tipKicker}>What counts</Text>
+        <Text style={styles.tipBody}>
+          Same rules as averages: income as tagged; out excludes own transfers, savings/investment moves, and card repayments. Leftover = in −
+          out.
+        </Text>
+      </Sheet>
+
+      <Sheet onClose={() => setChartPeriodWhereTip(false)} visible={chartPeriodWhereTip}>
+        <Text style={styles.cardTitle}>Where your money goes</Text>
+        <Text style={styles.tipBody}>
+          Spending by category for the same month, quarter, or year as the balance chart — essentials, agreements, everyday, and subscriptions.
+        </Text>
+        <Text style={styles.tipKicker}>Period</Text>
+        <Text style={styles.tipBody}>
+          Follows the chart selection. Now: {sparkWindowLabel(sparkRange, anchorMonth)}
+          {chartPeriodTotals ? ` · ${formatGBP(chartPeriodTotals.spendingPence)} spent` : ''}.
+        </Text>
+        <Text style={styles.tipKicker}>What counts</Text>
+        <Text style={styles.tipBody}>
+          Own transfers, savings/investment moves, and card repayments don’t count. Share is each category’s portion of spend in that period.
+        </Text>
+      </Sheet>
+
+      <Sheet onClose={() => setAccountsTip(false)} visible={accountsTip}>
+        <Text style={styles.cardTitle}>Accounts and sources</Text>
+        <Text style={styles.tipBody}>
+          Banks, uploaded files, and manual inputs that feed the figures on this screen. See all opens the full accounts list.
+        </Text>
+      </Sheet>
+
       <Sheet onClose={() => setHealthTip(false)} visible={healthTip}>
         <Text style={styles.cardTitle}>How account health is worked out</Text>
         <Text style={styles.body}>
@@ -1015,10 +1236,12 @@ function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
 }
 
 function AccountsSourcesBlock({
+  onInfo,
   onOpenSources,
   playId,
   sources,
 }: {
+  onInfo: () => void;
   onOpenSources: () => void;
   playId: number;
   sources: AccountSourceItem[];
@@ -1026,7 +1249,12 @@ function AccountsSourcesBlock({
   const preview = sources.slice(0, 6);
   return (
     <View style={styles.accountsBlock}>
-      <Text style={styles.accountsTitle}>Accounts & sources</Text>
+      <View style={styles.accountsHead}>
+        <Text style={styles.accountsTitle}>Accounts & sources</Text>
+        <Pressable accessibilityLabel="Accounts and sources tip" onPress={onInfo}>
+          <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
+        </Pressable>
+      </View>
       {preview.length > 0 ? (
         <AccountSourcesChips onPress={onOpenSources} playId={playId} sources={preview} />
       ) : (
@@ -1094,9 +1322,9 @@ function PeriodChartPreview({
   viewport: number;
 }) {
   const height = 184;
-  const pad = { top: 22, bottom: 24, left: 10, right: 16 };
+  const pad = { top: 22, bottom: 24, left: 6, right: 6 };
   const chartWidth = Math.max(viewport, 1);
-  const slot = viewport > 0 ? Math.max(viewport - pad.left - 28, 1) / Math.max(points.length - 1, 1) : 8;
+  const slot = viewport > 0 ? Math.max(viewport - pad.left - pad.right, 1) / Math.max(points.length - 1, 1) : 8;
   const values = points.map((point) => point.totalPence);
   const dataMax = Math.max(...values);
   const dataMin = Math.min(...values);
@@ -1222,6 +1450,7 @@ function HomeBalanceTimeline({
   anchorMonth,
   asOfISO,
   drawPlayId,
+  onPreviewAnchor,
   onRangeChange,
   onSelectAnchor,
   newerAnchored,
@@ -1238,6 +1467,7 @@ function HomeBalanceTimeline({
   anchorMonth: string;
   asOfISO: string;
   drawPlayId: number;
+  onPreviewAnchor: (anchorMonth: string | null) => void;
   newerAnchored: boolean;
   newerPoints: HomeBalancePoint[] | null;
   olderAnchored: boolean;
@@ -1313,13 +1543,12 @@ function HomeBalanceTimeline({
   const scrubTouchY = useSharedValue(0);
   const scrubIndexRef = useRef<number | null>(null);
   const height = 184;
-  const pad = { top: 22, bottom: 24, left: 10, right: 16 };
+  const pad = { top: 22, bottom: 24, left: 6, right: 6 };
   const historyCount = points.filter((point) => !point.projected).length;
   const spanSlots = Math.max(points.length - 1, 1);
-  const labelAllowance = 28;
   const chartWidth = Math.max(viewport, 1);
   const slot =
-    viewport > 0 ? Math.max(viewport - pad.left - labelAllowance, 1) / spanSlots : 8;
+    viewport > 0 ? Math.max(viewport - pad.left - pad.right, 1) / spanSlots : 8;
   const labeledIndexes = sparkLabelIndexes(points, slot, range);
   const rangeKey = `${range}:${points[0]?.period ?? ''}:${points[points.length - 1]?.period ?? ''}`;
   const values = points.map((point) => point.totalPence);
@@ -1819,6 +2048,12 @@ function HomeBalanceTimeline({
         setFrozenNeighbor(null);
       }
       setSlideNeighbor(side);
+      if (!side) {
+        onPreviewAnchor(null);
+        return;
+      }
+      const previewIndex = activeIndex() + (side === 'older' ? 1 : -1);
+      onPreviewAnchor(periodOptions[previewIndex]?.anchorMonth ?? null);
     };
     const clearSlideChrome = () => {
       slideAnimatingRef.current = false;
@@ -1930,6 +2165,7 @@ function HomeBalanceTimeline({
     newerPoints,
     olderAnchored,
     olderPoints,
+    onPreviewAnchor,
     onSelectAnchor,
     periodDragCommitted,
     periodDragStartIndex,
@@ -2288,9 +2524,9 @@ function HomeBalanceTimeline({
                 styles.balanceSlotLabel,
                 chromeRevealStyle,
                 {
-                  left: activePt.x,
+                  right: chartWidth - activePt.x,
                   top: activeLabelY - 14,
-                  transform: [{ translateX: -Math.min(formatGBP(activePoint.totalPence).length * 4.2, 48) }],
+                  alignItems: 'flex-end',
                 },
               ]}
             >
@@ -3205,7 +3441,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   sparkStartLabelNegative: { color: colors.coral },
-  sparkChart: { alignSelf: 'stretch', marginRight: 4, overflow: 'visible', position: 'relative' },
+  sparkChart: { alignSelf: 'stretch', overflow: 'visible', position: 'relative' },
   sparkChartNeighbor: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   sparkChartClip: { overflow: 'hidden' },
   sparkUnanchoredLink: { alignSelf: 'flex-start', marginTop: 6, paddingVertical: 4 },
@@ -3419,6 +3655,7 @@ const styles = StyleSheet.create({
   planLink: { flexShrink: 1, paddingVertical: 2 },
   averagesBreakdownLink: { marginTop: 12 },
   totalsBreakdownLink: { marginTop: 12 },
+  chartPeriodTotalsBreakdownLink: { marginTop: 10 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
   fuLinkSkeletonLayer: { bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
@@ -3442,6 +3679,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
+  accountsHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   fuHero: { marginTop: 0 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
