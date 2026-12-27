@@ -1257,6 +1257,30 @@ function HomeBalanceTimeline({
     { id: 'quarter', label: 'Q' },
     { id: 'year', label: 'Y' },
   ];
+  const rangeIndex = Math.max(
+    sparkRanges.findIndex((option) => option.id === range),
+    0,
+  );
+  const [segmentLayouts, setSegmentLayouts] = useState<{ width: number; x: number }[]>([]);
+  const segmentIndicatorX = useSharedValue(0);
+  const segmentIndicatorW = useSharedValue(0);
+  const segmentIndicatorReadyRef = useRef(false);
+  const segmentIndicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: segmentIndicatorX.get() }],
+    width: segmentIndicatorW.get(),
+  }));
+  useEffect(() => {
+    const layout = segmentLayouts[rangeIndex];
+    if (!layout) return;
+    if (!segmentIndicatorReadyRef.current) {
+      segmentIndicatorX.set(layout.x);
+      segmentIndicatorW.set(layout.width);
+      segmentIndicatorReadyRef.current = true;
+      return;
+    }
+    segmentIndicatorX.set(withTiming(layout.x, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
+    segmentIndicatorW.set(withTiming(layout.width, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
+  }, [rangeIndex, segmentIndicatorW, segmentIndicatorX, segmentLayouts]);
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
   const [periodPopoverRect, setPeriodPopoverRect] = useState<{
     x: number;
@@ -2032,13 +2056,24 @@ function HomeBalanceTimeline({
             <Text style={styles.sectionTitle}>Account balance</Text>
           </View>
           <View style={styles.sparkSegment}>
-            {sparkRanges.map((option) => {
+            <Reanimated.View pointerEvents="none" style={[styles.sparkSegmentIndicator, segmentIndicatorStyle]} />
+            {sparkRanges.map((option, index) => {
               const active = range === option.id;
               return (
                 <Pressable
                   key={option.id}
+                  onLayout={(event) => {
+                    const { width, x } = event.nativeEvent.layout;
+                    setSegmentLayouts((current) => {
+                      const previous = current[index];
+                      if (previous && previous.width === width && previous.x === x) return current;
+                      const next = current.slice();
+                      next[index] = { width, x };
+                      return next;
+                    });
+                  }}
                   onPress={() => onRangeChange(option.id)}
-                  style={[styles.sparkSegmentBtn, active && styles.sparkSegmentBtnOn]}
+                  style={styles.sparkSegmentBtn}
                 >
                   <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
                 </Pressable>
@@ -2390,12 +2425,6 @@ function HomeBalanceTimeline({
           onClose={() => setStartingBalanceAccountId(null)}
         />
       ) : null}
-      <Pressable
-        onPress={() => router.push({ pathname: '/balance-breakdown', params: { range: 'ytd' } })}
-        style={[styles.planLink, styles.balanceBreakdownLink]}
-      >
-        <Text style={styles.planLinkText}>See full breakdown →</Text>
-      </Pressable>
       <Modal
         animationType="fade"
         onRequestClose={() => setPeriodPickerOpen(false)}
@@ -3130,9 +3159,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  sparkSegmentBtnOn: {
+  sparkSegmentIndicator: {
     backgroundColor: colors.inset,
     borderColor: colors.violet,
+    borderRadius: 8,
+    borderWidth: 1,
+    bottom: 2,
+    left: 0,
+    position: 'absolute',
+    top: 2,
   },
   sparkNavChip: { alignItems: 'center', flexDirection: 'row', gap: 5, overflow: 'hidden' },
   periodPopoverRoot: { flex: 1 },
@@ -3384,7 +3419,6 @@ const styles = StyleSheet.create({
   planLink: { flexShrink: 1, paddingVertical: 2 },
   averagesBreakdownLink: { marginTop: 12 },
   totalsBreakdownLink: { marginTop: 12 },
-  balanceBreakdownLink: { marginTop: 10 },
   planLinkText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 14 },
   fuLinkSlot: { flexShrink: 1, justifyContent: 'center', minHeight: 18 },
   fuLinkSkeletonLayer: { bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
