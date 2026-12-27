@@ -1609,6 +1609,7 @@ function HomeBalanceTimeline({
   const chartSlideDirection = useSharedValue(0);
   const chartSlideWidth = useSharedValue(1);
   const neighborDrawProgress = useSharedValue(1);
+  const neighborOpacity = useSharedValue(1);
   const swipeDrawLive = useSharedValue(0);
   const swipeDrawFinished = useSharedValue(0);
   const chartSlidePendingRef = useRef(false);
@@ -1616,6 +1617,7 @@ function HomeBalanceTimeline({
   const swipeEntranceActiveRef = useRef(false);
   const pendingSwipeLandRef = useRef(false);
   const slideAnimatingRef = useRef(false);
+  const slideGenerationRef = useRef(0);
   const neighborSideRef = useRef<'newer' | 'older' | null>(null);
   const [slideNeighbor, setSlideNeighbor] = useState<'newer' | 'older' | null>(null);
   const [frozenNeighbor, setFrozenNeighbor] = useState<{
@@ -1627,6 +1629,7 @@ function HomeBalanceTimeline({
   const [startingBalanceAccountId, setStartingBalanceAccountId] = useState<string | null>(null);
   const chartDragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: chartDragX.get() }] }));
   const neighborDragStyle = useAnimatedStyle(() => ({
+    opacity: neighborOpacity.get(),
     transform: [{ translateX: chartDragX.get() - chartSlideDirection.get() * chartSlideWidth.get() }],
   }));
   const historyFirstXSV = useSharedValue(0);
@@ -2037,6 +2040,7 @@ function HomeBalanceTimeline({
       if (neighborSideRef.current === side) return;
       neighborSideRef.current = side;
       if (side) {
+        neighborOpacity.set(1);
         neighborDrawProgress.set(1);
         const nextPoints = side === 'older' ? olderPoints : newerPoints;
         setFrozenNeighbor(
@@ -2048,25 +2052,22 @@ function HomeBalanceTimeline({
         setFrozenNeighbor(null);
       }
       setSlideNeighbor(side);
-      if (!side) {
-        onPreviewAnchor(null);
-        return;
-      }
-      const previewIndex = activeIndex() + (side === 'older' ? 1 : -1);
-      onPreviewAnchor(periodOptions[previewIndex]?.anchorMonth ?? null);
     };
-    const clearSlideChrome = () => {
+    const clearSlideChrome = (generation: number) => {
+      if (generation !== slideGenerationRef.current) return;
       slideAnimatingRef.current = false;
+      neighborOpacity.set(0);
+      chartSlideDirection.set(0);
       showNeighbor(null);
       setChartClipped(false);
     };
     const settleChartDrag = () => {
       slideAnimatingRef.current = false;
+      const settleGeneration = slideGenerationRef.current;
       chartDragX.set(
         withTiming(0, { duration: CHART_SLIDE_MS, easing: CHART_SLIDE_EASE }, (finished) => {
           if (!finished) return;
-          chartSlideDirection.set(0);
-          runOnJS(clearSlideChrome)();
+          runOnJS(clearSlideChrome)(settleGeneration);
         }),
       );
     };
@@ -2095,6 +2096,7 @@ function HomeBalanceTimeline({
       const slide = translationX > 0 ? 1 : -1;
       chartSlideDirection.set(slide);
       showNeighbor(slide > 0 ? 'older' : 'newer');
+      onPreviewAnchor(step.nextOption.anchorMonth);
       // Options are newest first: dragging left moves to newer periods.
       periodReelDirection.set(step.target < step.previousIndex ? 1 : -1);
       setPeriodReelId((id) => id + 1);
@@ -2131,6 +2133,7 @@ function HomeBalanceTimeline({
         .failOffsetY([-12, 12])
         .runOnJS(true)
         .onStart(() => {
+          slideGenerationRef.current += 1;
           periodDragStartIndex.set(activeIndex());
           periodDragCommitted.set(false);
           slideAnimatingRef.current = false;
@@ -2161,6 +2164,7 @@ function HomeBalanceTimeline({
     chromeOpacity,
     historyProgress,
     neighborDrawProgress,
+    neighborOpacity,
     newerAnchored,
     newerPoints,
     olderAnchored,
