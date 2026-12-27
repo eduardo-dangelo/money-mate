@@ -1,6 +1,6 @@
 import { addMonths, monthKey } from '../dates';
 import type { Account, Ledger } from '../types';
-import { balanceAt } from './accounts';
+import { balancesOnDates } from './accounts';
 import { bankAccounts, creditAccounts, investmentAccounts } from './analysis';
 import { listMonths } from './snapshot';
 
@@ -20,13 +20,32 @@ function lastDayOfMonth(month: string): string {
   return `${month}-${String(day).padStart(2, '0')}`;
 }
 
-function investmentOnDate(ledger: Ledger, accountId: string, date: string): number {
+function investmentBalancesOnDates(ledger: Ledger, account: Account, dates: string[]): number[] {
   const snaps = ledger.investmentSnapshots
-    .filter((item) => item.accountId === accountId && item.date <= date)
-    .sort((left, right) => right.date.localeCompare(left.date));
-  if (snaps[0]) return snaps[0].value;
-  const account = ledger.accounts.find((item) => item.id === accountId);
-  return account?.balancePence ?? 0;
+    .filter((item) => item.accountId === account.id)
+    .sort((left, right) => left.date.localeCompare(right.date));
+  let snapPtr = 0;
+  let latest: number | null = null;
+  return dates.map((date) => {
+    while (snapPtr < snaps.length && snaps[snapPtr]!.date <= date) {
+      latest = snaps[snapPtr]!.value;
+      snapPtr += 1;
+    }
+    return latest ?? account.balancePence;
+  });
+}
+
+function monthNetByPeriod(ledger: Ledger): Map<string, number> {
+  const nets = new Map<string, number>();
+  for (const transaction of ledger.transactions) {
+    if (transaction.category === 'transfer' || transaction.isTransfer) continue;
+    const month = monthKey(transaction.date);
+    let net = nets.get(month) ?? 0;
+    if (transaction.direction === 'in' && transaction.category === 'income') net += transaction.amount;
+    if (transaction.direction === 'out') net -= transaction.amount;
+    nets.set(month, net);
+  }
+  return nets;
 }
 
 export function buildBalanceSeries(
@@ -84,15 +103,30 @@ export function buildBalanceSeries(
         })()
       : months.map((month) => ({ period: month, date: lastDayOfMonth(month), label: month.slice(5) }));
 
+  const dates = periods.map((item) => item.date);
+  const bankBalances = banks.map((account) => ({
+    account,
+    values: balancesOnDates(ledger, account.id, dates),
+  }));
+  const investmentBalances = investments.map((account) => ({
+    account,
+    values: investmentBalancesOnDates(ledger, account, dates),
+  }));
+  const creditBalances = credits.map((account) => ({
+    account,
+    values: balancesOnDates(ledger, account.id, dates),
+  }));
+  const monthNets = granularity === 'day' ? null : monthNetByPeriod(ledger);
+
   const points: BalancePoint[] = periods.map((item, index) => {
     const byAccount: BalancePoint['byAccount'] = [];
     let bankPence = 0;
-    for (const account of banks) {
+    for (const { account, values } of bankBalances) {
       if (account.needsStartingBalance) {
         missingBalances = true;
         unanchoredAccountIds.add(account.id);
       }
-      const value = balanceAt(ledger, account.id, item.date);
+      const value = values[index] ?? null;
       if (value === null) {
         missingBalances = true;
         continue;
@@ -101,39 +135,27 @@ export function buildBalanceSeries(
       byAccount.push({ accountId: account.id, name: account.name, balancePence: value });
     }
     let investmentPence = 0;
-    for (const account of investments) {
-      const value = investmentOnDate(ledger, account.id, item.date);
+    for (const { account, values } of investmentBalances) {
+      const value = values[index] ?? account.balancePence;
       investmentPence += value;
       byAccount.push({ accountId: account.id, name: account.name, balancePence: value });
     }
     let owedPence = 0;
-    for (const account of credits) {
-      const value = balanceAt(ledger, account.id, item.date) ?? account.balancePence;
+    for (const { account, values } of creditBalances) {
+      const value = values[index] ?? account.balancePence;
       owedPence += Math.max(value, 0);
     }
     const totalPence = bankPence + investmentPence;
-    const prev = index === 0 ? totalPence : null;
-    // Net = month surplus from snapshot if available
     return {
       period: item.period,
       label: item.label,
       totalPence,
       bankPence,
-      netPence: 0,
+      netPence: monthNets?.get(item.period) ?? 0,
       owedPence,
       byAccount,
-      _prev: prev,
-    } as BalancePoint & { _prev?: number | null };
+    };
   });
-
-  // Fill net from month snapshot surplus via transactions
-  for (let index = 0; index < points.length; index += 1) {
-    const month = points[index]!.period;
-    const monthTxs = ledger.transactions.filter((item) => monthKey(item.date) === month && item.category !== 'transfer' && !item.isTransfer);
-    const income = monthTxs.filter((item) => item.direction === 'in' && item.category === 'income').reduce((sum, item) => sum + item.amount, 0);
-    const out = monthTxs.filter((item) => item.direction === 'out').reduce((sum, item) => sum + item.amount, 0);
-    points[index]!.netPence = income - out;
-  }
 
   return { points, missingBalances, unanchoredAccountIds: [...unanchoredAccountIds] };
 }

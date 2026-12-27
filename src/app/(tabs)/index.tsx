@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -31,8 +31,6 @@ import Reanimated, {
   withSequence,
   withSpring,
   withTiming,
-  type EntryAnimationsValues,
-  type ExitAnimationsValues,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -126,9 +124,41 @@ function scrubPopoverExiting() {
   };
 }
 
-type SparklineRange = 'month' | 'year';
+type SparklineRange = 'month' | 'quarter' | 'year';
 
-/** Monthly = one calendar month; Yearly = Jan–Dec of the anchor's year (series clips to as-of). */
+type HomeBalanceStrip = { points: HomeBalancePoint[]; unanchoredAccountId: string | null };
+
+const balanceStripCaches = new WeakMap<object, { asOfISO: string; strips: Map<string, HomeBalanceStrip> }>();
+
+function balanceStripCache(ledger: object, asOfISO: string): Map<string, HomeBalanceStrip> {
+  const existing = balanceStripCaches.get(ledger);
+  if (existing && existing.asOfISO === asOfISO) return existing.strips;
+  const strips = new Map<string, HomeBalanceStrip>();
+  balanceStripCaches.set(ledger, { asOfISO, strips });
+  return strips;
+}
+
+function sparkQuarterNumber(anchorMonth: string): number {
+  return Math.floor((Number(anchorMonth.slice(5, 7)) - 1) / 3) + 1;
+}
+
+function sparkQuarterKey(anchorMonth: string): string {
+  return `${anchorMonth.slice(0, 4)}-Q${sparkQuarterNumber(anchorMonth)}`;
+}
+
+function sparkPeriodMatches(range: SparklineRange, optionAnchor: string, anchorMonth: string): boolean {
+  if (range === 'month') return optionAnchor === anchorMonth;
+  if (range === 'quarter') return sparkQuarterKey(optionAnchor) === sparkQuarterKey(anchorMonth);
+  return optionAnchor.slice(0, 4) === anchorMonth.slice(0, 4);
+}
+
+function sparkRangeNoun(range: SparklineRange): string {
+  if (range === 'month') return 'month';
+  if (range === 'quarter') return 'quarter';
+  return 'year';
+}
+
+/** Monthly = one calendar month; Quarterly = the anchor's calendar quarter; Yearly = Jan–Dec of the anchor's year (series clips to as-of). */
 function sparklineBounds(
   range: SparklineRange,
   anchorMonth: string,
@@ -137,6 +167,13 @@ function sparklineBounds(
   if (!earliestMonth) return null;
   if (range === 'month') return { fromMonth: anchorMonth, toMonth: anchorMonth };
   const year = anchorMonth.slice(0, 4);
+  if (range === 'quarter') {
+    const startMonth = (sparkQuarterNumber(anchorMonth) - 1) * 3 + 1;
+    return {
+      fromMonth: `${year}-${String(startMonth).padStart(2, '0')}`,
+      toMonth: `${year}-${String(startMonth + 2).padStart(2, '0')}`,
+    };
+  }
   return { fromMonth: `${year}-01`, toMonth: `${year}-12` };
 }
 
@@ -151,16 +188,19 @@ function sparkPeriodOptions(
   const seen = new Set<string>();
   const options: { anchorMonth: string; label: string }[] = [];
   for (const month of dataMonthsDesc) {
-    const year = month.slice(0, 4);
-    if (seen.has(year)) continue;
-    seen.add(year);
-    options.push({ anchorMonth: month, label: year });
+    const key = range === 'quarter' ? sparkQuarterKey(month) : month.slice(0, 4);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push({ anchorMonth: month, label: sparkWindowLabel(range, month) });
   }
   return options;
 }
 
 function sparkWindowLabel(range: SparklineRange, anchorMonth: string): string {
-  return range === 'month' ? `${formatMonthShort(anchorMonth)} ${anchorMonth.slice(0, 4)}` : anchorMonth.slice(0, 4);
+  const year = anchorMonth.slice(0, 4);
+  if (range === 'month') return `${formatMonthShort(anchorMonth)} ${year}`;
+  if (range === 'quarter') return `Q${sparkQuarterNumber(anchorMonth)} ${year}`;
+  return year;
 }
 
 function sparkLabelIndexes(points: HomeBalancePoint[], slot: number, range: SparklineRange): Set<number> {
@@ -171,7 +211,7 @@ function sparkLabelIndexes(points: HomeBalancePoint[], slot: number, range: Spar
   let lastLabeledIndex = -Infinity;
   for (let index = 0; index < points.length; index += 1) {
     const month = points[index]!.period.slice(0, 7);
-    if (range === 'year' && month === lastMonth) continue;
+    if (range !== 'month' && month === lastMonth) continue;
     lastMonth = month;
     if ((index - lastLabeledIndex) * Math.max(slot, 1) >= minPx) {
       indexes.add(index);
@@ -246,7 +286,6 @@ export default function SnapshotScreen() {
   const [healthOffscreen, setHealthOffscreen] = useState(false);
   const [fuPlayId, setFuPlayId] = useState(0);
   const [balanceDrawPlayId, setBalanceDrawPlayId] = useState(0);
-  const [balanceChartVisible, setBalanceChartVisible] = useState(false);
   const [fuFootReady, setFuFootReady] = useState(false);
   const [healthRecalculating, setHealthRecalculating] = useState(false);
   const [averagesSlotPlayId, setAveragesSlotPlayId] = useState(0);
@@ -279,7 +318,6 @@ export default function SnapshotScreen() {
   const updateHealthVisibility = useCallback(() => {
     balanceChartRef.current?.measureInWindow((_x, y, _width, height) => {
       const ratio = visibleRatioInWindow(y, height);
-      setBalanceChartVisible(ratio >= BALANCE_SLIDE_DRAW_VISIBLE_RATIO);
       if (ratio >= 0.8 && !balanceDrawStartedRef.current) {
         balanceDrawStartedRef.current = true;
         setBalanceDrawPlayId((current) => current + 1);
@@ -402,19 +440,68 @@ export default function SnapshotScreen() {
     [balanceMonths, sparkRange],
   );
 
-  const balanceStrip = useMemo(() => {
-    const bounds = sparklineBounds(sparkRange, anchorMonth, earliestBalanceMonth);
-    if (!bounds) return { points: [], unanchoredAccountId: null };
-    const series = buildBalanceSeries(ledger, asOfISO, 'day', bounds);
-    return {
-      points: series.points.map((point) => ({
-        period: point.period,
-        totalPence: point.totalPence,
-        projected: false,
-      })),
-      unanchoredAccountId: series.unanchoredAccountIds[0] ?? null,
-    };
-  }, [anchorMonth, asOfISO, earliestBalanceMonth, ledger, sparkRange]);
+  const stripCache = balanceStripCache(ledger, asOfISO);
+  const stripKey = (periodAnchor: string) => `${sparkRange}:${periodAnchor}`;
+  const balanceStripFor = (periodAnchor: string) => {
+    const key = stripKey(periodAnchor);
+    const cached = stripCache.get(key);
+    if (cached) return cached;
+    const bounds = sparklineBounds(sparkRange, periodAnchor, earliestBalanceMonth);
+    const built = !bounds
+      ? { points: [] as HomeBalancePoint[], unanchoredAccountId: null as string | null }
+      : (() => {
+          const series = buildBalanceSeries(ledger, asOfISO, 'day', bounds);
+          return {
+            points: series.points.map((point) => ({
+              period: point.period,
+              totalPence: point.totalPence,
+              projected: false,
+            })),
+            unanchoredAccountId: series.unanchoredAccountIds[0] ?? null,
+          };
+        })();
+    stripCache.set(key, built);
+    return built;
+  };
+  const balanceStrip = useMemo(
+    () => balanceStripFor(anchorMonth),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- strip builder closes over the same inputs
+    [anchorMonth, asOfISO, earliestBalanceMonth, ledger, sparkRange],
+  );
+  const sparkOptionIndex = Math.max(
+    sparkOptions.findIndex((option) => sparkPeriodMatches(sparkRange, option.anchorMonth, anchorMonth)),
+    0,
+  );
+  const newerOption = sparkOptions[sparkOptionIndex - 1];
+  const olderOption = sparkOptions[sparkOptionIndex + 1];
+  const newerStrip = useMemo(() => {
+    if (!newerOption) return null;
+    const cached = stripCache.get(`${sparkRange}:${newerOption.anchorMonth}`);
+    return cached ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbor strips are filled after the land paint
+  }, [anchorMonth, newerOption, sparkRange, stripCache]);
+  const olderStrip = useMemo(() => {
+    if (!olderOption) return null;
+    const cached = stripCache.get(`${sparkRange}:${olderOption.anchorMonth}`);
+    return cached ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbor strips are filled after the land paint
+  }, [anchorMonth, olderOption, sparkRange, stripCache]);
+  const [readyNeighbors, setReadyNeighbors] = useState<{
+    newer: HomeBalanceStrip | null;
+    older: HomeBalanceStrip | null;
+    token: string;
+  }>({ newer: null, older: null, token: '' });
+  const neighborToken = `${sparkRange}:${anchorMonth}:${asOfISO}`;
+  const visibleNewerStrip = newerStrip ?? (readyNeighbors.token === neighborToken ? readyNeighbors.newer : null);
+  const visibleOlderStrip = olderStrip ?? (readyNeighbors.token === neighborToken ? readyNeighbors.older : null);
+  useEffect(() => {
+    const newer = newerOption ? balanceStripFor(newerOption.anchorMonth) : null;
+    const older = olderOption ? balanceStripFor(olderOption.anchorMonth) : null;
+    queueMicrotask(() => {
+      setReadyNeighbors({ newer, older, token: neighborToken });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbor fill closes over the same strip inputs
+  }, [anchorMonth, asOfISO, earliestBalanceMonth, ledger, neighborToken, newerOption, olderOption, sparkRange]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(
     () => buildTotalsForPeriod(ledger, asOfISO, activeTotalsPeriod),
@@ -446,10 +533,13 @@ export default function SnapshotScreen() {
         <HomeBalanceTimeline
           anchorMonth={anchorMonth}
           asOfISO={asOfISO}
-          chartVisible={balanceChartVisible}
           drawPlayId={balanceDrawPlayId}
           onRangeChange={setSparkRange}
           onSelectAnchor={setSparkAnchorMonth}
+          newerAnchored={visibleNewerStrip != null && visibleNewerStrip.unanchoredAccountId == null}
+          newerPoints={visibleNewerStrip?.points ?? null}
+          olderAnchored={visibleOlderStrip != null && visibleOlderStrip.unanchoredAccountId == null}
+          olderPoints={visibleOlderStrip?.points ?? null}
           periodOptions={sparkOptions}
           points={balanceStrip.points}
           range={sparkRange}
@@ -990,13 +1080,154 @@ function isAboveChartLine(series: { x: number; y: number }[], x: number, y: numb
   return y < lineY - CHART_LINE_HIT_SLOP_PX;
 }
 
+function PeriodChartPreview({
+  balancesAnchored,
+  drawProgress,
+  points,
+  range,
+  viewport,
+}: {
+  balancesAnchored: boolean;
+  drawProgress: SharedValue<number>;
+  points: HomeBalancePoint[];
+  range: SparklineRange;
+  viewport: number;
+}) {
+  const height = 184;
+  const pad = { top: 22, bottom: 24, left: 10, right: 16 };
+  const chartWidth = Math.max(viewport, 1);
+  const slot = viewport > 0 ? Math.max(viewport - pad.left - 28, 1) / Math.max(points.length - 1, 1) : 8;
+  const values = points.map((point) => point.totalPence);
+  const dataMax = Math.max(...values);
+  const dataMin = Math.min(...values);
+  const rawSpan = Math.max(dataMax - dataMin, 1);
+  const padY = rawSpan * 0.06;
+  const max = dataMax + padY;
+  const min = dataMin - padY;
+  const span = Math.max(max - min, 1);
+  const innerH = height - pad.top - pad.bottom;
+  const chartBottom = height - pad.bottom;
+  const pts = points.map((point, index) => ({
+    x: pad.left + index * slot,
+    y: pad.top + innerH - ((point.totalPence - min) / span) * innerH,
+  }));
+  const labeledIndexes = sparkLabelIndexes(points, slot, range);
+  const periodNetPence = points.length > 1 ? points[points.length - 1]!.totalPence - points[0]!.totalPence : 0;
+  const lineColor = periodNetPence < 0 ? colors.coral : colors.mint;
+  const pathLength = pts.length > 1 ? linePathLength(pts) + 2 : 0;
+  const firstX = pts[0]?.x ?? 0;
+  const lastX = pts[pts.length - 1]?.x ?? firstX;
+  const lineProps = useAnimatedProps(() => ({
+    strokeDashoffset: pathLength * (1 - drawProgress.get()),
+  }));
+  const areaProps = useAnimatedProps(() => ({
+    width: Math.max(firstX + (lastX - firstX) * drawProgress.get() + 2, 0),
+  }));
+
+  return (
+    <View style={styles.sparkChart}>
+      <Svg height={height} width={chartWidth}>
+        <Defs>
+          <LinearGradient id="homeBalanceNeighborFill" x1="0" x2="0" y1="0" y2="1">
+            <Stop offset="0" stopColor={lineColor} stopOpacity="0.32" />
+            <Stop offset="1" stopColor={lineColor} stopOpacity="0.04" />
+          </LinearGradient>
+          {pts.length > 1 ? (
+            <ClipPath id="homeBalanceNeighborClip">
+              <AnimatedRect animatedProps={areaProps} height={height} x={0} y={0} />
+            </ClipPath>
+          ) : null}
+        </Defs>
+        {points.map((point, index) => {
+          if (!labeledIndexes.has(index)) return null;
+          const x = pts[index]!.x;
+          return (
+            <Line
+              key={`neighbor-guide-${point.period}`}
+              stroke={colors.pearl}
+              strokeOpacity={0.08}
+              strokeWidth={1}
+              x1={x}
+              x2={x}
+              y1={pad.top}
+              y2={chartBottom}
+            />
+          );
+        })}
+        {pts.length > 1 ? (
+          <Path clipPath="url(#homeBalanceNeighborClip)" d={areaPath(pts, chartBottom)} fill="url(#homeBalanceNeighborFill)" />
+        ) : null}
+        {pts.length > 0 ? (
+          <AnimatedPath
+            animatedProps={lineProps}
+            d={linePath(pts)}
+            fill="none"
+            stroke={lineColor}
+            strokeDasharray={pathLength > 0 ? `${pathLength} ${pathLength}` : undefined}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={3}
+          />
+        ) : null}
+        {pts.length > 1 ? (
+          <Circle
+            cx={pts[0]!.x}
+            cy={pts[0]!.y}
+            fill={points[0]!.totalPence < 0 ? colors.coral : colors.violet}
+            r={4}
+            stroke={colors.card}
+            strokeWidth={1.5}
+          />
+        ) : null}
+        {points.map((point, index) => {
+          if (!labeledIndexes.has(index)) return null;
+          return (
+            <SvgText
+              key={`neighbor-${point.period}`}
+              fill={colors.muted}
+              fontFamily={fonts.body}
+              fontSize="9"
+              textAnchor="middle"
+              x={pts[index]!.x}
+              y={height - 5}
+            >
+              {range === 'month'
+                ? `${Number(point.period.slice(8, 10))} ${formatMonthShort(point.period)}`
+                : formatMonthShort(point.period)}
+            </SvgText>
+          );
+        })}
+      </Svg>
+      {pts.length > 1 && balancesAnchored ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.balanceSlotLabel,
+            {
+              left: pts[0]!.x,
+              top: pts[0]!.y > pad.top + 18 ? pts[0]!.y - 20 : pts[0]!.y + 8,
+            },
+          ]}
+        >
+          <Text style={[styles.sparkStartLabel, points[0]!.totalPence < 0 && styles.sparkStartLabelNegative]}>
+            {formatScrubGBP(points[0]!.totalPence)}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function HomeBalanceTimeline({
   anchorMonth,
   asOfISO,
-  chartVisible,
   drawPlayId,
   onRangeChange,
   onSelectAnchor,
+  newerAnchored,
+  newerPoints,
+  olderAnchored,
+  olderPoints,
   periodOptions,
   points,
   range,
@@ -1006,9 +1237,11 @@ function HomeBalanceTimeline({
 }: {
   anchorMonth: string;
   asOfISO: string;
-  /** True once the chart card is at least BALANCE_SLIDE_DRAW_VISIBLE_RATIO on screen. */
-  chartVisible: boolean;
   drawPlayId: number;
+  newerAnchored: boolean;
+  newerPoints: HomeBalancePoint[] | null;
+  olderAnchored: boolean;
+  olderPoints: HomeBalancePoint[] | null;
   onRangeChange: (range: SparklineRange) => void;
   onSelectAnchor: (anchorMonth: string) => void;
   periodOptions: { anchorMonth: string; label: string }[];
@@ -1021,6 +1254,7 @@ function HomeBalanceTimeline({
 }) {
   const sparkRanges: { id: SparklineRange; label: string }[] = [
     { id: 'month', label: 'M' },
+    { id: 'quarter', label: 'Q' },
     { id: 'year', label: 'Y' },
   ];
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
@@ -1118,23 +1352,30 @@ function HomeBalanceTimeline({
   const chromeOpacity = useSharedValue(0);
   /** Live horizontal offset of the chart while a period swipe is in progress. */
   const chartDragX = useSharedValue(0);
-  /** +1 / -1 while a swiped period change slides the chart; 0 swaps it instantly. */
+  /** +1 / -1 while a period swipe reveals the older / newer chart beside the current one. */
   const chartSlideDirection = useSharedValue(0);
+  const chartSlideWidth = useSharedValue(1);
+  const neighborDrawProgress = useSharedValue(1);
+  const swipeDrawLive = useSharedValue(0);
+  const swipeDrawFinished = useSharedValue(0);
   const chartSlidePendingRef = useRef(false);
-  const slideDrawDelayMsRef = useRef(0);
-  const chartClipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [swipeLanded, setSwipeLanded] = useState(false);
+  const swipeEntranceActiveRef = useRef(false);
+  const pendingSwipeLandRef = useRef(false);
+  const slideAnimatingRef = useRef(false);
+  const neighborSideRef = useRef<'newer' | 'older' | null>(null);
+  const [slideNeighbor, setSlideNeighbor] = useState<'newer' | 'older' | null>(null);
+  const [frozenNeighbor, setFrozenNeighbor] = useState<{
+    anchored: boolean;
+    points: HomeBalancePoint[];
+  } | null>(null);
   const [chartClipped, setChartClipped] = useState(false);
-  const releaseChartClip = useCallback(() => {
-    chartSlideDirection.set(0);
-    setChartClipped(false);
-  }, [chartSlideDirection]);
   const balancesAnchored = unanchoredAccountId === null;
   const [startingBalanceAccountId, setStartingBalanceAccountId] = useState<string | null>(null);
-  /** A swiped period is mounted but its line waits for the chart to be on screen before drawing in. */
-  const [slideDrawPending, setSlideDrawPending] = useState(false);
-  const [chartSlideSwipe, setChartSlideSwipe] = useState(false);
-  const [slideDrawPlayId, setSlideDrawPlayId] = useState(0);
   const chartDragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: chartDragX.get() }] }));
+  const neighborDragStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: chartDragX.get() - chartSlideDirection.get() * chartSlideWidth.get() }],
+  }));
   const historyFirstXSV = useSharedValue(0);
   const historyLastXSV = useSharedValue(0);
   const [drawReady, setDrawReady] = useState(false);
@@ -1150,7 +1391,6 @@ function HomeBalanceTimeline({
   /** Enter timeline (another ~25% compress; same proportions / easing). */
   const HISTORY_DRAW_MS = 1139;
   const PROJECTION_DRAW_MS = 475;
-  const CHROME_FADE_MS = 228;
   const BALANCE_SLOT_MS = 362;
   const BALANCE_SLOT_STAGGER_MS = 10;
   const BALANCE_SLOT_SETTLE_STEPS = 2;
@@ -1165,10 +1405,8 @@ function HomeBalanceTimeline({
   const SCRUB_SLOT_EASE = BALANCE_SLOT_EASE;
   /** Projection still starts this far before the history draw end. */
   const PROJECTION_LEAD_MS = 104;
-  /** Number fade + settle start this far before the history draw end (t≈0.948s). */
-  const NUMBER_LEAD_MS = 191;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const first = historyPts[0]?.x ?? 0;
     const last = historyPts[historyCount - 1]?.x ?? first;
     historyFirstXSV.value = first;
@@ -1182,44 +1420,20 @@ function HomeBalanceTimeline({
     if (drawPlayId <= 0 || historyPathLength <= 0) {
       setDrawReady(false);
       setBalanceSlotPlayId(0);
-      setChartSlideSwipe(false);
-    } else if (frozenScrubIndex === null && chartSlideSwipe) {
-      setChartSlideSwipe(false);
+    } else if (swipeLanded) {
+      setSwipeLanded(false);
       setDrawReady(false);
-      setSlideDrawPending(true);
+      setBalanceSlotPlayId(0);
     } else if (frozenScrubIndex === null) {
       setDrawReady(false);
       setBalanceSlotPlayId(0);
     }
   }
 
-  if (slideDrawPending && chartVisible) {
-    setSlideDrawPending(false);
-    setSlideDrawPlayId((current) => current + 1);
-    setBalanceSlotPlayId((current) => current + 1);
-  }
-
-  const slideDrawHandledRef = useRef(0);
   useEffect(() => {
-    if (slideDrawPlayId > 0 && slideDrawHandledRef.current !== slideDrawPlayId) {
-      slideDrawHandledRef.current = slideDrawPlayId;
+    if (swipeEntranceActiveRef.current) {
       chartSlidePendingRef.current = false;
-      // The incoming line draws in over the same clock as the slide; dot swipes wait 180ms and match the slower dropdown draw.
-      const delayMs = slideDrawDelayMsRef.current;
-      slideDrawDelayMsRef.current = 0;
-      const isDotSwipe = delayMs > 0;
-      const drawDuration = isDotSwipe ? HISTORY_DRAW_MS : CHART_SLIDE_MS;
-      const drawEasing = isDotSwipe ? LINE_EASE : CHART_SLIDE_EASE;
-      const chromeAt = delayMs + (isDotSwipe ? Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS) : CHART_SLIDE_MS * 0.6);
-      const markSlideReady = () => setDrawReady(true);
-      const drawTiming = withTiming(1, { duration: drawDuration, easing: drawEasing }, (finished) => {
-        if (finished) runOnJS(markSlideReady)();
-      });
-      historyProgress.value = isDotSwipe ? withDelay(delayMs, drawTiming) : drawTiming;
-      chromeOpacity.value = withDelay(
-        chromeAt,
-        withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
-      );
+      projectionProgress.value = 1;
       return;
     }
     if (drawPlayId <= 0 || historyPathLength <= 0) {
@@ -1235,14 +1449,6 @@ function HomeBalanceTimeline({
       chromeOpacity.value = 1;
       return;
     }
-    if (chartSlidePendingRef.current) {
-      // Swiped period change: hold the line undrawn until the slide-draw effect sees the chart on screen.
-      chartSlidePendingRef.current = false;
-      historyProgress.value = 0;
-      projectionProgress.value = 1;
-      chromeOpacity.value = 0;
-      return;
-    }
     debugHold('draw replay', drawPlayId);
     historyProgress.value = 0;
     projectionProgress.value = 0;
@@ -1252,17 +1458,14 @@ function HomeBalanceTimeline({
     const startBalanceSlot = () => setBalanceSlotPlayId((current) => current + 1);
     const hasProjection = projectionPathLength > 0;
     const projectionAt = Math.max(0, HISTORY_DRAW_MS - PROJECTION_LEAD_MS);
-    const numberAt = Math.max(0, HISTORY_DRAW_MS - NUMBER_LEAD_MS);
 
     historyProgress.value = withTiming(1, { duration: HISTORY_DRAW_MS, easing: LINE_EASE }, (finished) => {
-      if (finished && !hasProjection) runOnJS(markReady)();
+      if (!finished) return;
+      chromeOpacity.value = 1;
+      runOnJS(startBalanceSlot)();
+      if (!hasProjection) runOnJS(markReady)();
     });
 
-    chromeOpacity.value = withDelay(
-      numberAt,
-      withTiming(1, { duration: CHROME_FADE_MS, easing: Easing.bezier(0.16, 0.0, 0.0, 1) }),
-    );
-    const numberTimer = setTimeout(startBalanceSlot, numberAt);
     if (hasProjection) {
       projectionProgress.value = withDelay(
         projectionAt,
@@ -1271,14 +1474,19 @@ function HomeBalanceTimeline({
         }),
       );
     }
-
-    return () => clearTimeout(numberTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable
-  }, [drawPlayId, historyPathLength, projectionPathLength, rangeKey, slideDrawPlayId]);
+  }, [drawPlayId, historyPathLength, projectionPathLength, rangeKey]);
 
-  const historyLineProps = useAnimatedProps(() => ({
-    strokeDashoffset: historyPathLength * (1 - historyProgress.value),
-  }));
+  const revealSwipeDraw = () => {
+    swipeEntranceActiveRef.current = false;
+    setDrawReady(true);
+    setBalanceSlotPlayId((current) => current + 1);
+  };
+
+  const historyLineProps = useAnimatedProps(() => {
+    const progress = swipeDrawLive.get() === 1 ? neighborDrawProgress.get() : historyProgress.value;
+    return { strokeDashoffset: historyPathLength * (1 - progress) };
+  });
   const projectionMaskProps = useAnimatedProps(() => ({
     strokeDashoffset: projectionPathLength * (1 - projectionProgress.value),
   }));
@@ -1286,7 +1494,8 @@ function HomeBalanceTimeline({
   const areaClipProps = useAnimatedProps(() => {
     const first = historyFirstXSV.value;
     const last = historyLastXSV.value;
-    const tipX = first + (last - first) * historyProgress.value;
+    const progress = swipeDrawLive.get() === 1 ? neighborDrawProgress.get() : historyProgress.value;
+    const tipX = first + (last - first) * progress;
     return { width: Math.max(tipX + 2, 0) };
   });
   const chromeRevealProps = useAnimatedProps(() => ({
@@ -1404,6 +1613,7 @@ function HomeBalanceTimeline({
       if (series.length === 0) return;
       if (frozenScrubIndexRef.current !== null) return;
       historyProgress.set(1);
+      chromeOpacity.set(1);
       scrubTouchY.set(y);
       const next = nearestSeriesIndex(
         series.map((point) => point.x),
@@ -1425,7 +1635,7 @@ function HomeBalanceTimeline({
       const point = pointsRef.current[next];
       if (point) setScrubSlotText(formatScrubGBP(point.totalPence));
     },
-    [historyProgress, restartHoldTimer, scrubLineY, scrubTouchY, scrubX],
+    [chromeOpacity, historyProgress, restartHoldTimer, scrubLineY, scrubTouchY, scrubX],
   );
 
   const redrawHistoryFromIndex = useCallback(
@@ -1482,9 +1692,7 @@ function HomeBalanceTimeline({
       if (targetIndex < 0 || targetIndex >= list.length) {
         // Past the period's edge: wrap to the adjacent period with data (options are newest first).
         const currentOption = periodOptions.findIndex((option) =>
-          range === 'month'
-            ? option.anchorMonth === anchorMonth
-            : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
+          sparkPeriodMatches(range, option.anchorMonth, anchorMonth),
         );
         const neighbour = currentOption < 0 ? undefined : periodOptions[currentOption - step];
         if (!neighbour) return;
@@ -1561,11 +1769,7 @@ function HomeBalanceTimeline({
   const periodDragGestures = useMemo(() => {
     const activeIndex = () =>
       Math.max(
-        periodOptions.findIndex((option) =>
-          range === 'month'
-            ? option.anchorMonth === anchorMonth
-            : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
-        ),
+        periodOptions.findIndex((option) => sparkPeriodMatches(range, option.anchorMonth, anchorMonth)),
         0,
       );
     const targetOption = (translationX: number) => {
@@ -1576,34 +1780,93 @@ function HomeBalanceTimeline({
       if (!nextOption || nextOption.label === previousOption?.label) return null;
       return { nextOption, previousIndex, target };
     };
-    const settleChartDrag = (slideCommitted = false) => {
-      chartDragX.set(withSpring(0, CHART_SLIDE_SPRING));
-      if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
-      // A committed slide releases the clip from the outgoing chart's exit callback; this is only a fallback.
-      chartClipTimerRef.current = setTimeout(releaseChartClip, slideCommitted ? CHART_SLIDE_MS * 4 : CHART_SLIDE_MS + 60);
+    const showNeighbor = (side: 'newer' | 'older' | null) => {
+      if (neighborSideRef.current === side) return;
+      neighborSideRef.current = side;
+      if (side) {
+        neighborDrawProgress.set(1);
+        const nextPoints = side === 'older' ? olderPoints : newerPoints;
+        setFrozenNeighbor(
+          nextPoints
+            ? { anchored: side === 'older' ? olderAnchored : newerAnchored, points: nextPoints }
+            : null,
+        );
+      } else {
+        setFrozenNeighbor(null);
+      }
+      setSlideNeighbor(side);
     };
-    const commitStep = (translationX: number, drawDelayMs: number) => {
-      if (periodDragCommitted.get()) return;
+    const clearSlideChrome = () => {
+      slideAnimatingRef.current = false;
+      showNeighbor(null);
+      setChartClipped(false);
+    };
+    const settleChartDrag = () => {
+      slideAnimatingRef.current = false;
+      chartDragX.set(
+        withTiming(0, { duration: CHART_SLIDE_MS, easing: CHART_SLIDE_EASE }, (finished) => {
+          if (!finished) return;
+          chartSlideDirection.set(0);
+          runOnJS(clearSlideChrome)();
+        }),
+      );
+    };
+    const followFinger = (translationX: number) => {
+      if (periodDragCommitted.get() || slideAnimatingRef.current) return;
       const step = targetOption(translationX);
-      // Follow the finger until the step commits; rubber-band at the data edges.
+      // Follow the finger for the whole drag; rubber-band at the data edges.
       chartDragX.set(step ? translationX : translationX * CHART_EDGE_RESISTANCE);
-      if (Math.abs(translationX) < PERIOD_DRAG_STEP_PX) return;
-      periodDragCommitted.set(true);
-      if (!step) {
+      if (!step || translationX === 0) {
+        chartSlideDirection.set(0);
+        showNeighbor(null);
+        return;
+      }
+      chartSlideDirection.set(translationX > 0 ? 1 : -1);
+      showNeighbor(translationX > 0 ? 'older' : 'newer');
+    };
+    const finishDrag = (translationX: number) => {
+      if (periodDragCommitted.get() || slideAnimatingRef.current) return;
+      const step = targetOption(translationX);
+      if (!step || Math.abs(translationX) < PERIOD_DRAG_STEP_PX) {
         settleChartDrag();
         return;
       }
+      periodDragCommitted.set(true);
+      slideAnimatingRef.current = true;
+      const slide = translationX > 0 ? 1 : -1;
+      chartSlideDirection.set(slide);
+      showNeighbor(slide > 0 ? 'older' : 'newer');
       // Options are newest first: dragging left moves to newer periods.
       periodReelDirection.set(step.target < step.previousIndex ? 1 : -1);
       setPeriodReelId((id) => id + 1);
-      chartSlideDirection.set(translationX > 0 ? 1 : -1);
-      slideDrawDelayMsRef.current = drawDelayMs;
-      chartSlidePendingRef.current = true;
-      setChartSlideSwipe(true);
-      onSelectAnchor(step.nextOption.anchorMonth);
-      settleChartDrag(true);
+      setChartClipped(true);
+      swipeDrawFinished.set(0);
+      neighborDrawProgress.set(0);
+      neighborDrawProgress.set(
+        withTiming(1, { duration: HISTORY_DRAW_MS, easing: LINE_EASE }, (finished) => {
+          if (!finished) return;
+          swipeDrawFinished.set(1);
+          if (swipeDrawLive.get() !== 1) return;
+          swipeDrawLive.set(0);
+          historyProgress.set(1);
+          chromeOpacity.set(1);
+          runOnJS(revealSwipeDraw)();
+        }),
+      );
+      const landSwipe = () => {
+        pendingSwipeLandRef.current = true;
+        swipeEntranceActiveRef.current = true;
+        setSwipeLanded(true);
+        onSelectAnchor(step.nextOption.anchorMonth);
+      };
+      chartDragX.set(
+        withTiming(slide * chartSlideWidth.get(), { duration: CHART_SLIDE_MS, easing: CHART_SLIDE_EASE }, (finished) => {
+          if (!finished) return;
+          runOnJS(landSwipe)();
+        }),
+      );
     };
-    const buildStepGesture = (drawDelayMs = 0) =>
+    const buildStepGesture = () =>
       Gesture.Pan()
         .activeOffsetX([-PERIOD_DRAG_STEP_PX / 4, PERIOD_DRAG_STEP_PX / 4])
         .failOffsetY([-12, 12])
@@ -1611,13 +1874,13 @@ function HomeBalanceTimeline({
         .onStart(() => {
           periodDragStartIndex.set(activeIndex());
           periodDragCommitted.set(false);
-          if (chartClipTimerRef.current) clearTimeout(chartClipTimerRef.current);
+          slideAnimatingRef.current = false;
           setChartClipped(true);
         })
-        .onUpdate((event) => commitStep(event.translationX, drawDelayMs))
-        .onEnd((event) => commitStep(event.translationX, drawDelayMs))
+        .onUpdate((event) => followFinger(event.translationX))
+        .onEnd((event) => finishDrag(event.translationX))
         .onFinalize(() => {
-          if (!periodDragCommitted.get()) settleChartDrag();
+          if (!periodDragCommitted.get() && !slideAnimatingRef.current) settleChartDrag();
         });
     return {
       // Gesture callbacks run on touch, after render.
@@ -1629,26 +1892,31 @@ function HomeBalanceTimeline({
       // eslint-disable-next-line react-hooks/refs
       chip: buildStepGesture(),
       // eslint-disable-next-line react-hooks/refs
-      dots: buildStepGesture(DOT_SLIDE_DRAW_DELAY_MS),
+      dots: buildStepGesture(),
     };
   }, [
     anchorMonth,
     chartDragX,
     chartSlideDirection,
+    chartSlideWidth,
+    chromeOpacity,
+    historyProgress,
+    neighborDrawProgress,
+    newerAnchored,
+    newerPoints,
+    olderAnchored,
+    olderPoints,
     onSelectAnchor,
     periodDragCommitted,
     periodDragStartIndex,
     periodOptions,
     periodReelDirection,
     range,
-    releaseChartClip,
+    swipeDrawFinished,
+    swipeDrawLive,
   ]);
   const periodDotIndex = Math.max(
-    periodOptions.findIndex((option) =>
-      range === 'month'
-        ? option.anchorMonth === anchorMonth
-        : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4),
-    ),
+    periodOptions.findIndex((option) => sparkPeriodMatches(range, option.anchorMonth, anchorMonth)),
     0,
   );
   const periodDotCount = Math.min(periodOptions.length, 5);
@@ -1730,6 +1998,30 @@ function HomeBalanceTimeline({
   useEffect(() => {
     scrubIndexRef.current = null;
   }, [rangeKey]);
+  useLayoutEffect(() => {
+    chartSlideWidth.set(Math.max(viewport, 1));
+  }, [chartSlideWidth, viewport]);
+  useLayoutEffect(() => {
+    if (!pendingSwipeLandRef.current) return;
+    pendingSwipeLandRef.current = false;
+    slideAnimatingRef.current = false;
+    historyProgress.set(neighborDrawProgress.get());
+    chartDragX.set(0);
+    chartSlideDirection.set(0);
+    neighborSideRef.current = null;
+    setSlideNeighbor(null);
+    setFrozenNeighbor(null);
+    setChartClipped(false);
+    if (swipeDrawFinished.get() === 1) {
+      swipeDrawLive.set(0);
+      historyProgress.set(1);
+      chromeOpacity.set(1);
+      queueMicrotask(revealSwipeDraw);
+      return;
+    }
+    swipeDrawLive.set(1);
+    chromeOpacity.set(0);
+  }, [chartDragX, chartSlideDirection, chromeOpacity, historyProgress, neighborDrawProgress, rangeKey, swipeDrawFinished, swipeDrawLive]);
 
   return (
     <View style={styles.timeline}>
@@ -1760,7 +2052,7 @@ function HomeBalanceTimeline({
           <GestureDetector gesture={periodDragGestures.chip}>
             <Pressable
               accessibilityHint="Drag left or right to change period"
-              accessibilityLabel={range === 'month' ? 'Select month' : 'Select year'}
+              accessibilityLabel={`Select ${sparkRangeNoun(range)}`}
               onPress={openPeriodPicker}
               style={[styles.chip, styles.chipOn, styles.sparkNavChip]}
             >
@@ -1779,17 +2071,17 @@ function HomeBalanceTimeline({
       ) : null}
       {points.length > 0 ? (
       <View collapsable={false} style={chartClipped && styles.sparkChartClip}>
-      <Reanimated.View style={chartDragStyle}>
-      <Reanimated.View
-        entering={chartSlideEntering(chartSlideDirection)}
-        exiting={chartSlideExiting(chartSlideDirection, releaseChartClip)}
-        key={rangeKey}
-      >
-      <View onTouchMove={handleChartTouchMove} onTouchStart={handleChartTouchStart}>
       <GestureDetector gesture={chartGesture}>
+      <View
+        collapsable={false}
+        onLayout={(event) => setViewport(event.nativeEvent.layout.width)}
+        onTouchMove={handleChartTouchMove}
+        onTouchStart={handleChartTouchStart}
+        style={[styles.sparkChart, { height }]}
+      >
+      <Reanimated.View style={chartDragStyle}>
         <View
           collapsable={false}
-          onLayout={(event) => setViewport(event.nativeEvent.layout.width)}
           style={styles.sparkChart}
         >
           <Svg height={height} width={chartWidth}>
@@ -2053,19 +2345,27 @@ function HomeBalanceTimeline({
             );
           })() : null}
         </View>
-      </GestureDetector>
+      </Reanimated.View>
+      {slideNeighbor && (frozenNeighbor?.points ?? (slideNeighbor === 'older' ? olderPoints : newerPoints)) ? (
+        <Reanimated.View pointerEvents="none" style={[styles.sparkChartNeighbor, neighborDragStyle]}>
+          <PeriodChartPreview
+            balancesAnchored={frozenNeighbor?.anchored ?? (slideNeighbor === 'older' ? olderAnchored : newerAnchored)}
+            drawProgress={neighborDrawProgress}
+            points={frozenNeighbor?.points ?? (slideNeighbor === 'older' ? olderPoints : newerPoints) ?? []}
+            range={range}
+            viewport={viewport}
+          />
+        </Reanimated.View>
+      ) : null}
       </View>
-      </Reanimated.View>
-      </Reanimated.View>
+      </GestureDetector>
       </View>
       ) : null}
       {periodDotCount > 1 ? (
         <GestureDetector gesture={periodDragGestures.dots}>
           <View
-            accessibilityHint={
-              range === 'month' ? 'Swipe left or right to change month' : 'Swipe left or right to change year'
-            }
-            accessibilityLabel={range === 'month' ? 'Month navigation' : 'Year navigation'}
+            accessibilityHint={`Swipe left or right to change ${sparkRangeNoun(range)}`}
+            accessibilityLabel={`${sparkRangeNoun(range)[0]!.toUpperCase()}${sparkRangeNoun(range).slice(1)} navigation`}
             collapsable={false}
             style={[styles.dayDetailDots, styles.sparkMonthDots]}
           >
@@ -2122,10 +2422,7 @@ function HomeBalanceTimeline({
           >
             <ScrollView showsVerticalScrollIndicator={false} style={styles.periodPickerList}>
               {periodOptions.map((option) => {
-                const active =
-                  range === 'month'
-                    ? option.anchorMonth === anchorMonth
-                    : option.anchorMonth.slice(0, 4) === anchorMonth.slice(0, 4);
+                const active = sparkPeriodMatches(range, option.anchorMonth, anchorMonth);
                 return (
                   <Pressable
                     key={option.anchorMonth}
@@ -2369,49 +2666,10 @@ const DAY_DETAIL_SPIN_EASE = Easing.bezier(0.215, 0.61, 0.355, 1);
 
 const CHART_SLIDE_MS = 320;
 /** Extra delay before the incoming line draws in on dot-strip swipes, so it begins once the chart has entered view. */
-const DOT_SLIDE_DRAW_DELAY_MS = 180;
-/** Share of the chart card that must be on screen before a swiped period's line draws in. */
-const BALANCE_SLIDE_DRAW_VISIBLE_RATIO = 0.75;
 const CHART_SLIDE_EASE = Easing.out(Easing.cubic);
 const LINE_EASE = Easing.bezier(0.04, 0.0, 0.02, 1);
-const CHART_SLIDE_SPRING = { dampingRatio: 1, duration: CHART_SLIDE_MS };
 /** Fraction of finger travel the chart follows when there is no period to swipe to. */
 const CHART_EDGE_RESISTANCE = 0.3;
-
-function chartSlideEntering(direction: SharedValue<number>) {
-  return (values: EntryAnimationsValues) => {
-    'worklet';
-    const slide = direction.get();
-    const duration = slide === 0 ? 0 : CHART_SLIDE_MS;
-    return {
-      initialValues: { opacity: slide === 0 ? 1 : 0.4, transform: [{ translateX: -slide * values.targetWidth }] },
-      animations: {
-        opacity: withTiming(1, { duration, easing: CHART_SLIDE_EASE }),
-        transform: [{ translateX: withTiming(0, { duration, easing: CHART_SLIDE_EASE }) }],
-      },
-    };
-  };
-}
-
-/** `onSlideOut` runs once the outgoing chart has fully left, so the clip is only released after it is gone. */
-function chartSlideExiting(direction: SharedValue<number>, onSlideOut: () => void) {
-  return (values: ExitAnimationsValues) => {
-    'worklet';
-    const slide = direction.get();
-    const duration = slide === 0 ? 0 : CHART_SLIDE_MS;
-    return {
-      initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
-      animations: {
-        opacity: withTiming(slide === 0 ? 0 : 0.4, { duration, easing: CHART_SLIDE_EASE }),
-        transform: [{ translateX: withTiming(slide * values.currentWidth, { duration, easing: CHART_SLIDE_EASE }) }],
-      },
-      callback: () => {
-        'worklet';
-        if (slide !== 0) runOnJS(onSlideOut)();
-      },
-    };
-  };
-}
 
 function periodReelEntering(direction: SharedValue<number>) {
   return () => {
@@ -2913,6 +3171,7 @@ const styles = StyleSheet.create({
   },
   sparkStartLabelNegative: { color: colors.coral },
   sparkChart: { alignSelf: 'stretch', marginRight: 4, overflow: 'visible', position: 'relative' },
+  sparkChartNeighbor: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   sparkChartClip: { overflow: 'hidden' },
   sparkUnanchoredLink: { alignSelf: 'flex-start', marginTop: 6, paddingVertical: 4 },
   sparkUnanchoredText: { color: colors.lavender, fontFamily: fonts.semibold, fontSize: 12 },

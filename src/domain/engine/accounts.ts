@@ -202,6 +202,80 @@ export function balanceAt(ledger: Ledger, accountId: string, date: string): numb
 }
 
 /**
+ * Same rules as `balanceAt`, for dates already sorted oldest → newest.
+ * Indexes the account once and walks the dates forward instead of rescanning the ledger per day.
+ */
+export function balancesOnDates(ledger: Ledger, accountId: string, dates: string[]): (number | null)[] {
+  const account = ledger.accounts.find((item) => item.id === accountId);
+  if (!account) return dates.map(() => null);
+  if (dates.length === 0) return [];
+
+  const liability = LIABILITY_TYPES.has(account.type);
+  const transactions = ledger.transactions
+    .filter((item) => item.accountId === accountId)
+    .sort((left, right) => left.date.localeCompare(right.date));
+  const anchors = ledger.accountBalances
+    .filter((item) => item.accountId === accountId)
+    .sort((left, right) => left.date.localeCompare(right.date));
+  const signed = (transaction: Transaction) => signedAmount(transaction, liability);
+
+  let txPtr = 0;
+  const skipTxsThrough = (date: string) => {
+    while (txPtr < transactions.length && transactions[txPtr]!.date <= date) txPtr += 1;
+  };
+  const addTxsThrough = (date: string, value: number) => {
+    let next = value;
+    while (txPtr < transactions.length && transactions[txPtr]!.date <= date) {
+      next += signed(transactions[txPtr]!);
+      txPtr += 1;
+    }
+    return next;
+  };
+
+  const firstDate = dates[0]!;
+  let value: number;
+  if (anchors.length > 0) {
+    const before = anchors.filter((item) => item.date <= firstDate).at(-1);
+    if (before) {
+      skipTxsThrough(before.date);
+      value = addTxsThrough(firstDate, before.balance);
+    } else {
+      const after = anchors[0]!;
+      value = after.balance;
+      for (const transaction of transactions) {
+        if (transaction.date > firstDate && transaction.date <= after.date) value -= signed(transaction);
+      }
+      skipTxsThrough(firstDate);
+    }
+  } else if (account.sourceIds && transactions.length > 0) {
+    value = addTxsThrough(firstDate, 0);
+  } else {
+    value = account.balancePence;
+  }
+
+  const balances = [value];
+  let anchorPtr = 0;
+  while (anchorPtr < anchors.length && anchors[anchorPtr]!.date <= firstDate) anchorPtr += 1;
+
+  for (let index = 1; index < dates.length; index += 1) {
+    const date = dates[index]!;
+    const crossedAnchor = anchorPtr < anchors.length && anchors[anchorPtr]!.date <= date;
+    if (crossedAnchor) {
+      while (anchorPtr < anchors.length && anchors[anchorPtr]!.date <= date) anchorPtr += 1;
+      const anchor = anchors[anchorPtr - 1]!;
+      txPtr = 0;
+      skipTxsThrough(anchor.date);
+      value = addTxsThrough(date, anchor.balance);
+    } else if (anchors.length > 0 || (account.sourceIds && transactions.length > 0)) {
+      value = addTxsThrough(date, value);
+    }
+    balances.push(value);
+  }
+
+  return balances;
+}
+
+/**
  * Drop anchors / source-fed accounts whose sources are gone, refresh their latest balance, and flag
  * source-fed accounts with no absolute balance at all (their history is only a relative shape).
  */
