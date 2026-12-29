@@ -10,6 +10,15 @@ export function iconForSpendLabel(label: string): SpendIconName {
   return iconForCategoryKey(category);
 }
 
+/** Layers is the live grouped-category glyph. Swap GROUPED_CATEGORY_ICON to GROUPED_CATEGORY_ICON_FOLDER to use folder. */
+export const GROUPED_CATEGORY_ICON_FOLDER: SpendIconName = 'folder-outline';
+export const GROUPED_CATEGORY_ICON_LAYERS: SpendIconName = 'layers-outline';
+export const GROUPED_CATEGORY_ICON: SpendIconName = GROUPED_CATEGORY_ICON_LAYERS;
+
+export function iconForGroupedCategory(): SpendIconName {
+  return GROUPED_CATEGORY_ICON;
+}
+
 /** Ionicons glyph for a spending category bucket. */
 export function iconForCategoryKey(key: string): SpendIconName {
   if (key === 'essentials') return 'basket-outline';

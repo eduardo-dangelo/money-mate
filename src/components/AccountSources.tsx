@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeInRight } from 'react-native-reanimated';
 import type { DocumentType, Ledger } from '../domain/types';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { BankLogo } from './BankLogo';
 import { Reveal } from './StaggerEnter';
-import { IconBubble } from './ui';
+import { HighlightPressable, IconBubble } from './ui';
 
 /** Soft horizontal cascade for the logo chip row (mirrors StaggerEnter, from the right). */
 const CHIP_ENTER_MS = 360;
@@ -104,9 +104,9 @@ export function AccountSourcesChips({
             .easing(Easing.out(Easing.cubic))
             .withInitialValues({ opacity: 0, translateX: CHIP_SLIDE_X })}
         >
-          <Pressable onPress={onPress}>
+          <HighlightPressable onPress={onPress}>
             <AccountSourceIcon item={item} />
-          </Pressable>
+          </HighlightPressable>
         </Animated.View>
       ))}
     </View>
@@ -147,9 +147,13 @@ function AccountSourcesSection({
           );
         }
         return (
-          <Pressable key={item.id} onPress={() => onOpenFile(item.documentId!)} style={styles.rowWrap}>
+          <HighlightPressable
+            key={item.id}
+            onPress={() => onOpenFile(item.documentId!)}
+            style={styles.rowWrap}
+          >
             {row}
-          </Pressable>
+          </HighlightPressable>
         );
       })}
     </Reveal>

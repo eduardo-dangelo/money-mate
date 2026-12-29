@@ -109,6 +109,7 @@ export function ProjectionCard({
                 color={tone}
                 durationMs={SLOT_MS}
                 easing={SLOT_EASE}
+                fitToWidth
                 fontFamily={fonts.hero}
                 fontSize={32}
                 playId={slotPlayId}

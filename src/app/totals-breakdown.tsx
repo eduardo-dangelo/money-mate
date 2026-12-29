@@ -6,7 +6,7 @@ import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SlotMachineNumber } from '../components/SlotMachineNumber';
 import { Reveal, RevealScrollView } from '../components/StaggerEnter';
-import { Card, Money } from '../components/ui';
+import { Card, HighlightPressable, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName, monthKey } from '../domain/dates';
 import { buildDataTable, type DataTableBlock } from '../domain/engine/dataTable';
@@ -138,10 +138,11 @@ export default function TotalsBreakdownScreen() {
 
       <Text style={styles.section}>How totals are worked out</Text>
       <Text style={styles.body}>
-        We add up income and spending across every account for the period you picked on Snapshot. Leftover is total in minus total out — not an
-        average. Own transfers, savings and investment moves, and card repayments stay out of spending.
+        We add money that entered or left current, savings, and investment accounts on the date the bank posted it. Total out includes card
+        repayments in the month they left the bank, and skips card purchases until then. Leftover is the cash balance at the end of the period
+        minus the cash balance at the close of the day before it.
       </Text>
-      <Text style={styles.formula}>Leftover = total in − total out</Text>
+      <Text style={styles.formula}>Leftover = closing cash − opening cash</Text>
 
       <Text style={styles.section}>Numbers we used</Text>
       <View style={styles.statRow}>
@@ -175,7 +176,7 @@ export default function TotalsBreakdownScreen() {
       </View>
 
       <Text style={styles.section}>By account</Text>
-      <Text style={styles.body}>Income, spending, and leftover for each account that moved money in this period:</Text>
+      <Text style={styles.body}>Posted money in, money out, and leftover for each bank, savings, or investment account that moved money in this period:</Text>
       {breakdown.accounts.length === 0 ? (
         <Text style={styles.body}>No account activity in this period yet.</Text>
       ) : (
@@ -206,7 +207,8 @@ export default function TotalsBreakdownScreen() {
 
       <Text style={styles.section}>Spending by category</Text>
       <Text style={styles.body}>
-        Every spending category in this period, with its share of total out. Bars are scaled against the largest category.
+        Spending categories in this period, including card purchases. These stay on purchase spend, so they can differ from posted Total out.
+        Bars are scaled against the largest category.
       </Text>
       {breakdown.categories.length === 0 ? (
         <Text style={styles.body}>No spending categories in this period yet.</Text>
@@ -218,7 +220,7 @@ export default function TotalsBreakdownScreen() {
               <View style={styles.categoryTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.statLabel}>{item.label}</Text>
-                  <Text style={styles.accountType}>{Math.round(item.share * 100)}% of total out</Text>
+                  <Text style={styles.accountType}>{Math.round(item.share * 100)}% of spending</Text>
                 </View>
                 <Money amount={item.amountPence} size={15} />
               </View>
@@ -256,7 +258,7 @@ export default function TotalsBreakdownScreen() {
       )}
 
       <Text style={styles.section}>Month-by-month</Text>
-      <Text style={styles.body}>Income, spending, and leftover for each month in the window — oldest first.</Text>
+      <Text style={styles.body}>Posted money in, money out, and leftover for each month in the window — oldest first.</Text>
       {breakdown.monthly.length === 0 ? (
         <Text style={styles.body}>No months on file yet.</Text>
       ) : (
@@ -316,10 +318,10 @@ function TotalsPivotTable({
           const isCollapsed = collapsed[key];
           return (
             <View key={key}>
-              <Pressable onPress={() => onToggle(key)} style={styles.blockHead}>
+              <HighlightPressable onPress={() => onToggle(key)} style={styles.blockHead}>
                 <Text style={styles.blockTitle}>{block.title}</Text>
                 <Ionicons color={colors.muted} name={isCollapsed ? 'chevron-down' : 'chevron-up'} size={16} />
-              </Pressable>
+              </HighlightPressable>
               {isCollapsed
                 ? null
                 : block.rows.map((row) => (

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -17,6 +17,18 @@ const DEFAULT_ROLL_DURATION_MS = 3500;
 const DEFAULT_DIGIT_STAGGER_MS = 180;
 const DEFAULT_SPINS = 1;
 const DEFAULT_EASE = Easing.bezier(0.45, 0.02, 0.2, 1);
+function isSlotDigit(char: string): boolean {
+  return char !== '.' && char !== '-' && char !== ',' && char !== '£' && Number.isFinite(Number(char));
+}
+
+function fittedSlotFontSize(fontSize: number, naturalWidth: number, availableWidth: number): number {
+  if (availableWidth <= 0 || naturalWidth <= availableWidth) return fontSize;
+  return Math.max(1, (fontSize * availableWidth) / naturalWidth);
+}
+
+function mutedSuffixSize(fontSize: number, fitted: boolean): number {
+  return Math.max(fitted ? 8 : 11, Math.round(fontSize * 0.38));
+}
 
 function SlotDigit({
   digit,
@@ -135,6 +147,7 @@ export function SlotMachineNumber({
   style,
   suffix,
   suffixMuted = false,
+  fitToWidth = false,
   text,
   durationMs = DEFAULT_ROLL_DURATION_MS,
   staggerMs = DEFAULT_DIGIT_STAGGER_MS,
@@ -156,6 +169,8 @@ export function SlotMachineNumber({
   suffix?: string;
   /** Smaller, faded muted-gray suffix (e.g. `/m`) — static, not part of the digit roll. */
   suffixMuted?: boolean;
+  /** Shrink the figure so it stays inside the card column. Off for chart labels. */
+  fitToWidth?: boolean;
   /** When set, rendered instead of `value.toFixed(decimals)` (supports £, commas, etc.). */
   text?: string;
   durationMs?: number;
@@ -167,10 +182,15 @@ export function SlotMachineNumber({
   onSettled?: () => void;
 }) {
   const chars = (text ?? (value ?? 0).toFixed(decimals)).split('');
-  const lineHeight = Math.round(fontSize * 1.15);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const [naturalWidth, setNaturalWidth] = useState(0);
+  const fittedFontSize = fitToWidth ? fittedSlotFontSize(fontSize, naturalWidth, availableWidth) : fontSize;
+  const fitted = fittedFontSize < fontSize;
+  const lineHeight = Math.round(fittedFontSize * 1.15);
+  const measureLineHeight = Math.round(fontSize * 1.15);
   const digitSlots = chars
     .map((char, index) => ({ char, index }))
-    .filter(({ char }) => char !== '.' && char !== '-' && char !== ',' && Number.isFinite(Number(char)));
+    .filter(({ char }) => isSlotDigit(char));
   const lastDigitIndex = digitSlots[digitSlots.length - 1]?.index ?? -1;
 
   useEffect(() => {
@@ -178,14 +198,23 @@ export function SlotMachineNumber({
     if (digitSlots.length === 0) onSettled?.();
   }, [digitSlots.length, onSettled, playId]);
 
-  return (
-    <View style={[styles.row, style]}>
+  const onFitLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    setAvailableWidth((current) => (current === nextWidth ? current : nextWidth));
+  };
+  const onNaturalLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    setNaturalWidth((current) => (current === nextWidth ? current : nextWidth));
+  };
+
+  const figure = (
+    <View style={fitToWidth ? styles.row : [styles.row, style]}>
       {chars.map((char, index) => {
         if (char === '.' || char === '-' || char === ',' || char === '£') {
           return (
             <Text
               key={`s-${index}`}
-              style={[styles.digit, { color, fontFamily, fontSize, height: lineHeight, lineHeight }]}
+              style={[styles.digit, { color, fontFamily, fontSize: fittedFontSize, height: lineHeight, lineHeight }]}
             >
               {char}
             </Text>
@@ -196,7 +225,7 @@ export function SlotMachineNumber({
           return (
             <Text
               key={`s-${index}`}
-              style={[styles.digit, { color, fontFamily, fontSize, height: lineHeight, lineHeight }]}
+              style={[styles.digit, { color, fontFamily, fontSize: fittedFontSize, height: lineHeight, lineHeight }]}
             >
               {char}
             </Text>
@@ -214,7 +243,7 @@ export function SlotMachineNumber({
             durationMs={durationMs}
             easing={easing}
             fontFamily={fontFamily}
-            fontSize={fontSize}
+            fontSize={fittedFontSize}
             lineHeight={lineHeight}
             onComplete={index === lastDigitIndex ? onSettled : undefined}
             playId={playId}
@@ -231,11 +260,11 @@ export function SlotMachineNumber({
               ? {
                   color: colors.muted,
                   fontFamily: fonts.body,
-                  fontSize: Math.max(11, Math.round(fontSize * 0.38)),
+                  fontSize: fitToWidth ? mutedSuffixSize(fittedFontSize, fitted) : Math.max(11, Math.round(fontSize * 0.38)),
                   marginLeft: 4,
                   opacity: 0.55,
                 }
-              : { color, fontFamily, fontSize, lineHeight },
+              : { color, fontFamily, fontSize: fittedFontSize, lineHeight },
           ]}
         >
           {suffix}
@@ -243,9 +272,51 @@ export function SlotMachineNumber({
       ) : null}
     </View>
   );
+
+  if (!fitToWidth) return figure;
+
+  return (
+    <View onLayout={onFitLayout} style={[styles.fit, style]}>
+      <View pointerEvents="none" style={styles.measure} onLayout={onNaturalLayout}>
+        {chars.map((char, index) =>
+          isSlotDigit(char) ? (
+            <View key={`m-${index}`} style={{ height: measureLineHeight, width: fontSize * 0.62 }} />
+          ) : (
+            <Text
+              key={`m-${index}`}
+              style={[styles.digit, { color, fontFamily, fontSize, height: measureLineHeight, lineHeight: measureLineHeight }]}
+            >
+              {char}
+            </Text>
+          ),
+        )}
+        {suffix ? (
+          <Text
+            style={[
+              styles.suffix,
+              suffixMuted
+                ? {
+                    color: colors.muted,
+                    fontFamily: fonts.body,
+                    fontSize: mutedSuffixSize(fontSize, false),
+                    marginLeft: 4,
+                    opacity: 0.55,
+                  }
+                : { color, fontFamily, fontSize, lineHeight: measureLineHeight },
+            ]}
+          >
+            {suffix}
+          </Text>
+        ) : null}
+      </View>
+      {figure}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  fit: { maxWidth: '100%', overflow: 'hidden' },
+  measure: { flexDirection: 'row', left: 0, opacity: 0, position: 'absolute', top: 0 },
   /** Baseline so a muted period suffix sits on the number’s text line, not vertically centered. */
   row: { alignItems: 'baseline', flexDirection: 'row' },
   digitWindow: { overflow: 'hidden' },

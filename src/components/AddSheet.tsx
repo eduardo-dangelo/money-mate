@@ -7,7 +7,7 @@ import { OPEN_BANKING_SAMPLES } from '../data/openBankingSamples';
 import { useAddFiles } from '../hooks/useAddFiles';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
-import { Sheet } from './ui';
+import { HighlightPressable, Sheet } from './ui';
 
 type Props = {
   visible: boolean;
@@ -115,20 +115,20 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
           {loading ? 'Loading sample…' : 'Pick a dataset to load. Bank connections in a group stay separate.'}
         </Text>
         <View style={styles.sampleGroup}>
-          <Pressable disabled={loading} onPress={() => void pickOpenBankingGroup()}>
+          <HighlightPressable disabled={loading} onPress={() => void pickOpenBankingGroup()}>
             <Text style={styles.sampleGroupTitle}>John Doe sample data</Text>
             <Text style={styles.sampleChoiceBody}>Load every bank in this group together. Each stays its own account.</Text>
-          </Pressable>
+          </HighlightPressable>
           {OPEN_BANKING_SAMPLES.map((sample) => (
             <View key={sample.id} style={styles.sampleSubChoice}>
-              <Pressable
+              <HighlightPressable
                 disabled={loading || !sample.file}
                 onPress={() => void pickOpenBankingSample(sample.id)}
-                style={!sample.file && styles.sampleDisabled}
+                style={!sample.file ? styles.sampleDisabled : undefined}
               >
                 <Text style={styles.sampleChoiceTitle}>{sample.title}</Text>
                 <Text style={styles.sampleChoiceBody}>{sample.body}</Text>
-              </Pressable>
+              </HighlightPressable>
               {__DEV__ && sample.file ? (
                 <Pressable
                   onPress={() => {
@@ -142,18 +142,30 @@ export function AddSheet({ visible, onClose, samplesOnly = false }: Props) {
             </View>
           ))}
         </View>
-        <Pressable disabled={loading} onPress={() => void pickSample('one_bank')} style={styles.sampleChoice}>
+        <HighlightPressable
+          disabled={loading}
+          onPress={() => void pickSample('one_bank')}
+          style={styles.sampleChoice}
+        >
           <Text style={styles.sampleChoiceTitle}>One bank</Text>
           <Text style={styles.sampleChoiceBody}>Monzo only — six CSV statements. FU runway under a month.</Text>
-        </Pressable>
-        <Pressable disabled={loading} onPress={() => void pickSample('several_banks')} style={styles.sampleChoice}>
+        </HighlightPressable>
+        <HighlightPressable
+          disabled={loading}
+          onPress={() => void pickSample('several_banks')}
+          style={styles.sampleChoice}
+        >
           <Text style={styles.sampleChoiceTitle}>Several banks</Text>
           <Text style={styles.sampleChoiceBody}>Monzo, Revolut and NatWest with transfers between them.</Text>
-        </Pressable>
-        <Pressable disabled={loading} onPress={() => void pickSample('full')} style={styles.sampleChoice}>
+        </HighlightPressable>
+        <HighlightPressable
+          disabled={loading}
+          onPress={() => void pickSample('full')}
+          style={styles.sampleChoice}
+        >
           <Text style={styles.sampleChoiceTitle}>Banks plus cards & mortgage</Text>
           <Text style={styles.sampleChoiceBody}>All three banks, Barclaycard, Amex, Black Horse and a NatWest mortgage.</Text>
-        </Pressable>
+        </HighlightPressable>
       </Sheet>
     </>
   );
@@ -175,7 +187,11 @@ function Row({
   badge?: string;
 }) {
   return (
-    <Pressable disabled={disabled} onPress={onPress} style={[styles.row, disabled && styles.rowDisabled]}>
+    <HighlightPressable
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.row, disabled && styles.rowDisabled]}
+    >
       <View style={styles.iconWrap}>
         <Ionicons color={colors.lavender} name={icon} size={20} />
       </View>
@@ -191,7 +207,7 @@ function Row({
         <Text style={styles.rowBody}>{description}</Text>
       </View>
       {disabled ? null : <Ionicons color={colors.muted} name="chevron-forward" size={18} />}
-    </Pressable>
+    </HighlightPressable>
   );
 }
 

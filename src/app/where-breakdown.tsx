@@ -5,10 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { iconForCategoryKey, iconForSpendLabel } from '../components/spendIcons';
-import { IconBubble, Money } from '../components/ui';
+import { HighlightPressable, IconBubble, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
 import { formatMonthName, monthKey } from '../domain/dates';
-import { isSpending, txsInMonths } from '../domain/engine/analysis';
+import { isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../domain/engine/analysis';
 import { topMerchantsForPeriod } from '../domain/engine/averages';
 import { listMonths } from '../domain/engine/snapshot';
 import { buildTotalsForPeriod } from '../domain/engine/totalsPeriod';
@@ -44,6 +44,10 @@ export default function WhereBreakdownScreen() {
   const resolvedPeriod = period === 'all' || availableYears.includes(period) ? period : fallbackYear;
 
   const totals = useMemo(() => buildTotalsForPeriod(ledger, asOfISO, resolvedPeriod), [asOfISO, ledger, resolvedPeriod]);
+  const spendingPence = useMemo(
+    () => roundHalfUpPounds(sumSpending(txsInMonths(ledger, totals.months))),
+    [ledger, totals.months],
+  );
   const periodTitle = resolvedPeriod === 'all' ? 'All time' : resolvedPeriod;
   const merchants = useMemo(
     () => topMerchantsForPeriod(ledger, totals.months, null, null),
@@ -83,7 +87,7 @@ export default function WhereBreakdownScreen() {
       </Text>
 
       <Reveal style={styles.hero}>
-        <Text style={styles.heroScore}>{formatGBP(totals.spendingPence)}</Text>
+        <Text style={styles.heroScore}>{formatGBP(spendingPence)}</Text>
         <Text style={styles.heroOutOf}>total spent · {periodTitle}</Text>
         <Text style={styles.heroSentence}>
           {merchants.length} places · {totals.monthCount} months ({windowLabel}).
@@ -100,7 +104,7 @@ export default function WhereBreakdownScreen() {
         merchants.map((item) => {
           const barWidth = Math.round((item.amount / maxMerchant) * 100);
           return (
-            <Pressable
+            <HighlightPressable
               key={item.key}
               onPress={() => router.push(`/merchant/${encodeURIComponent(item.key)}`)}
               style={styles.categoryRow}
@@ -118,7 +122,7 @@ export default function WhereBreakdownScreen() {
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${barWidth}%` }]} />
               </View>
-            </Pressable>
+            </HighlightPressable>
           );
         })
       )}

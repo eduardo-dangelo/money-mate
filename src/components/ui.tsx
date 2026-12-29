@@ -1,9 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors, radii } from '../theme/tokens';
+
+const PRESS_HIGHLIGHT_MS = 180;
+const PRESS_HIGHLIGHT_EASE = Easing.inOut(Easing.quad);
+const PRESS_HIGHLIGHT_CLEAR = 'rgba(196, 181, 253, 0)';
 
 export function AppMark({ size = 36 }: { size?: number }) {
   return (
@@ -15,6 +33,42 @@ export function AppMark({ size = 36 }: { size?: number }) {
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function HighlightPressable({
+  children,
+  disabled,
+  onPressIn,
+  onPressOut,
+  style,
+  ...rest
+}: PressableProps) {
+  const highlight = useSharedValue(0);
+  const highlightStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(highlight.value, [0, 1], [PRESS_HIGHLIGHT_CLEAR, colors.pressed]),
+    borderRadius: 0,
+  }));
+
+  return (
+    <Pressable
+      {...rest}
+      disabled={disabled}
+      onPressIn={(event) => {
+        if (!disabled) {
+          highlight.set(withTiming(1, { duration: PRESS_HIGHLIGHT_MS, easing: PRESS_HIGHLIGHT_EASE }));
+        }
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        highlight.set(withTiming(0, { duration: PRESS_HIGHLIGHT_MS, easing: PRESS_HIGHLIGHT_EASE }));
+        onPressOut?.(event);
+      }}
+      style={style}
+    >
+      <Animated.View pointerEvents="none" style={[styles.pressHighlight, highlightStyle]} />
+      {children as ReactNode}
+    </Pressable>
+  );
 }
 
 export function Money({ amount, size = 16, color = colors.pearl, weight = 'semibold' }: { amount: number; size?: number; color?: string; weight?: 'hero' | 'display' | 'semibold' | 'medium' }) {
@@ -101,6 +155,14 @@ const styles = StyleSheet.create({
     color: colors.pearl,
     fontFamily: fonts.hero,
     letterSpacing: -0.8,
+  },
+  pressHighlight: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    borderRadius: 0,
   },
   card: {
     backgroundColor: colors.card,

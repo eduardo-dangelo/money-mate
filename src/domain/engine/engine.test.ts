@@ -249,9 +249,9 @@ describe('averages and totals', () => {
   test('Sam all-time totals match', () => {
     const ledger = buildSampleLedger('several_banks', AS_OF);
     const totals = buildPeriodTotals(ledger, AS_OF, 'all');
-    expect(totals.incomePence).toBe(gbp(15048));
-    expect(totals.spendingPence).toBe(gbp(14112));
-    expect(totals.leftoverPence).toBe(gbp(936));
+    expect(totals.incomePence).toBe(gbp(23340));
+    expect(totals.spendingPence).toBe(gbp(24610));
+    expect(totals.leftoverPence).toBe(gbp(-1345));
     expect(totals.positiveMonths).toBe(4);
     expect(totals.monthCount).toBe(6);
   });

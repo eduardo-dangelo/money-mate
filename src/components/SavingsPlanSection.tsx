@@ -275,6 +275,7 @@ function RollingAmount({
       color={color}
       durationMs={entrance ? ENTRANCE_MS : ROLL_MS}
       easing={entrance ? ENTRANCE_EASE : ROLL_EASE}
+      fitToWidth
       fontFamily={fontFamily}
       fontSize={fontSize}
       playId={roll.playId}

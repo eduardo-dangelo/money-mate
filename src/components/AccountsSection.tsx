@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AddSheet } from './AddSheet';
-import { Card } from './ui';
+import { Card, HighlightPressable } from './ui';
 import { useLedger } from '../data/LedgerContext';
 import { loadedOpenBankingSamples } from '../data/openBankingSamples';
 import { formatMonthName, monthKey } from '../domain/dates';
@@ -144,7 +144,11 @@ export function AccountsSection() {
               {documents.map((document) => {
                 const count = ledger.transactions.filter((item) => item.documentId === document.id).length;
                 return (
-                  <Pressable key={document.id} onPress={() => router.push(`/file/${document.id}`)} style={styles.row}>
+                  <HighlightPressable
+                    key={document.id}
+                    onPress={() => router.push(`/file/${document.id}`)}
+                    style={styles.row}
+                  >
                     <View style={styles.icon}>
                       <Text style={styles.initials}>{initials(document.filename)}</Text>
                     </View>
@@ -162,7 +166,7 @@ export function AccountsSection() {
                       <Text style={styles.meta}>{document.summaryLabel || `${count} transactions`}</Text>
                     </View>
                     <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-                  </Pressable>
+                  </HighlightPressable>
                 );
               })}
             </View>

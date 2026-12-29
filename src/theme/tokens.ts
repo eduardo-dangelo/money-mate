@@ -14,6 +14,7 @@ export const colors = {
   muted: '#A49DB8',
   track: 'rgba(246, 244, 255, 0.08)',
   inset: 'rgba(246, 244, 255, 0.04)',
+  pressed: 'rgba(196, 181, 253, 0.06)',
 } as const;
 
 export const radii = {
