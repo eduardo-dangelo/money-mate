@@ -14,7 +14,12 @@ import {
 } from '../domain/types';
 import { ingestOpenBankingPayload, manualAgreement, rescanDocument, type IngestDraft } from '../ingest/ingest';
 import { deleteDocumentFile } from './documentStore';
-import { accountHintFromSample, loadedOpenBankingSamples, openBankingSampleById } from './openBankingSamples';
+import {
+  accountHintFromSample,
+  loadedOpenBankingSamples,
+  openBankingSampleById,
+  withSampleStatementCycles,
+} from './openBankingSamples';
 import { loadSamplePreset, type SamplePreset } from './sample';
 import { deleteStoredLedger, loadLedger, saveLedger } from './storage';
 
@@ -72,7 +77,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       .then((stored) => {
         if (!live) return;
         if (stored) {
-          const prepared = prepareLedger(stored, asOfISO);
+          const prepared = withSampleStatementCycles(prepareLedger(stored, asOfISO));
           setLedger(prepared);
           setMonth(listMonths(prepared)[0] ?? null);
         }
@@ -131,28 +136,30 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           ? ledger.connections.filter((connection) => connection.id !== connectionId)
           : [];
         const keptIds = new Set(keptConnections.map((connection) => connection.id));
-        const linked = prepareLedger(
-          linkSource(
-            {
-              ...(keepExisting ? ledger : emptyLedger()),
-              connections: [
-                ...keptConnections,
-                {
-                  ...sample.file.connection,
-                  status: 'connected',
-                  lastSyncedAt: new Date().toISOString(),
-                },
-              ],
-              documents: keepExisting ? ledger.documents.filter((document) => keptIds.has(document.id)) : [],
-              transactions: [
-                ...(keepExisting ? ledger.transactions.filter((transaction) => keptIds.has(transaction.documentId)) : []),
-                ...feed.transactions,
-              ],
-              agreements: keepExisting ? ledger.agreements : [],
-            },
-            { sourceId: connectionId, account: feed.account, anchors: feed.balanceAnchors },
+        const linked = withSampleStatementCycles(
+          prepareLedger(
+            linkSource(
+              {
+                ...(keepExisting ? ledger : emptyLedger()),
+                connections: [
+                  ...keptConnections,
+                  {
+                    ...sample.file.connection,
+                    status: 'connected',
+                    lastSyncedAt: new Date().toISOString(),
+                  },
+                ],
+                documents: keepExisting ? ledger.documents.filter((document) => keptIds.has(document.id)) : [],
+                transactions: [
+                  ...(keepExisting ? ledger.transactions.filter((transaction) => keptIds.has(transaction.documentId)) : []),
+                  ...feed.transactions,
+                ],
+                agreements: keepExisting ? ledger.agreements : [],
+              },
+              { sourceId: connectionId, account: feed.account, anchors: feed.balanceAnchors },
+            ),
+            asOfISO,
           ),
-          asOfISO,
         );
         const next = {
           ...linked,
@@ -199,7 +206,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             anchors: feed.balanceAnchors,
           });
         }
-        const prepared = prepareLedger(linked, asOfISO);
+        const prepared = withSampleStatementCycles(prepareLedger(linked, asOfISO));
         const next = {
           ...prepared,
           connections: prepared.connections.map((connection) => ({
@@ -287,7 +294,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        const prepared = prepareLedger(next, asOfISO);
+        const prepared = withSampleStatementCycles(prepareLedger(next, asOfISO));
         const refreshed = {
           ...prepared,
           connections: prepared.connections.map((connection) => ({

@@ -1,5 +1,5 @@
 import type { AccountHint, BalanceAnchorInput } from '../domain/engine/accounts';
-import type { AccountType, Connection } from '../domain/types';
+import type { AccountType, Connection, Ledger, StatementCycle } from '../domain/types';
 import type { OBReadTransaction6 } from '../ingest/openBanking';
 import monzoOpenBanking from '../../mock-data/monzo-open-banking.json';
 import revolutOpenBanking from '../../mock-data/revolut-open-banking.json';
@@ -88,4 +88,55 @@ export function accountHintFromSample(file: OpenBankingSampleFile): AccountHint 
     mask: file.account.mask,
     type: file.account.type,
   };
+}
+
+const MONTH_NUMBER: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
+function isoFromAmexPdfPart(day: string, month: string, year: string): string | null {
+  const monthNumber = MONTH_NUMBER[month.toLowerCase()];
+  if (!monthNumber) return null;
+  return `${year}-${monthNumber}-${day.padStart(2, '0')}`;
+}
+
+/** Amex mock filenames look like `27_Sep_2025_-_26_Oct_2025.pdf`. */
+export function statementCyclesFromSampleFile(file: OpenBankingSampleFile): StatementCycle[] {
+  if (file.source.adapter !== 'amex-gold-pdf') return [];
+  return file.source.filename.split(' + ').flatMap((part) => {
+    const match = /^(\d{1,2})_([A-Za-z]{3})_(\d{4})_-_(\d{1,2})_([A-Za-z]{3})_(\d{4})/.exec(part.trim());
+    if (!match) return [];
+    const start = isoFromAmexPdfPart(match[1]!, match[2]!, match[3]!);
+    const end = isoFromAmexPdfPart(match[4]!, match[5]!, match[6]!);
+    return start && end ? [{ start, end }] : [];
+  });
+}
+
+/** Copy bundled card-statement windows onto matching sample accounts. */
+export function withSampleStatementCycles(ledger: Ledger): Ledger {
+  let changed = false;
+  const accounts = ledger.accounts.map((account) => {
+    const sourceId = account.sourceIds?.find((id) =>
+      loadedOpenBankingSamples().some((sample) => sample.file.connection.id === id),
+    );
+    if (!sourceId) return account;
+    const sample = loadedOpenBankingSamples().find((item) => item.file.connection.id === sourceId);
+    if (!sample) return account;
+    const cycles = statementCyclesFromSampleFile(sample.file);
+    if (cycles.length === 0) return account;
+    changed = true;
+    return { ...account, statementCycles: cycles };
+  });
+  return changed ? { ...ledger, accounts } : ledger;
 }

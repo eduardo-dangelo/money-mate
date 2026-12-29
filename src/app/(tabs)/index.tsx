@@ -55,6 +55,7 @@ import { AppMark, Card, HighlightPressable, IconBubble, Money, Sheet } from '../
 import { useLedger } from '../../data/LedgerContext';
 import { formatDayMonth, formatMonthShort, monthKey } from '../../domain/dates';
 import { isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../../domain/engine/analysis';
+import { resolveCardStatement, type CardStatementDetail } from '../../domain/engine/cardStatements';
 import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
 import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
@@ -292,6 +293,7 @@ export default function SnapshotScreen() {
   const [chartPeriodTotalsExpandedCategories, setChartPeriodTotalsExpandedCategories] = useState<Record<string, boolean>>(
     {},
   );
+  const [chartPeriodTotalsStatementPaymentId, setChartPeriodTotalsStatementPaymentId] = useState<string | null>(null);
   const chartPeriodTotalsCategoryListRef = useRef<FlatList<ChartPeriodTotalsListRow>>(null);
   const chartPeriodTotalsPrevCategoryKey = useRef<string | null>(null);
   const [chartPeriodWhereTip, setChartPeriodWhereTip] = useState(false);
@@ -602,12 +604,14 @@ export default function SnapshotScreen() {
     setChartPeriodTotalsDetail(null);
     setChartPeriodTotalsExpandedGroups({});
     setChartPeriodTotalsExpandedCategories({});
+    setChartPeriodTotalsStatementPaymentId(null);
   };
   const showChartPeriodTotalsDetail = useCallback(
     (side: 'in' | 'out') => {
       if (chartPeriodTotalsDetail === side) return;
       setChartPeriodTotalsExpandedGroups({});
       setChartPeriodTotalsExpandedCategories({});
+      setChartPeriodTotalsStatementPaymentId(null);
       setChartPeriodTotalsDetail(side);
     },
     [chartPeriodTotalsDetail],
@@ -619,6 +623,7 @@ export default function SnapshotScreen() {
   const collapseChartPeriodTotalsGroup = () => {
     setChartPeriodTotalsExpandedGroups({});
     setChartPeriodTotalsExpandedCategories({});
+    setChartPeriodTotalsStatementPaymentId(null);
   };
   const chartPeriodTotalsExpandedCategoryKey =
     Object.keys(chartPeriodTotalsExpandedCategories).find((key) => chartPeriodTotalsExpandedCategories[key]) ?? null;
@@ -630,7 +635,18 @@ export default function SnapshotScreen() {
       : null;
   const collapseChartPeriodTotalsCategory = () => {
     setChartPeriodTotalsExpandedCategories({});
+    setChartPeriodTotalsStatementPaymentId(null);
   };
+  const collapseChartPeriodTotalsStatement = () => {
+    setChartPeriodTotalsStatementPaymentId(null);
+  };
+  const chartPeriodTotalsStatementPayment =
+    chartPeriodTotalsStatementPaymentId
+      ? (ledger.transactions.find((transaction) => transaction.id === chartPeriodTotalsStatementPaymentId) ?? null)
+      : null;
+  const chartPeriodTotalsStatement = chartPeriodTotalsStatementPayment
+    ? resolveCardStatement(ledger, chartPeriodTotalsStatementPayment)
+    : null;
   const chartPeriodTotalsVisibleHeaderCount = chartPeriodTotalsAnyExpanded
     ? 0
     : chartPeriodTotalsDetailGroups.length;
@@ -1337,7 +1353,14 @@ export default function SnapshotScreen() {
             <BlurView intensity={40} style={StyleSheet.absoluteFill} tint="systemThinMaterialDark" />
             <View style={[StyleSheet.absoluteFill, styles.dayDetailGlassScrim]} />
             <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.dayDetailHead}>
-              {chartPeriodTotalsExpandedCategory ? (
+              {chartPeriodTotalsStatement ? (
+                <View style={{ flex: 1 }}>
+                  <TotalsDetailStatementHeader
+                    detail={chartPeriodTotalsStatement}
+                    onPress={collapseChartPeriodTotalsStatement}
+                  />
+                </View>
+              ) : chartPeriodTotalsExpandedCategory ? (
                 <View style={{ flex: 1 }}>
                   <TotalsDetailCategoryHeader
                     category={chartPeriodTotalsExpandedCategory}
@@ -1382,6 +1405,38 @@ export default function SnapshotScreen() {
                     ? 'No spending transactions in this period.'
                     : 'No income transactions in this period.'}
                 </Text>
+              ) : chartPeriodTotalsStatement ? (
+                chartPeriodTotalsStatement.transactions.length === 0 ? (
+                  <Text style={styles.dayDetailMeta}>Card statement is not on file.</Text>
+                ) : (
+                  <FlatList
+                    bounces={false}
+                    data={chartPeriodTotalsStatement.transactions}
+                    getItemLayout={(_data, index) => {
+                      const divider = index === 0 ? 0 : 1;
+                      return {
+                        index,
+                        length: TOTALS_DETAIL_ROW_HEIGHT + divider,
+                        offset: index === 0 ? 0 : TOTALS_DETAIL_ROW_HEIGHT + (index - 1) * (TOTALS_DETAIL_ROW_HEIGHT + 1),
+                      };
+                    }}
+                    initialNumToRender={16}
+                    keyExtractor={(tx) => tx.id}
+                    maxToRenderPerBatch={16}
+                    removeClippedSubviews={false}
+                    renderItem={({ item: tx, index }) => (
+                      <TotalsDetailTxRow
+                        entering={index < TOTALS_DETAIL_ENTER_STAGGER_MAX ? cardEntering(index) : undefined}
+                        first={index === 0}
+                        index={index}
+                        tx={tx}
+                      />
+                    )}
+                    showsVerticalScrollIndicator={false}
+                    style={[styles.totalsDetailGroupList, { maxHeight: chartPeriodTotalsListMax }]}
+                    windowSize={21}
+                  />
+                )
               ) : chartPeriodTotalsAnyExpanded && chartPeriodTotalsExpandedGroup ? (
                 <FlatList
                   bounces={false}
@@ -1420,6 +1475,7 @@ export default function SnapshotScreen() {
                             collapseChartPeriodTotalsCategory();
                             return;
                           }
+                          setChartPeriodTotalsStatementPaymentId(null);
                           setChartPeriodTotalsExpandedCategories({ [key]: true });
                         }}
                         out={chartPeriodTotalsDetail === 'out'}
@@ -1429,6 +1485,16 @@ export default function SnapshotScreen() {
                         entering={index < TOTALS_DETAIL_ENTER_STAGGER_MAX ? cardEntering(index) : undefined}
                         first={Boolean(chartPeriodTotalsExpandedCategory) && index === 0}
                         index={row.index}
+                        onPress={
+                          chartPeriodTotalsDetail === 'out' && resolveCardStatement(ledger, row.tx)
+                            ? () => setChartPeriodTotalsStatementPaymentId(row.tx.id)
+                            : undefined
+                        }
+                        statementCount={
+                          chartPeriodTotalsDetail === 'out'
+                            ? resolveCardStatement(ledger, row.tx)?.transactions.length
+                            : undefined
+                        }
                         tx={row.tx}
                       />
                     )
@@ -1448,6 +1514,7 @@ export default function SnapshotScreen() {
                         onPress={() => {
                           setChartPeriodTotalsExpandedGroups({ [group.id]: true });
                           setChartPeriodTotalsExpandedCategories({});
+                          setChartPeriodTotalsStatementPaymentId(null);
                         }}
                         out={chartPeriodTotalsDetail === 'out'}
                       />
@@ -1467,13 +1534,15 @@ export default function SnapshotScreen() {
                 ]}
               >
                 {formatTotalsDetailSignedGBP(
-                  chartPeriodTotalsExpandedCategory
-                    ? chartPeriodTotalsExpandedCategory.amountPence
-                    : chartPeriodTotalsExpandedGroup
-                      ? chartPeriodTotalsExpandedGroup.amountPence
-                      : chartPeriodTotalsDetail === 'out'
-                        ? (chartPeriodTotals?.spendingPence ?? 0)
-                        : (chartPeriodTotals?.incomePence ?? 0),
+                  chartPeriodTotalsStatement
+                    ? chartPeriodTotalsStatement.spendPence
+                    : chartPeriodTotalsExpandedCategory
+                      ? chartPeriodTotalsExpandedCategory.amountPence
+                      : chartPeriodTotalsExpandedGroup
+                        ? chartPeriodTotalsExpandedGroup.amountPence
+                        : chartPeriodTotalsDetail === 'out'
+                          ? (chartPeriodTotals?.spendingPence ?? 0)
+                          : (chartPeriodTotals?.incomePence ?? 0),
                   chartPeriodTotalsDetail === 'out',
                 )}
               </Text>
@@ -3452,36 +3521,100 @@ function TotalsDetailCategoryHeader({
   );
 }
 
+function TotalsDetailStatementHeader({
+  detail,
+  onPress,
+}: {
+  detail: CardStatementDetail;
+  onPress: () => void;
+}) {
+  const title = detail.card?.name ?? 'American Express';
+  const count = detail.transactions.length;
+  const period =
+    detail.cycle != null ? `${formatDayMonth(detail.cycle.start)} – ${formatDayMonth(detail.cycle.end)}` : 'Statement';
+  return (
+    <HighlightPressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.dayDetailRow, styles.totalsDetailTitleRow]}
+    >
+      <Pressable accessibilityLabel="Back" hitSlop={10} onPress={onPress}>
+        <Ionicons color={colors.muted} name="chevron-back" size={22} />
+      </Pressable>
+      <AccountSourceIcon
+        item={{
+          id: detail.card?.id ?? 'amex',
+          kind: 'bank',
+          title: detail.card?.provider || 'American Express',
+          subtitle: '',
+        }}
+      />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={styles.catLabel}>
+          {title}
+        </Text>
+        <Text style={styles.totalsDetailCategoryCount}>
+          {period} · {count} {count === 1 ? 'transaction' : 'transactions'}
+        </Text>
+      </View>
+    </HighlightPressable>
+  );
+}
+
 function TotalsDetailTxRow({
   entering,
   first,
   index,
+  onPress,
+  statementCount,
   tx,
 }: {
   entering?: ReturnType<typeof cardEntering>;
   first?: boolean;
   index: number;
+  onPress?: () => void;
+  statementCount?: number;
   tx: Transaction;
 }) {
-  return (
-    <Reanimated.View
-      entering={entering}
-      layout={DAY_DETAIL_RESIZE}
-      style={[styles.dayDetailRow, !first && styles.dayDetailRowDivider]}
-    >
-      <IconBubble name={tx.direction === 'in' ? 'arrow-down-circle-outline' : iconForSpendLabel(tx.merchant)} />
+  const drillDown = Boolean(onPress);
+  const countLabel =
+    statementCount === undefined
+      ? null
+      : `${statementCount} ${statementCount === 1 ? 'transaction' : 'transactions'}`;
+  const row = (
+    <View style={[styles.dayDetailRow, !first && styles.dayDetailRowDivider]}>
+      <IconBubble
+        name={
+          drillDown
+            ? iconForGroupedCategory()
+            : tx.direction === 'in'
+              ? 'arrow-down-circle-outline'
+              : iconForSpendLabel(tx.merchant)
+        }
+      />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={styles.catLabel}>
           {tx.merchant}
         </Text>
-        <Text style={styles.catShare}>
-          {formatDayMonth(tx.date)} · {tx.category}
+        <Text numberOfLines={1} style={drillDown ? styles.totalsDetailCategoryCount : styles.catShare}>
+          {drillDown && countLabel ? `${formatDayMonth(tx.date)} · ${countLabel}` : `${formatDayMonth(tx.date)} · ${tx.category}`}
         </Text>
       </View>
       <Text style={[styles.dayDetailAmount, tx.direction === 'in' ? styles.deltaUp : styles.deltaDown]}>
         {tx.direction === 'in' ? '+' : '-'}
         {formatTotalsDetailGBP(Math.abs(tx.amount))}
       </Text>
+    </View>
+  );
+  return (
+    <Reanimated.View entering={entering} layout={DAY_DETAIL_RESIZE}>
+      {onPress ? (
+        <HighlightPressable accessibilityRole="button" onPress={onPress}>
+          {row}
+        </HighlightPressable>
+      ) : (
+        row
+      )}
     </Reanimated.View>
   );
 }

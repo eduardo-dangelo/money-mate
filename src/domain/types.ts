@@ -83,6 +83,11 @@ export type Profile = {
 
 export type AccountType = 'current' | 'savings' | 'credit_card' | 'loan' | 'investment' | 'mortgage';
 
+export type StatementCycle = {
+  start: string;
+  end: string;
+};
+
 export type Account = {
   id: string;
   name: string;
@@ -98,6 +103,8 @@ export type Account = {
   sourceIds?: string[];
   /** Source-fed account with no statement, derived, or user balance — history is relative only. */
   needsStartingBalance?: boolean;
+  /** Statement open/close dates for a credit card, used to explain a repayment. */
+  statementCycles?: StatementCycle[];
 };
 
 export type BalanceSource = 'statement' | 'derived' | 'user';
@@ -217,6 +224,7 @@ function migrateAccount(raw: Account & { kind?: string; displayName?: string }):
     mask: raw.mask ?? null,
     ...(raw.sourceIds ? { sourceIds: raw.sourceIds } : {}),
     ...(raw.needsStartingBalance !== undefined ? { needsStartingBalance: raw.needsStartingBalance } : {}),
+    ...(raw.statementCycles ? { statementCycles: raw.statementCycles } : {}),
   };
 }
 
