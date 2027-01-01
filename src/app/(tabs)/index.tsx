@@ -633,6 +633,22 @@ export default function SnapshotScreen() {
     setChartPeriodTotalsExpandedCategories({});
     setChartPeriodTotalsStatementPaymentId(null);
   };
+  const selectChartPeriodFromModal = useCallback((nextAnchor: string) => {
+    setChartPreviewAnchor(null);
+    setSparkAnchorMonth(nextAnchor);
+    setChartPeriodTotalsExpandedGroups({});
+    setChartPeriodTotalsExpandedCategories({});
+    setChartPeriodTotalsStatementPaymentId(null);
+    setChartPeriodTopDrillKey(null);
+  }, []);
+  const selectChartRangeFromModal = useCallback((nextRange: SparklineRange) => {
+    setChartPreviewAnchor(null);
+    setSparkRange(nextRange);
+    setChartPeriodTotalsExpandedGroups({});
+    setChartPeriodTotalsExpandedCategories({});
+    setChartPeriodTotalsStatementPaymentId(null);
+    setChartPeriodTopDrillKey(null);
+  }, []);
   const showChartPeriodTotalsDetail = useCallback(
     (side: 'in' | 'out') => {
       if (chartPeriodTotalsDetail === side) return;
@@ -1553,11 +1569,11 @@ export default function SnapshotScreen() {
                 </View>
               ) : (
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>
+                  <Text style={styles.modalHeaderTitle}>
                     {chartPeriodTotalsDetail === 'out' ? 'Total out' : 'Total in'}
                   </Text>
-                  <Text style={styles.dayDetailMeta}>
-                    {sparkWindowLabel(sparkRange, displayAnchorMonth)} · {chartPeriodTotalsDetailTxCount}{' '}
+                  <Text style={styles.modalHeaderCount}>
+                    {chartPeriodTotalsDetailTxCount}{' '}
                     {chartPeriodTotalsDetailTxCount === 1 ? 'transaction' : 'transactions'}
                   </Text>
                 </View>
@@ -1566,6 +1582,21 @@ export default function SnapshotScreen() {
                 <Ionicons color={colors.muted} name="close" size={22} />
               </Pressable>
             </Reanimated.View>
+            {chartPeriodTotalsDetail !== null &&
+            !chartPeriodTotalsStatement &&
+            !chartPeriodTotalsExpandedCategory &&
+            !chartPeriodTotalsExpandedGroup ? (
+              <View style={styles.modalPeriodRow}>
+                <PeriodSelectChip
+                  anchorMonth={displayAnchorMonth}
+                  onSelectAnchor={selectChartPeriodFromModal}
+                  periodOptions={sparkOptions}
+                  range={sparkRange}
+                  windowLabel={sparkWindowLabel(sparkRange, displayAnchorMonth)}
+                />
+                <SparkRangeSegment onRangeChange={selectChartRangeFromModal} range={sparkRange} />
+              </View>
+            ) : null}
             <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.totalsDetailAccordion}>
               {chartPeriodTotalsDetailGroups.length === 0 ? (
                 <Text style={styles.dayDetailMeta}>
@@ -1791,11 +1822,11 @@ export default function SnapshotScreen() {
                 </View>
               ) : (
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>
+                  <Text style={styles.modalHeaderTitle}>
                     {chartPeriodTopView === 'earn' ? 'Your top earning' : 'Your top spending'}
                   </Text>
-                  <Text style={styles.dayDetailMeta}>
-                    {sparkWindowLabel(sparkRange, displayAnchorMonth)} · {chartPeriodTopFullListTxCount}{' '}
+                  <Text style={styles.modalHeaderCount}>
+                    {chartPeriodTopFullListTxCount}{' '}
                     {chartPeriodTopFullListTxCount === 1 ? 'transaction' : 'transactions'}
                   </Text>
                 </View>
@@ -1804,6 +1835,18 @@ export default function SnapshotScreen() {
                 <Ionicons color={colors.muted} name="close" size={22} />
               </Pressable>
             </Reanimated.View>
+            {!chartPeriodTopDrillItem ? (
+              <View style={styles.modalPeriodRow}>
+                <PeriodSelectChip
+                  anchorMonth={displayAnchorMonth}
+                  onSelectAnchor={selectChartPeriodFromModal}
+                  periodOptions={sparkOptions}
+                  range={sparkRange}
+                  windowLabel={sparkWindowLabel(sparkRange, displayAnchorMonth)}
+                />
+                <SparkRangeSegment onRangeChange={selectChartRangeFromModal} range={sparkRange} />
+              </View>
+            ) : null}
             <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.totalsDetailAccordion}>
               {chartPeriodTopDrillItem ? (
                 chartPeriodTopDrillTxs.length === 0 ? (
@@ -4297,6 +4340,217 @@ function DayDetailReelNumber({
   );
 }
 
+const SPARK_RANGES: { id: SparklineRange; label: string }[] = [
+  { id: 'month', label: 'M' },
+  { id: 'quarter', label: 'Q' },
+  { id: 'year', label: 'Y' },
+];
+
+/** Same M/Q/Y control as the balance chart, including the sliding selection highlight. */
+function SparkRangeSegment({
+  onRangeChange,
+  range,
+}: {
+  onRangeChange: (range: SparklineRange) => void;
+  range: SparklineRange;
+}) {
+  const rangeIndex = Math.max(
+    SPARK_RANGES.findIndex((option) => option.id === range),
+    0,
+  );
+  const [segmentLayouts, setSegmentLayouts] = useState<{ width: number; x: number }[]>([]);
+  const segmentIndicatorX = useSharedValue(0);
+  const segmentIndicatorW = useSharedValue(0);
+  const segmentIndicatorReadyRef = useRef(false);
+  const segmentIndicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: segmentIndicatorX.get() }],
+    width: segmentIndicatorW.get(),
+  }));
+  useEffect(() => {
+    const layout = segmentLayouts[rangeIndex];
+    if (!layout) return;
+    if (!segmentIndicatorReadyRef.current) {
+      segmentIndicatorX.set(layout.x);
+      segmentIndicatorW.set(layout.width);
+      segmentIndicatorReadyRef.current = true;
+      return;
+    }
+    segmentIndicatorX.set(withTiming(layout.x, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
+    segmentIndicatorW.set(withTiming(layout.width, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
+  }, [rangeIndex, segmentIndicatorW, segmentIndicatorX, segmentLayouts]);
+
+  return (
+    <View style={styles.sparkSegment}>
+      <Reanimated.View pointerEvents="none" style={[styles.sparkSegmentIndicator, segmentIndicatorStyle]} />
+      {SPARK_RANGES.map((option, index) => {
+        const active = range === option.id;
+        return (
+          <Pressable
+            key={option.id}
+            onLayout={(event) => {
+              const { width, x } = event.nativeEvent.layout;
+              setSegmentLayouts((current) => {
+                const previous = current[index];
+                if (previous && previous.width === width && previous.x === x) return current;
+                const next = current.slice();
+                next[index] = { width, x };
+                return next;
+              });
+            }}
+            onPress={() => onRangeChange(option.id)}
+            style={styles.sparkSegmentBtn}
+          >
+            <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Same period chip as the balance chart: tap opens the picker, drag steps one period. */
+function PeriodSelectChip({
+  anchorMonth,
+  onSelectAnchor,
+  periodOptions,
+  range,
+  windowLabel,
+}: {
+  anchorMonth: string;
+  onSelectAnchor: (anchorMonth: string) => void;
+  periodOptions: { anchorMonth: string; label: string }[];
+  range: SparklineRange;
+  windowLabel: string;
+}) {
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const periodChipRef = useRef<View>(null);
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
+  const [periodPopoverRect, setPeriodPopoverRect] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const periodDragStartIndex = useSharedValue(0);
+  const periodDragCommitted = useSharedValue(false);
+  const periodReelDirection = useSharedValue(1);
+  const [periodReelId, setPeriodReelId] = useState(0);
+  const openPeriodPicker = () => {
+    const node = periodChipRef.current;
+    if (node) {
+      node.measureInWindow((x, y, width, height) => {
+        setPeriodPopoverRect({ x, y, width, height });
+        setPeriodPickerOpen(true);
+      });
+      return;
+    }
+    setPeriodPickerOpen(true);
+  };
+  const dragGesture = useMemo(() => {
+    const activeIndex = () =>
+      Math.max(
+        periodOptions.findIndex((option) => sparkPeriodMatches(range, option.anchorMonth, anchorMonth)),
+        0,
+      );
+    const targetOption = (translationX: number) => {
+      const previousIndex = periodDragStartIndex.get();
+      const target = previousIndex + (translationX > 0 ? 1 : -1);
+      const nextOption = periodOptions[target];
+      const previousOption = periodOptions[previousIndex];
+      if (!nextOption || nextOption.label === previousOption?.label) return null;
+      return { nextOption, previousIndex, target };
+    };
+    return Gesture.Pan()
+      .activeOffsetX([-PERIOD_DRAG_STEP_PX / 4, PERIOD_DRAG_STEP_PX / 4])
+      .failOffsetY([-12, 12])
+      .runOnJS(true)
+      .onStart(() => {
+        periodDragStartIndex.set(activeIndex());
+        periodDragCommitted.set(false);
+      })
+      .onEnd((event) => {
+        if (periodDragCommitted.get()) return;
+        const step = targetOption(event.translationX);
+        if (!step || Math.abs(event.translationX) < PERIOD_DRAG_STEP_PX) return;
+        periodDragCommitted.set(true);
+        periodReelDirection.set(step.target < step.previousIndex ? 1 : -1);
+        setPeriodReelId((id) => id + 1);
+        onSelectAnchor(step.nextOption.anchorMonth);
+      });
+  }, [
+    anchorMonth,
+    onSelectAnchor,
+    periodDragCommitted,
+    periodDragStartIndex,
+    periodOptions,
+    periodReelDirection,
+    range,
+  ]);
+
+  return (
+    <View collapsable={false}>
+      <View ref={periodChipRef} collapsable={false}>
+        <GestureDetector gesture={dragGesture}>
+          <Pressable
+            accessibilityHint="Drag left or right to change period"
+            accessibilityLabel={`Select ${sparkRangeNoun(range)}`}
+            onPress={openPeriodPicker}
+            style={[styles.chip, styles.chipOn, styles.sparkNavChip]}
+          >
+            <PeriodReelLabel direction={periodReelDirection} label={windowLabel} reelId={periodReelId} />
+            <Ionicons color={colors.pearl} name={periodPickerOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+          </Pressable>
+        </GestureDetector>
+      </View>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setPeriodPickerOpen(false)}
+        statusBarTranslucent
+        transparent
+        visible={periodPickerOpen}
+      >
+        <View style={styles.periodPopoverRoot}>
+          <Pressable
+            accessibilityLabel="Close period picker"
+            onPress={() => setPeriodPickerOpen(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={[
+              styles.periodPopoverCard,
+              periodPopoverRect
+                ? {
+                    left: Math.min(periodPopoverRect.x, Math.max(12, windowWidth - 192)),
+                    top: Math.min(periodPopoverRect.y + periodPopoverRect.height + 6, Math.max(12, windowHeight - 280)),
+                  }
+                : { left: 20, top: 140 },
+            ]}
+          >
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.periodPickerList}>
+              {periodOptions.map((option) => {
+                const active = sparkPeriodMatches(range, option.anchorMonth, anchorMonth);
+                return (
+                  <Pressable
+                    key={option.anchorMonth}
+                    onPress={() => {
+                      onSelectAnchor(option.anchorMonth);
+                      setPeriodPickerOpen(false);
+                    }}
+                    style={[styles.periodPickerRow, active && styles.periodPickerRowOn]}
+                  >
+                    <Text style={[styles.periodPickerLabel, active && styles.periodPickerLabelOn]}>{option.label}</Text>
+                    {active ? <Ionicons color={colors.lavender} name="checkmark" size={16} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 /** Label that spins vertically like a slot reel once per `reelId` change. */
 function PeriodReelLabel({
   direction,
@@ -4833,6 +5087,17 @@ const styles = StyleSheet.create({
   },
   dayDetailHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, marginBottom: 8 },
   dayDetailMeta: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: 2 },
+  modalHeaderCount: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: 0 },
+  modalHeaderTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18, marginBottom: 0 },
+  modalPeriodRow: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    width: '100%',
+  },
   dayDetailRow: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 10 },
   dayDetailRowDivider: { borderTopColor: colors.hairline, borderTopWidth: 1 },
   dayDetailAmount: { fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
