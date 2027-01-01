@@ -44,19 +44,20 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, LinearGradient, Line, Mask, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { AccountsScreen } from '../accounts';
 import { UploadEmpty } from '../../components/UploadEmpty';
 import { AccountSourceIcon, AccountSourcesChips } from '../../components/AccountSources';
 import { SavingsPlanSection } from '../../components/SavingsPlanSection';
 import { SlotMachineNumber } from '../../components/SlotMachineNumber';
 import { StartingBalancePrompt } from '../../components/StartingBalancePrompt';
 import { cardEntering, RevealScrollView, StaggerEnter } from '../../components/StaggerEnter';
-import { iconForCategoryKey, iconForGroupedCategory, iconForSpendLabel } from '../../components/spendIcons';
-import { AppMark, Card, HighlightPressable, IconBubble, Money, Sheet } from '../../components/ui';
+import { iconForGroupedCategory, iconForSpendLabel } from '../../components/spendIcons';
+import { AppMark, Card, HighlightPressable, IconBubble, Money, Sheet, titleIconButtonStyle } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { formatDayMonth, formatMonthShort, monthKey } from '../../domain/dates';
-import { isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../../domain/engine/analysis';
+import { isIncome, isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../../domain/engine/analysis';
 import { resolveCardStatement, type CardStatementDetail } from '../../domain/engine/cardStatements';
-import { buildAverages, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
+import { buildAverages, topEarnersForPeriod, topMerchantsForPeriod, type Granularity } from '../../domain/engine/averages';
 import { buildBalanceSeries } from '../../domain/engine/balanceSeries';
 import { buildFuMoney } from '../../domain/engine/fuMoney';
 import { buildHealth, type HealthBand } from '../../domain/engine/health';
@@ -68,6 +69,7 @@ import {
   isPostedCashOut,
   postedCashAccountIds,
 } from '../../domain/engine/totalsPeriod';
+import { merchantKey } from '../../domain/merchants';
 import { formatGBP } from '../../domain/money';
 import type { DocumentType, Ledger, Transaction } from '../../domain/types';
 import { fonts } from '../../theme/fonts';
@@ -94,13 +96,6 @@ function bandColor(band: HealthBand | null): string {
 
 /** Flip to false to show the Account balance sparkline without a Card wrapper. */
 const SPARKLINE_IN_CARD = true;
-
-const CHART_PERIOD_CATEGORY_LABELS: Record<string, string> = {
-  essentials: 'Essentials',
-  agreements: 'Agreements',
-  everyday: 'Everyday',
-  subscriptions: 'Subscriptions',
-};
 
 /** Subtle cascade for Where your money goes spender rows (mirrors StaggerEnter). */
 const WHERE_SPENDER_ENTER_MS = 400;
@@ -297,7 +292,12 @@ export default function SnapshotScreen() {
   const chartPeriodTotalsCategoryListRef = useRef<FlatList<ChartPeriodTotalsListRow>>(null);
   const chartPeriodTotalsPrevCategoryKey = useRef<string | null>(null);
   const [chartPeriodWhereTip, setChartPeriodWhereTip] = useState(false);
-  const [accountsTip, setAccountsTip] = useState(false);
+  const [chartPeriodTopView, setChartPeriodTopView] = useState<'spend' | 'earn'>('earn');
+  const [chartPeriodTopFullListOpen, setChartPeriodTopFullListOpen] = useState(false);
+  const [chartPeriodTopDrillKey, setChartPeriodTopDrillKey] = useState<string | null>(null);
+  const [chartPeriodTopBarWidth, setChartPeriodTopBarWidth] = useState(0);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [hiddenAccountSourceIds, setHiddenAccountSourceIds] = useState<string[]>([]);
   const healthCardRef = useRef<View>(null);
   const fuSectionRef = useRef<View>(null);
   const balanceChartRef = useRef<View>(null);
@@ -505,7 +505,34 @@ export default function SnapshotScreen() {
     [balanceMonths, sparkRange],
   );
 
-  const stripCache = balanceStripCache(ledger, asOfISO);
+  const hiddenBalanceAccountIds = useMemo(
+    () => accountIdsHiddenBySources(ledger, hiddenAccountSourceIds),
+    [hiddenAccountSourceIds, ledger],
+  );
+  const balanceLedger = useMemo(() => {
+    if (hiddenBalanceAccountIds.size === 0) return ledger;
+    return {
+      ...ledger,
+      accounts: ledger.accounts.filter((account) => !hiddenBalanceAccountIds.has(account.id)),
+    };
+  }, [hiddenBalanceAccountIds, ledger]);
+  const visibleLedger = useMemo(() => {
+    if (hiddenAccountSourceIds.length === 0) return ledger;
+    const hiddenSources = new Set(hiddenAccountSourceIds);
+    return {
+      ...ledger,
+      accounts: ledger.accounts.filter((account) => !hiddenBalanceAccountIds.has(account.id)),
+      connections: ledger.connections.filter((connection) => !hiddenSources.has(connection.id)),
+      documents: ledger.documents.filter((document) => !hiddenSources.has(document.id)),
+      transactions: ledger.transactions.filter((transaction) => {
+        if (transaction.accountId && hiddenBalanceAccountIds.has(transaction.accountId)) return false;
+        if (hiddenSources.has(transaction.documentId)) return false;
+        return true;
+      }),
+    };
+  }, [hiddenAccountSourceIds, hiddenBalanceAccountIds, ledger]);
+  const hiddenAccountSourceKey = hiddenAccountSourceIds.slice().sort().join(',');
+  const stripCache = balanceStripCache(balanceLedger, asOfISO);
   const stripKey = (periodAnchor: string) => `${sparkRange}:${periodAnchor}`;
   const balanceStripFor = (periodAnchor: string) => {
     const key = stripKey(periodAnchor);
@@ -515,7 +542,7 @@ export default function SnapshotScreen() {
     const built = !bounds
       ? { points: [] as HomeBalancePoint[], unanchoredAccountId: null as string | null }
       : (() => {
-          const series = buildBalanceSeries(ledger, asOfISO, 'day', bounds);
+          const series = buildBalanceSeries(balanceLedger, asOfISO, 'day', bounds);
           return {
             points: series.points.map((point) => ({
               period: point.period,
@@ -531,7 +558,7 @@ export default function SnapshotScreen() {
   const balanceStrip = useMemo(
     () => balanceStripFor(anchorMonth),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- strip builder closes over the same inputs
-    [anchorMonth, asOfISO, earliestBalanceMonth, ledger, sparkRange],
+    [anchorMonth, asOfISO, balanceLedger, earliestBalanceMonth, sparkRange],
   );
   const sparkOptionIndex = Math.max(
     sparkOptions.findIndex((option) => sparkPeriodMatches(sparkRange, option.anchorMonth, anchorMonth)),
@@ -556,7 +583,7 @@ export default function SnapshotScreen() {
     older: HomeBalanceStrip | null;
     token: string;
   }>({ newer: null, older: null, token: '' });
-  const neighborToken = `${sparkRange}:${anchorMonth}:${asOfISO}`;
+  const neighborToken = `${sparkRange}:${anchorMonth}:${asOfISO}:${hiddenAccountSourceKey}`;
   const visibleNewerStrip = newerStrip ?? (readyNeighbors.token === neighborToken ? readyNeighbors.newer : null);
   const visibleOlderStrip = olderStrip ?? (readyNeighbors.token === neighborToken ? readyNeighbors.older : null);
   useEffect(() => {
@@ -566,7 +593,7 @@ export default function SnapshotScreen() {
       setReadyNeighbors({ newer, older, token: neighborToken });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbor fill closes over the same strip inputs
-  }, [anchorMonth, asOfISO, earliestBalanceMonth, ledger, neighborToken, newerOption, olderOption, sparkRange]);
+  }, [anchorMonth, asOfISO, balanceLedger, earliestBalanceMonth, neighborToken, newerOption, olderOption, sparkRange]);
   const averages = useMemo(() => buildAverages(ledger, asOfISO, granularity, null), [asOfISO, granularity, ledger]);
   const totals = useMemo(
     () => buildTotalsForPeriod(ledger, asOfISO, activeTotalsPeriod),
@@ -575,24 +602,24 @@ export default function SnapshotScreen() {
   const chartPeriodTotals = useMemo(() => {
     const bounds = sparklineBounds(sparkRange, displayAnchorMonth, earliestBalanceMonth);
     if (!bounds) return null;
-    return buildPeriodTotals(ledger, asOfISO, 'custom', null, `${bounds.fromMonth}-01`, `${bounds.toMonth}-28`);
-  }, [asOfISO, displayAnchorMonth, earliestBalanceMonth, ledger, sparkRange]);
+    return buildPeriodTotals(visibleLedger, asOfISO, 'custom', null, `${bounds.fromMonth}-01`, `${bounds.toMonth}-28`);
+  }, [asOfISO, displayAnchorMonth, earliestBalanceMonth, sparkRange, visibleLedger]);
   const chartPeriodTotalsDetailLists = useMemo(() => {
     const empty = { in: [] as ChartPeriodTotalsGroup[], out: [] as ChartPeriodTotalsGroup[] };
     if (!chartPeriodTotals) return empty;
-    const cashAccountIds = postedCashAccountIds(ledger);
+    const cashAccountIds = postedCashAccountIds(visibleLedger);
     const income: Transaction[] = [];
     const spending: Transaction[] = [];
-    for (const tx of txsInMonths(ledger, chartPeriodTotals.months)) {
+    for (const tx of txsInMonths(visibleLedger, chartPeriodTotals.months)) {
       if (tx.date > asOfISO) continue;
       if (isPostedCashIn(tx, cashAccountIds)) income.push(tx);
       else if (isPostedCashOut(tx, cashAccountIds)) spending.push(tx);
     }
     return {
-      in: groupTotalsDetailTxs(income, ledger),
-      out: groupTotalsDetailTxs(spending, ledger),
+      in: groupTotalsDetailTxs(income, visibleLedger),
+      out: groupTotalsDetailTxs(spending, visibleLedger),
     };
-  }, [asOfISO, chartPeriodTotals, ledger]);
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
   const chartPeriodTotalsDetailGroups = chartPeriodTotalsDetail
     ? chartPeriodTotalsDetailLists[chartPeriodTotalsDetail]
     : [];
@@ -684,7 +711,7 @@ export default function SnapshotScreen() {
     setChartPeriodTotalsSlotPlayId((current) => current + 1);
   }, [displayAnchorMonth, sparkRange]);
 
-  /** Replay chart-period category rows when the displayed period changes — only after first scroll-in. */
+  /** Replay chart-period top rows when the displayed period changes — only after first scroll-in. View switches remount via the row key. */
   useEffect(() => {
     if (!chartPeriodWhereStartedRef.current) return;
     setChartPeriodWherePlayId((current) => current + 1);
@@ -699,23 +726,82 @@ export default function SnapshotScreen() {
   );
   const chartPeriodSpendingPence = useMemo(() => {
     if (!chartPeriodTotals) return 0;
-    return roundHalfUpPounds(sumSpending(txsInMonths(ledger, chartPeriodTotals.months)));
-  }, [chartPeriodTotals, ledger]);
-  const chartPeriodCategories = useMemo(() => {
+    return roundHalfUpPounds(
+      sumSpending(txsInMonths(visibleLedger, chartPeriodTotals.months).filter((item) => item.date <= asOfISO)),
+    );
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
+  const chartPeriodEarningPence = useMemo(() => {
+    if (!chartPeriodTotals) return 0;
+    return roundHalfUpPounds(
+      txsInMonths(visibleLedger, chartPeriodTotals.months)
+        .filter((item) => item.date <= asOfISO && isIncome(item))
+        .reduce((sum, item) => sum + item.amount, 0),
+    );
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
+  const chartPeriodTopSpenders = useMemo(() => {
     if (!chartPeriodTotals) return [];
-    const txs = txsInMonths(ledger, chartPeriodTotals.months).filter(isSpending);
-    const byCategory = new Map<string, number>();
-    for (const item of txs) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
-    const catSum = [...byCategory.values()].reduce((sum, value) => sum + value, 0) || 1;
-    return [...byCategory.entries()]
-      .map(([key, amount]) => ({
-        key,
-        label: CHART_PERIOD_CATEGORY_LABELS[key] ?? key,
-        amountPence: roundHalfUpPounds(amount),
-        share: amount / catSum,
-      }))
-      .sort((left, right) => right.amountPence - left.amountPence);
-  }, [chartPeriodTotals, ledger]);
+    return topMerchantsForPeriod(visibleLedger, chartPeriodTotals.months, null, 3, asOfISO);
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
+  const chartPeriodTopEarners = useMemo(() => {
+    if (!chartPeriodTotals) return [];
+    return topEarnersForPeriod(visibleLedger, chartPeriodTotals.months, null, 3, asOfISO);
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
+  const chartPeriodTopRows = chartPeriodTopView === 'earn' ? chartPeriodTopEarners : chartPeriodTopSpenders;
+  const chartPeriodTopFullList = useMemo(() => {
+    if (!chartPeriodTotals) return [];
+    return chartPeriodTopView === 'earn'
+      ? topEarnersForPeriod(visibleLedger, chartPeriodTotals.months, null, null, asOfISO)
+      : topMerchantsForPeriod(visibleLedger, chartPeriodTotals.months, null, null, asOfISO);
+  }, [asOfISO, chartPeriodTopView, chartPeriodTotals, visibleLedger]);
+  const chartPeriodTopDrillItem =
+    chartPeriodTopFullList.find((item) => item.key === chartPeriodTopDrillKey) ?? null;
+  const chartPeriodTopTxByKey = useMemo(() => {
+    const spend = new Map<string, Transaction[]>();
+    const earn = new Map<string, Transaction[]>();
+    if (!chartPeriodTotals) return { spend, earn };
+    const sortTxs = (left: Transaction, right: Transaction) =>
+      Math.abs(right.amount) - Math.abs(left.amount) ||
+      right.date.localeCompare(left.date) ||
+      left.merchant.localeCompare(right.merchant);
+    for (const item of txsInMonths(visibleLedger, chartPeriodTotals.months)) {
+      if (item.date > asOfISO) continue;
+      const key = merchantKey(item.merchant);
+      if (isSpending(item)) {
+        const list = spend.get(key);
+        if (list) list.push(item);
+        else spend.set(key, [item]);
+      } else if (isIncome(item)) {
+        const list = earn.get(key);
+        if (list) list.push(item);
+        else earn.set(key, [item]);
+      }
+    }
+    for (const list of spend.values()) list.sort(sortTxs);
+    for (const list of earn.values()) list.sort(sortTxs);
+    return { spend, earn };
+  }, [asOfISO, chartPeriodTotals, visibleLedger]);
+  const chartPeriodTopDrillTxs = chartPeriodTopDrillKey
+    ? ((chartPeriodTopView === 'earn' ? chartPeriodTopTxByKey.earn : chartPeriodTopTxByKey.spend).get(
+        chartPeriodTopDrillKey,
+      ) ?? [])
+    : [];
+  const chartPeriodTopDrillGroupTotal = chartPeriodTopDrillItem?.amount || 1;
+  const chartPeriodTopFullListTxCount = chartPeriodTopFullList.reduce((sum, item) => sum + item.visits, 0);
+  const chartPeriodTopDrillListMax = Math.max(96, Math.round(windowHeight * 0.7) - 220);
+  const closeChartPeriodTopFullList = () => {
+    setChartPeriodTopFullListOpen(false);
+    if (Platform.OS !== 'ios') setChartPeriodTopDrillKey(null);
+  };
+  const resetChartPeriodTopFullListAfterClose = () => {
+    if (!chartPeriodTopFullListOpen) setChartPeriodTopDrillKey(null);
+  };
+  const openChartPeriodTopFullList = (drillKey: string | null = null) => {
+    setChartPeriodTopDrillKey(drillKey);
+    setChartPeriodTopFullListOpen(true);
+  };
+  const collapseChartPeriodTopDrill = () => {
+    setChartPeriodTopDrillKey(null);
+  };
   const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
 
   const transactionsByDate = useMemo(
@@ -744,6 +830,37 @@ export default function SnapshotScreen() {
           cycleChartPeriodTotalsDetail();
         }),
     [cycleChartPeriodTotalsDetail],
+  );
+  const selectChartPeriodTopViewAtX = useCallback(
+    (x: number) => {
+      if (chartPeriodTopBarWidth <= 0) return;
+      setChartPeriodTopDrillKey(null);
+      setChartPeriodTopView(x < chartPeriodTopBarWidth / 2 ? 'earn' : 'spend');
+    },
+    [chartPeriodTopBarWidth],
+  );
+  const selectChartPeriodTopModalViewAtX = useCallback(
+    (x: number) => {
+      setChartPeriodTopDrillKey(null);
+      setChartPeriodTopView(x < chartPeriodTotalsCardWidth / 2 ? 'earn' : 'spend');
+    },
+    [chartPeriodTotalsCardWidth],
+  );
+  const cycleChartPeriodTopView = useCallback(() => {
+    setChartPeriodTopDrillKey(null);
+    setChartPeriodTopView((current) => (current === 'spend' ? 'earn' : 'spend'));
+  }, []);
+  const chartPeriodTopDotsGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-16, 16])
+        .failOffsetY([-18, 18])
+        .runOnJS(true)
+        .onEnd((event) => {
+          if (Math.abs(event.translationX) < 16) return;
+          cycleChartPeriodTopView();
+        }),
+    [cycleChartPeriodTopView],
   );
 
   if (ledger.documents.length === 0 && ledger.connections.length === 0) {
@@ -787,8 +904,16 @@ export default function SnapshotScreen() {
   const accountsBlock = (
     <View ref={accountsBlockRef} collapsable={false} onLayout={updateHealthVisibility}>
       <AccountsSourcesBlock
-        onInfo={() => setAccountsTip(true)}
-        onOpenSources={() => router.push('/accounts')}
+        hiddenIds={hiddenAccountSourceIds}
+        onOpenSettings={() => setAccountsOpen(true)}
+        onToggleSource={(sourceId) =>
+          setHiddenAccountSourceIds((current) => {
+            if (current.includes(sourceId)) return current.filter((id) => id !== sourceId);
+            const visibleCount = accountSources.filter((source) => !current.includes(source.id)).length;
+            if (visibleCount <= 1) return [];
+            return [...current, sourceId];
+          })
+        }
         playId={accountsPlayId}
         sources={accountSources}
       />
@@ -852,39 +977,83 @@ export default function SnapshotScreen() {
     >
       <SectionTitle
         icon="pie-chart-outline"
-        infoLabel="Chart period spending tip"
+        infoLabel="Chart period top spending tip"
         onInfo={() => setChartPeriodWhereTip(true)}
-        title="Where your money goes"
+        title={chartPeriodTopView === 'earn' ? 'Your top earning' : 'Your top spending'}
       />
-      {chartPeriodCategories.length === 0 ? (
-        <Text style={styles.fuFoot}>No spending categories in this period yet.</Text>
+      {chartPeriodTopRows.length === 0 ? (
+        <Text style={styles.fuFoot}>
+          {chartPeriodTopView === 'earn' ? 'No earnings in this period yet.' : 'No spending in this period yet.'}
+        </Text>
       ) : (
-        chartPeriodCategories.map((item, index) => (
+        chartPeriodTopRows.map((item, index) => (
           <Reanimated.View
-            key={`${chartPeriodWherePlayId}-${sparkRange}-${displayAnchorMonth}-${item.key}`}
+            key={`${chartPeriodWherePlayId}-${chartPeriodTopView}-${sparkRange}-${displayAnchorMonth}-${item.key}`}
             entering={FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
               .delay(index * WHERE_SPENDER_STAGGER_MS)
               .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })}
           >
-            <View style={[styles.whereSpenderRow, index > 0 && styles.whereSpenderRowDivider]}>
-              <IconBubble name={iconForCategoryKey(item.key)} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.catLabel}>{item.label}</Text>
-                <Text style={styles.catShare}>{Math.round(item.share * 100)}% of spend</Text>
+            <HighlightPressable
+              disabled={item.visits === 1}
+              onPress={() => openChartPeriodTopFullList(item.key)}
+              style={[styles.chartPeriodTopRow, index > 0 && styles.whereSpenderRowDivider]}
+            >
+              <IconBubble
+                name={chartPeriodTopView === 'earn' ? 'arrow-down-circle-outline' : iconForSpendLabel(item.label)}
+              />
+              <View style={styles.chartPeriodTopRowBody}>
+                <View style={styles.chartPeriodTopRowTop}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.catLabel}>{item.label}</Text>
+                    <Text style={styles.catShare}>
+                      {chartPeriodTopRankCaption(
+                        item,
+                        (chartPeriodTopView === 'earn' ? chartPeriodTopTxByKey.earn : chartPeriodTopTxByKey.spend).get(
+                          item.key,
+                        )?.[0]?.date,
+                      )}
+                    </Text>
+                  </View>
+                  <Money
+                    amount={item.amount}
+                    color={chartPeriodTopView === 'earn' ? colors.mint : colors.coral}
+                    size={15}
+                  />
+                </View>
+                <View style={styles.track}>
+                  <View
+                    style={[
+                      styles.fill,
+                      {
+                        backgroundColor: chartPeriodTopView === 'earn' ? colors.mint : colors.coral,
+                        width: `${Math.round(item.share * 100)}%`,
+                      },
+                    ]}
+                  />
+                </View>
               </View>
-              <Money amount={item.amountPence} size={15} />
-            </View>
+            </HighlightPressable>
           </Reanimated.View>
         ))
       )}
+      <GestureDetector gesture={chartPeriodTopDotsGesture}>
+        <Pressable
+          accessibilityHint="Tap the left side for Top earning or the right side for Top spending. Drag either way to switch."
+          accessibilityLabel="Top earning and Top spending"
+          collapsable={false}
+          onLayout={(event) => setChartPeriodTopBarWidth(event.nativeEvent.layout.width)}
+          onPress={(event) => selectChartPeriodTopViewAtX(event.nativeEvent.locationX)}
+          style={styles.chartPeriodTopDotsBar}
+        >
+          <View pointerEvents="none" style={styles.chartPeriodTopDotsVisual}>
+            <View style={[styles.dayDetailDot, chartPeriodTopView === 'earn' && styles.dayDetailDotActive]} />
+            <View style={[styles.dayDetailDot, chartPeriodTopView === 'spend' && styles.dayDetailDotActive]} />
+          </View>
+        </Pressable>
+      </GestureDetector>
       <Pressable
-        onPress={() =>
-          router.push({
-            pathname: '/averages-breakdown',
-            params: { granularity: sparkRange === 'year' ? 'year' : 'month' },
-          })
-        }
-        style={[styles.planLink, styles.chartPeriodTotalsBreakdownLink]}
+        onPress={() => openChartPeriodTopFullList()}
+        style={[styles.planLink, styles.chartPeriodTopFullListLink]}
       >
         <Text style={styles.planLinkText}>See full list →</Text>
       </Pressable>
@@ -912,15 +1081,15 @@ export default function SnapshotScreen() {
         {SPARKLINE_IN_CARD ? (
           <Card>
             {sparkline}
+            {accountsBlock}
             {chartPeriodTotalsBlock}
             {chartPeriodWhereBlock}
-            {accountsBlock}
           </Card>
         ) : (
           <>
+            <Card>{accountsBlock}</Card>
             {chartPeriodTotalsBlock ? <Card>{chartPeriodTotalsBlock}</Card> : null}
             {chartPeriodWhereBlock ? <Card>{chartPeriodWhereBlock}</Card> : null}
-            <Card>{accountsBlock}</Card>
           </>
         )}
 
@@ -1223,25 +1392,24 @@ export default function SnapshotScreen() {
       </Sheet>
 
       <Sheet onClose={() => setChartPeriodWhereTip(false)} visible={chartPeriodWhereTip}>
-        <Text style={styles.cardTitle}>Where your money goes</Text>
+        <Text style={styles.cardTitle}>{chartPeriodTopView === 'earn' ? 'Your top earning' : 'Your top spending'}</Text>
         <Text style={styles.tipBody}>
-          Spending by category for the same month, quarter, or year as the balance chart — essentials, agreements, everyday, and subscriptions.
+          The three places you spent most, or the three sources you earned most, for the same month, quarter, or year as the balance chart.
         </Text>
         <Text style={styles.tipKicker}>Period</Text>
         <Text style={styles.tipBody}>
           Follows the chart selection. Now: {sparkWindowLabel(sparkRange, anchorMonth)}
-          {chartPeriodTotals ? ` · ${formatGBP(chartPeriodSpendingPence)} spent` : ''}.
+          {chartPeriodTotals
+            ? chartPeriodTopView === 'earn'
+              ? ` · ${formatGBP(chartPeriodEarningPence)} earned`
+              : ` · ${formatGBP(chartPeriodSpendingPence)} spent`
+            : ''}
+          .
         </Text>
         <Text style={styles.tipKicker}>What counts</Text>
         <Text style={styles.tipBody}>
-          Own transfers, savings/investment moves, and card repayments don’t count. Share is each category’s portion of spend in that period.
-        </Text>
-      </Sheet>
-
-      <Sheet onClose={() => setAccountsTip(false)} visible={accountsTip}>
-        <Text style={styles.cardTitle}>Accounts and sources</Text>
-        <Text style={styles.tipBody}>
-          Banks, uploaded files, and manual inputs that feed the figures on this screen. See all opens the full accounts list.
+          Top spending leaves out own transfers, savings and investment moves, and card repayments. Top earning counts income only.
+          Share is each row’s portion of spend or earnings in that period. Use the dots at the bottom to switch views, or drag either way.
         </Text>
       </Sheet>
 
@@ -1570,6 +1738,244 @@ export default function SnapshotScreen() {
           </View>
         </GestureHandlerRootView>
       </Modal>
+      <Modal
+        animationType="fade"
+        onDismiss={resetChartPeriodTopFullListAfterClose}
+        onRequestClose={() => {
+          if (chartPeriodTopDrillKey) {
+            collapseChartPeriodTopDrill();
+            return;
+          }
+          closeChartPeriodTopFullList();
+        }}
+        statusBarTranslucent
+        transparent
+        visible={chartPeriodTopFullListOpen}
+      >
+        <GestureHandlerRootView style={styles.dayDetailRoot}>
+          <Pressable
+            accessibilityLabel="Close"
+            onPress={closeChartPeriodTopFullList}
+            style={[StyleSheet.absoluteFill, styles.dayDetailBackdrop]}
+          />
+          <View
+            style={[
+              styles.dayDetailCard,
+              { maxHeight: Math.round(windowHeight * 0.7), width: Math.min(windowWidth - 48, 420) },
+            ]}
+          >
+            <BlurView intensity={40} style={StyleSheet.absoluteFill} tint="systemThinMaterialDark" />
+            <View style={[StyleSheet.absoluteFill, styles.dayDetailGlassScrim]} />
+            <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.dayDetailHead}>
+              {chartPeriodTopDrillItem ? (
+                <View style={{ flex: 1 }}>
+                  <HighlightPressable
+                    accessibilityRole="button"
+                    onPress={collapseChartPeriodTopDrill}
+                    style={[styles.dayDetailRow, styles.totalsDetailTitleRow]}
+                  >
+                    <Pressable accessibilityLabel="Back" hitSlop={10} onPress={collapseChartPeriodTopDrill}>
+                      <Ionicons color={colors.muted} name="chevron-back" size={22} />
+                    </Pressable>
+                    <IconBubble name={iconForGroupedCategory()} />
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={styles.catLabel}>
+                        {chartPeriodTopDrillItem.label}
+                      </Text>
+                      <Text style={styles.totalsDetailCategoryCount}>
+                        {chartPeriodTopDrillTxs.length}{' '}
+                        {chartPeriodTopDrillTxs.length === 1 ? 'transaction' : 'transactions'}
+                      </Text>
+                    </View>
+                  </HighlightPressable>
+                </View>
+              ) : (
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>
+                    {chartPeriodTopView === 'earn' ? 'Your top earning' : 'Your top spending'}
+                  </Text>
+                  <Text style={styles.dayDetailMeta}>
+                    {sparkWindowLabel(sparkRange, displayAnchorMonth)} · {chartPeriodTopFullListTxCount}{' '}
+                    {chartPeriodTopFullListTxCount === 1 ? 'transaction' : 'transactions'}
+                  </Text>
+                </View>
+              )}
+              <Pressable accessibilityLabel="Close" hitSlop={10} onPress={closeChartPeriodTopFullList}>
+                <Ionicons color={colors.muted} name="close" size={22} />
+              </Pressable>
+            </Reanimated.View>
+            <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.totalsDetailAccordion}>
+              {chartPeriodTopDrillItem ? (
+                chartPeriodTopDrillTxs.length === 0 ? (
+                  <Text style={styles.dayDetailMeta}>No transactions in this period.</Text>
+                ) : (
+                  <FlatList
+                    bounces={false}
+                    data={chartPeriodTopDrillTxs}
+                    getItemLayout={(_data, index) => {
+                      const divider = index === 0 ? 0 : 1;
+                      return {
+                        index,
+                        length: CHART_PERIOD_TOP_ROW_HEIGHT + divider,
+                        offset:
+                          index === 0
+                            ? 0
+                            : CHART_PERIOD_TOP_ROW_HEIGHT + (index - 1) * (CHART_PERIOD_TOP_ROW_HEIGHT + 1),
+                      };
+                    }}
+                    initialNumToRender={16}
+                    keyExtractor={(tx) => tx.id}
+                    maxToRenderPerBatch={16}
+                    removeClippedSubviews={false}
+                    renderItem={({ item: tx, index }) => (
+                      <TotalsDetailTxRow
+                        entering={index < TOTALS_DETAIL_ENTER_STAGGER_MAX ? cardEntering(index) : undefined}
+                        first={index === 0}
+                        index={index}
+                        share={tx.amount / chartPeriodTopDrillGroupTotal}
+                        shareColor={chartPeriodTopView === 'earn' ? colors.mint : colors.coral}
+                        sourceLabel={totalsDetailGroupIdentity(tx, ledger).name}
+                        tx={tx}
+                      />
+                    )}
+                    showsVerticalScrollIndicator={false}
+                    style={[styles.totalsDetailGroupList, { maxHeight: chartPeriodTopDrillListMax }]}
+                    windowSize={21}
+                  />
+                )
+              ) : chartPeriodTopFullList.length === 0 ? (
+                <Text style={styles.dayDetailMeta}>
+                  {chartPeriodTopView === 'earn' ? 'No earnings in this period yet.' : 'No spending in this period yet.'}
+                </Text>
+              ) : (
+                <FlatList
+                  bounces={false}
+                  data={chartPeriodTopFullList}
+                  getItemLayout={(_data, index) => {
+                    const divider = index === 0 ? 0 : 1;
+                    return {
+                      index,
+                      length: CHART_PERIOD_TOP_ROW_HEIGHT + divider,
+                      offset:
+                        index === 0
+                          ? 0
+                          : CHART_PERIOD_TOP_ROW_HEIGHT + (index - 1) * (CHART_PERIOD_TOP_ROW_HEIGHT + 1),
+                    };
+                  }}
+                  initialNumToRender={16}
+                  keyExtractor={(item) => item.key}
+                  maxToRenderPerBatch={16}
+                  removeClippedSubviews={false}
+                  renderItem={({ item, index }) => (
+                    <Reanimated.View
+                      entering={
+                        index < TOTALS_DETAIL_ENTER_STAGGER_MAX
+                          ? FadeInDown.duration(WHERE_SPENDER_ENTER_MS)
+                              .delay(index * WHERE_SPENDER_STAGGER_MS)
+                              .withInitialValues({ opacity: 0, translateY: WHERE_SPENDER_RISE_Y })
+                          : undefined
+                      }
+                    >
+                      <HighlightPressable
+                        disabled={item.visits === 1}
+                        onPress={() => setChartPeriodTopDrillKey(item.key)}
+                        style={[styles.chartPeriodTopRow, index > 0 && styles.whereSpenderRowDivider]}
+                      >
+                        <IconBubble
+                          name={
+                            chartPeriodTopView === 'earn'
+                              ? 'arrow-down-circle-outline'
+                              : iconForSpendLabel(item.label)
+                          }
+                        />
+                        <View style={styles.chartPeriodTopRowBody}>
+                          <View style={styles.chartPeriodTopRowTop}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.catLabel}>{item.label}</Text>
+                              <Text style={styles.catShare}>
+                                {chartPeriodTopRankCaption(
+                                  item,
+                                  (chartPeriodTopView === 'earn'
+                                    ? chartPeriodTopTxByKey.earn
+                                    : chartPeriodTopTxByKey.spend
+                                  ).get(item.key)?.[0]?.date,
+                                )}
+                              </Text>
+                            </View>
+                            <Money
+                              amount={item.amount}
+                              color={chartPeriodTopView === 'earn' ? colors.mint : colors.coral}
+                              size={15}
+                            />
+                          </View>
+                          <View style={styles.track}>
+                            <View
+                              style={[
+                                styles.fill,
+                                {
+                                  backgroundColor: chartPeriodTopView === 'earn' ? colors.mint : colors.coral,
+                                  width: `${Math.round(item.share * 100)}%`,
+                                },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      </HighlightPressable>
+                    </Reanimated.View>
+                  )}
+                  showsVerticalScrollIndicator={false}
+                  style={[styles.totalsDetailGroupList, { maxHeight: chartPeriodTopDrillListMax }]}
+                  windowSize={21}
+                />
+              )}
+            </Reanimated.View>
+            <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.dayDetailTotal}>
+              <Text style={styles.dayDetailMeta}>
+                {chartPeriodTopDrillItem
+                  ? chartPeriodTopDrillItem.label
+                  : chartPeriodTopView === 'earn'
+                    ? 'Total earned'
+                    : 'Total spent'}
+              </Text>
+              <Text
+                style={[
+                  styles.dayDetailAmount,
+                  chartPeriodTopView === 'earn' ? styles.deltaUp : styles.deltaDown,
+                ]}
+              >
+                {formatGBP(
+                  chartPeriodTopDrillItem
+                    ? chartPeriodTopDrillItem.amount
+                    : chartPeriodTopView === 'earn'
+                      ? chartPeriodEarningPence
+                      : chartPeriodSpendingPence,
+                )}
+              </Text>
+            </Reanimated.View>
+            <GestureDetector gesture={chartPeriodTopDotsGesture}>
+              <Pressable
+                accessibilityHint="Tap the left side for Top earning or the right side for Top spending. Drag either way to switch."
+                accessibilityLabel="Top earning and Top spending"
+                collapsable={false}
+                onPress={(event) => selectChartPeriodTopModalViewAtX(event.nativeEvent.locationX)}
+                style={[styles.totalsDetailDots, { width: chartPeriodTotalsCardWidth }]}
+              >
+                <View pointerEvents="none" style={styles.totalsDetailDotsVisual}>
+                  <View style={[styles.dayDetailDot, chartPeriodTopView === 'earn' && styles.dayDetailDotActive]} />
+                  <View style={[styles.dayDetailDot, chartPeriodTopView === 'spend' && styles.dayDetailDotActive]} />
+                </View>
+              </Pressable>
+            </GestureDetector>
+          </View>
+        </GestureHandlerRootView>
+      </Modal>
+      <Modal
+        animationType="slide"
+        onRequestClose={() => setAccountsOpen(false)}
+        visible={accountsOpen}
+      >
+        <AccountsScreen onClose={() => setAccountsOpen(false)} />
+      </Modal>
     </RevealScrollView>
   );
 }
@@ -1633,14 +2039,52 @@ function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
   return [...banks, ...files, ...manuals];
 }
 
+function accountIdsForHomeSource(ledger: Ledger, sourceId: string): string[] {
+  const ids = new Set<string>();
+  const connection = ledger.connections.find((item) => item.id === sourceId);
+  if (connection) {
+    for (const accountId of connection.accountIds) ids.add(accountId);
+    for (const account of ledger.accounts) {
+      if (account.sourceIds?.includes(connection.id)) ids.add(account.id);
+    }
+    return [...ids];
+  }
+  if (sourceId.startsWith('provider-')) {
+    const provider = sourceId.slice('provider-'.length);
+    for (const account of ledger.accounts) {
+      if (account.provider === provider) ids.add(account.id);
+    }
+    return [...ids];
+  }
+  const document = ledger.documents.find((item) => item.id === sourceId);
+  if (document?.accountId) ids.add(document.accountId);
+  for (const account of ledger.accounts) {
+    if (account.sourceIds?.includes(sourceId)) ids.add(account.id);
+  }
+  for (const tx of ledger.transactions) {
+    if (tx.documentId === sourceId && tx.accountId) ids.add(tx.accountId);
+  }
+  return [...ids];
+}
+
+function accountIdsHiddenBySources(ledger: Ledger, hiddenSourceIds: string[]): Set<string> {
+  const hidden = new Set<string>();
+  for (const sourceId of hiddenSourceIds) {
+    for (const accountId of accountIdsForHomeSource(ledger, sourceId)) hidden.add(accountId);
+  }
+  return hidden;
+}
+
 function AccountsSourcesBlock({
-  onInfo,
-  onOpenSources,
+  hiddenIds,
+  onOpenSettings,
+  onToggleSource,
   playId,
   sources,
 }: {
-  onInfo: () => void;
-  onOpenSources: () => void;
+  hiddenIds: string[];
+  onOpenSettings: () => void;
+  onToggleSource: (sourceId: string) => void;
   playId: number;
   sources: AccountSourceItem[];
 }) {
@@ -1648,19 +2092,24 @@ function AccountsSourcesBlock({
   return (
     <View style={styles.accountsBlock}>
       <View style={styles.accountsHead}>
-        <Text style={styles.accountsTitle}>Accounts & sources</Text>
-        <Pressable accessibilityLabel="Accounts and sources tip" onPress={onInfo}>
-          <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-        </Pressable>
+        <View style={styles.titleRow}>
+          <Ionicons color={colors.lavender} name="business-outline" size={18} />
+          <Text style={styles.sectionTitle}>Accounts & sources</Text>
+        </View>
+        <HighlightPressable
+          accessibilityLabel="Open accounts and sources"
+          accessibilityRole="button"
+          onPress={onOpenSettings}
+          style={titleIconButtonStyle}
+        >
+          <Ionicons color={colors.lavender} name="cog-outline" size={18} />
+        </HighlightPressable>
       </View>
       {preview.length > 0 ? (
-        <AccountSourcesChips onPress={onOpenSources} playId={playId} sources={preview} />
+        <AccountSourcesChips hiddenIds={hiddenIds} onToggle={onToggleSource} playId={playId} sources={preview} />
       ) : (
         <Text style={styles.fuFoot}>No banks, files, or manual inputs yet.</Text>
       )}
-      <Pressable onPress={onOpenSources} style={styles.planLink}>
-        <Text style={styles.planLinkText}>See all →</Text>
-      </Pressable>
     </View>
   );
 }
@@ -3265,7 +3714,17 @@ type ChartPeriodTotalsListRow =
   | { id: string; kind: 'tx'; index: number; tx: Transaction };
 
 const TOTALS_DETAIL_ROW_HEIGHT = 60;
+const CHART_PERIOD_TOP_ROW_HEIGHT = 74;
 const TOTALS_DETAIL_ENTER_STAGGER_MAX = 8;
+
+function chartPeriodTopRankCaption(
+  item: { share: number; visits: number },
+  singleDate?: string,
+): string {
+  const percent = `${Math.round(item.share * 100)}%`;
+  if (item.visits !== 1) return `${item.visits} transactions · ${percent}`;
+  return singleDate ? `${formatDayMonth(singleDate)} · ${percent}` : percent;
+}
 
 function totalsDetailRowLayout(_data: ArrayLike<ChartPeriodTotalsListRow> | null | undefined, index: number) {
   const divider = index === 0 ? 0 : 1;
@@ -3566,6 +4025,9 @@ function TotalsDetailTxRow({
   first,
   index,
   onPress,
+  share,
+  shareColor,
+  sourceLabel,
   statementCount,
   tx,
 }: {
@@ -3573,39 +4035,69 @@ function TotalsDetailTxRow({
   first?: boolean;
   index: number;
   onPress?: () => void;
+  share?: number;
+  shareColor?: string;
+  sourceLabel?: string;
   statementCount?: number;
   tx: Transaction;
 }) {
   const drillDown = Boolean(onPress);
+  const layersIcon = drillDown;
   const countLabel =
     statementCount === undefined
       ? null
       : `${statementCount} ${statementCount === 1 ? 'transaction' : 'transactions'}`;
-  const row = (
-    <View style={[styles.dayDetailRow, !first && styles.dayDetailRowDivider]}>
-      <IconBubble
-        name={
-          drillDown
-            ? iconForGroupedCategory()
-            : tx.direction === 'in'
-              ? 'arrow-down-circle-outline'
-              : iconForSpendLabel(tx.merchant)
-        }
-      />
-      <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={styles.catLabel}>
-          {tx.merchant}
-        </Text>
-        <Text numberOfLines={1} style={drillDown ? styles.totalsDetailCategoryCount : styles.catShare}>
-          {drillDown && countLabel ? `${formatDayMonth(tx.date)} · ${countLabel}` : `${formatDayMonth(tx.date)} · ${tx.category}`}
-        </Text>
-      </View>
-      <Text style={[styles.dayDetailAmount, tx.direction === 'in' ? styles.deltaUp : styles.deltaDown]}>
-        {tx.direction === 'in' ? '+' : '-'}
-        {formatTotalsDetailGBP(Math.abs(tx.amount))}
-      </Text>
-    </View>
+  const caption =
+    drillDown && countLabel
+      ? `${formatDayMonth(tx.date)} · ${countLabel}`
+      : `${formatDayMonth(tx.date)} · ${sourceLabel ?? tx.category}`;
+  const sharePercent = share == null ? null : Math.round(share * 100);
+  const iconName = layersIcon
+    ? iconForGroupedCategory()
+    : tx.direction === 'in'
+      ? 'arrow-down-circle-outline'
+      : iconForSpendLabel(tx.merchant);
+  const amount = (
+    <Text style={[styles.dayDetailAmount, tx.direction === 'in' ? styles.deltaUp : styles.deltaDown]}>
+      {tx.direction === 'in' ? '+' : '-'}
+      {formatTotalsDetailGBP(Math.abs(tx.amount))}
+    </Text>
   );
+  const row =
+    sharePercent == null ? (
+      <View style={[styles.dayDetailRow, !first && styles.dayDetailRowDivider]}>
+        <IconBubble name={iconName} />
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={styles.catLabel}>
+            {tx.merchant}
+          </Text>
+          <Text numberOfLines={1} style={drillDown ? styles.totalsDetailCategoryCount : styles.catShare}>
+            {caption}
+          </Text>
+        </View>
+        {amount}
+      </View>
+    ) : (
+      <View style={[styles.chartPeriodTopRow, !first && styles.dayDetailRowDivider]}>
+        <IconBubble name={iconName} />
+        <View style={styles.chartPeriodTopRowBody}>
+          <View style={styles.chartPeriodTopRowTop}>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={styles.catLabel}>
+                {tx.merchant}
+              </Text>
+              <Text numberOfLines={1} style={styles.catShare}>
+                {caption} · {sharePercent}%
+              </Text>
+            </View>
+            {amount}
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { backgroundColor: shareColor, width: `${sharePercent}%` }]} />
+          </View>
+        </View>
+      </View>
+    );
   return (
     <Reanimated.View entering={entering} layout={DAY_DETAIL_RESIZE}>
       {onPress ? (
@@ -3850,9 +4342,14 @@ function SectionTitle({
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       {onInfo ? (
-        <Pressable accessibilityLabel={infoLabel} onPress={onInfo}>
+        <HighlightPressable
+          accessibilityLabel={infoLabel}
+          accessibilityRole="button"
+          onPress={onInfo}
+          style={titleIconButtonStyle}
+        >
           <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-        </Pressable>
+        </HighlightPressable>
       ) : null}
     </View>
   );
@@ -4511,9 +5008,37 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairline,
     borderTopWidth: 1,
   },
+  chartPeriodTopRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  chartPeriodTopRowBody: {
+    flex: 1,
+    gap: 8,
+  },
+  chartPeriodTopRowTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  chartPeriodTopDotsBar: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+    minHeight: 44,
+    paddingVertical: 10,
+  },
+  chartPeriodTopFullListLink: { marginTop: -16 },
+  chartPeriodTopDotsVisual: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 4,
+    justifyContent: 'center',
+  },
   accountsBlock: { borderTopColor: colors.hairline, borderTopWidth: 1, gap: 10, marginTop: 14, paddingTop: 14 },
   accountsHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  accountsTitle: { color: colors.pearl, fontFamily: fonts.display, fontSize: 18 },
   fuHero: { marginTop: 0 },
   fuFoot: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
   fuFootSkeletonLayer: { left: 0, position: 'absolute', right: 0, top: 6 },

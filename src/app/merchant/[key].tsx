@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Money } from '../../components/ui';
 import { useLedger } from '../../data/LedgerContext';
 import { formatDayMonth } from '../../domain/dates';
+import { isIncome, isSpending } from '../../domain/engine/analysis';
 import { merchantKey } from '../../domain/merchants';
 import { formatGBP } from '../../domain/money';
 import { fonts } from '../../theme/fonts';
@@ -24,7 +25,10 @@ export default function MerchantScreen() {
     [decoded, ledger.transactions],
   );
   const label = rows[0]?.merchant ?? decoded;
-  const total = rows.filter((item) => item.direction === 'out').reduce((sum, item) => sum + item.amount, 0);
+  const spendTotal = rows.filter(isSpending).reduce((sum, item) => sum + item.amount, 0);
+  const earnTotal = rows.filter(isIncome).reduce((sum, item) => sum + item.amount, 0);
+  const earningOnly = earnTotal > 0 && spendTotal === 0;
+  const total = earningOnly ? earnTotal : spendTotal;
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 40 }]}>
@@ -34,7 +38,7 @@ export default function MerchantScreen() {
       </Pressable>
       <Text style={styles.title}>{label}</Text>
       <Text style={styles.subtitle}>
-        {rows.length} transactions · {formatGBP(total)} spent
+        {rows.length} transactions · {formatGBP(total)} {earningOnly ? 'earned' : 'spent'}
       </Text>
       {rows.map((transaction) => (
         <View key={transaction.id} style={styles.row}>

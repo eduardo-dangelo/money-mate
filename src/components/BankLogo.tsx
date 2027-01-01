@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { InitialsBubble } from './ui';
+import { InitialsBubble, toGrayscale } from './ui';
 import { colors } from '../theme/tokens';
 
 type BankMark = {
@@ -61,21 +61,23 @@ export function BankLogo({
   provider,
   size = 22,
   compact = false,
+  muted = false,
 }: {
   provider: string;
   size?: number;
   compact?: boolean;
+  muted?: boolean;
 }) {
   const slug = bankSlug(provider);
   const mark = slug ? BANK_MARKS[slug] : undefined;
   const markSize = compact ? 16 : size;
-  if (!mark) return <InitialsBubble label={provider} />;
+  if (!mark) return <InitialsBubble label={provider} muted={muted} />;
 
   return (
     <View style={[styles.bubble, compact && styles.bubbleCompact]}>
       <Svg height={markSize} viewBox="0 0 24 24" width={markSize}>
         {mark.paths.map((d) => (
-          <Path key={d.slice(0, 24)} d={d} fill={mark.color} />
+          <Path key={d.slice(0, 24)} d={d} fill={muted ? toGrayscale(mark.color) : mark.color} />
         ))}
       </Svg>
     </View>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { withTiming } from 'react-native-reanimated';
 import { cardEntering } from './StaggerEnter';
-import { Card } from './ui';
+import { Card, HighlightPressable, titleIconButtonStyle } from './ui';
 import { SAMPLE_TRIP_PLAN } from '../data/sampleTripPlan';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
@@ -51,9 +51,14 @@ export function TripPlannerCard() {
           <Ionicons color={colors.lavender} name="airplane-outline" size={18} />
           <Text style={styles.title}>Trip planner</Text>
         </View>
-        <Pressable accessibilityLabel="Trip planner tip" onPress={() => {}}>
+        <HighlightPressable
+          accessibilityLabel="Trip planner tip"
+          accessibilityRole="button"
+          onPress={() => {}}
+          style={titleIconButtonStyle}
+        >
           <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-        </Pressable>
+        </HighlightPressable>
       </View>
       <Text style={styles.lead}>Say where you’d like to go, or type it in — we’ll sketch how the cost spreads across months.</Text>
 
@@ -147,6 +152,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 12,
+    overflow: 'hidden',
     padding: 14,
   },
   pressed: { opacity: 0.78 },

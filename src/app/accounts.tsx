@@ -9,19 +9,21 @@ import { useLedger } from '../data/LedgerContext';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 
-/** Full accounts & sources configuration — linked from Snapshot “See all”. */
-export default function AccountsScreen() {
+/** Full accounts & sources configuration — linked from Snapshot. */
+export function AccountsScreen({ onClose }: { onClose?: () => void }) {
   const insets = useSafeAreaInsets();
   const { ledger, deleteAll, reloadAllSources } = useLedger();
   const [clearing, setClearing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const hasSources = ledger.documents.length > 0 || ledger.connections.length > 0;
+  const close = onClose ?? (() => router.back());
 
   async function handleClearAll() {
     setClearing(true);
     try {
       await deleteAll();
-      router.replace('/');
+      if (onClose) onClose();
+      else router.replace('/');
     } finally {
       setClearing(false);
     }
@@ -44,7 +46,7 @@ export default function AccountsScreen() {
       ]}
       style={styles.root}
     >
-      <Pressable onPress={() => router.back()} style={styles.back}>
+      <Pressable onPress={close} style={styles.back}>
         <Ionicons color={colors.lavender} name="chevron-back" size={22} />
         <Text style={styles.backText}>Snapshot</Text>
       </Pressable>
@@ -76,6 +78,10 @@ export default function AccountsScreen() {
       ) : null}
     </RevealScrollView>
   );
+}
+
+export default function AccountsRoute() {
+  return <AccountsScreen />;
 }
 
 const styles = StyleSheet.create({

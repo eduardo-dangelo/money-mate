@@ -9,7 +9,7 @@ import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { SlotMachineNumber } from './SlotMachineNumber';
 import { Reveal, useScrollVisibility } from './StaggerEnter';
-import { Card } from './ui';
+import { Card, HighlightPressable, titleIconButtonStyle } from './ui';
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
 
@@ -94,9 +94,14 @@ export function ProjectionCard({
             <Ionicons color={colors.lavender} name="trending-up-outline" size={18} />
             <Text style={styles.title}>Projections</Text>
           </View>
-          <Pressable accessibilityLabel="Projections tip" onPress={() => {}}>
+          <HighlightPressable
+            accessibilityLabel="Projections tip"
+            accessibilityRole="button"
+            onPress={() => {}}
+            style={titleIconButtonStyle}
+          >
             <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-          </Pressable>
+          </HighlightPressable>
         </View>
 
         <View style={styles.figurePair}>
@@ -135,9 +140,14 @@ export function ProjectionCard({
             <Ionicons color={colors.lavender} name="analytics-outline" size={18} />
             <Text style={styles.title}>Projection timeline</Text>
           </View>
-          <Pressable accessibilityLabel="Projection timeline tip" onPress={() => {}}>
+          <HighlightPressable
+            accessibilityLabel="Projection timeline tip"
+            accessibilityRole="button"
+            onPress={() => {}}
+            style={titleIconButtonStyle}
+          >
             <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-          </Pressable>
+          </HighlightPressable>
         </View>
         <Text style={styles.timelineSummary}>Your current pace in grey, with your best and worst months dashed.</Text>
         <View style={styles.filters}>

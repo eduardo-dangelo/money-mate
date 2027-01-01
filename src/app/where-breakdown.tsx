@@ -7,11 +7,10 @@ import { Reveal, RevealScrollView } from '../components/StaggerEnter';
 import { iconForCategoryKey, iconForSpendLabel } from '../components/spendIcons';
 import { HighlightPressable, IconBubble, Money } from '../components/ui';
 import { useLedger } from '../data/LedgerContext';
-import { formatMonthName, monthKey } from '../domain/dates';
-import { isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../domain/engine/analysis';
-import { topMerchantsForPeriod } from '../domain/engine/averages';
+import { formatMonthName, formatMonthShort, monthKey } from '../domain/dates';
+import { isIncome, isSpending, roundHalfUpPounds, sumSpending, txsInMonths } from '../domain/engine/analysis';
+import { topEarnersForPeriod, topMerchantsForPeriod } from '../domain/engine/averages';
 import { listMonths } from '../domain/engine/snapshot';
-import { buildTotalsForPeriod } from '../domain/engine/totalsPeriod';
 import { formatGBP } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
@@ -23,17 +22,40 @@ const CATEGORY_LABELS: Record<string, string> = {
   subscriptions: 'Subscriptions',
 };
 
-function parsePeriod(value: string | string[] | undefined, fallbackYear: string): 'all' | string {
+function parsePeriod(value: string | string[] | undefined, fallbackYear: string): string {
   const raw = Array.isArray(value) ? value[0] : value;
-  if (!raw || raw === 'all') return raw === 'all' ? 'all' : fallbackYear;
-  if (/^\d{4}$/.test(raw)) return raw;
+  if (!raw) return fallbackYear;
+  if (raw === 'all' || /^\d{4}$/.test(raw) || /^\d{4}-\d{2}$/.test(raw) || /^\d{4}-Q[1-4]$/.test(raw)) return raw;
   return fallbackYear;
+}
+
+function monthsForWherePeriod(ledgerMonths: string[], period: string): string[] {
+  if (period === 'all') return ledgerMonths;
+  if (/^\d{4}-\d{2}$/.test(period)) return ledgerMonths.filter((month) => month === period);
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(period);
+  if (quarter) {
+    const year = quarter[1]!;
+    const start = (Number(quarter[2]) - 1) * 3 + 1;
+    const from = `${year}-${String(start).padStart(2, '0')}`;
+    const to = `${year}-${String(start + 2).padStart(2, '0')}`;
+    return ledgerMonths.filter((month) => month >= from && month <= to);
+  }
+  return ledgerMonths.filter((month) => month.startsWith(period));
+}
+
+function wherePeriodTitle(period: string): string {
+  if (period === 'all') return 'All time';
+  if (/^\d{4}-\d{2}$/.test(period)) return `${formatMonthShort(period)} ${period.slice(0, 4)}`;
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(period);
+  if (quarter) return `Q${quarter[2]} ${quarter[1]}`;
+  return period;
 }
 
 export default function WhereBreakdownScreen() {
   const insets = useSafeAreaInsets();
   const { ledger, asOfISO } = useLedger();
-  const params = useLocalSearchParams<{ period?: string }>();
+  const params = useLocalSearchParams<{ period?: string; view?: string }>();
+  const earningView = (Array.isArray(params.view) ? params.view[0] : params.view) === 'earn';
   const availableYears = useMemo(() => {
     const months = listMonths(ledger).filter((month) => month <= monthKey(asOfISO));
     return [...new Set(months.map((month) => month.slice(0, 4)))].sort((left, right) => right.localeCompare(left));
@@ -41,21 +63,42 @@ export default function WhereBreakdownScreen() {
   const fallbackYear =
     availableYears.find((year) => year === asOfISO.slice(0, 4)) ?? availableYears[0] ?? asOfISO.slice(0, 4);
   const period = parsePeriod(params.period, fallbackYear);
-  const resolvedPeriod = period === 'all' || availableYears.includes(period) ? period : fallbackYear;
-
-  const totals = useMemo(() => buildTotalsForPeriod(ledger, asOfISO, resolvedPeriod), [asOfISO, ledger, resolvedPeriod]);
-  const spendingPence = useMemo(
-    () => roundHalfUpPounds(sumSpending(txsInMonths(ledger, totals.months))),
-    [ledger, totals.months],
+  const resolvedPeriod =
+    period === 'all' ||
+    availableYears.includes(period) ||
+    /^\d{4}-\d{2}$/.test(period) ||
+    /^\d{4}-Q[1-4]$/.test(period)
+      ? period
+      : fallbackYear;
+  const ledgerMonths = useMemo(
+    () => listMonths(ledger).filter((month) => month <= monthKey(asOfISO)),
+    [asOfISO, ledger],
   );
-  const periodTitle = resolvedPeriod === 'all' ? 'All time' : resolvedPeriod;
+  const months = useMemo(() => monthsForWherePeriod(ledgerMonths, resolvedPeriod), [ledgerMonths, resolvedPeriod]);
+  const spendingPence = useMemo(
+    () => roundHalfUpPounds(sumSpending(txsInMonths(ledger, months).filter((item) => item.date <= asOfISO))),
+    [asOfISO, ledger, months],
+  );
+  const earningPence = useMemo(
+    () =>
+      roundHalfUpPounds(
+        txsInMonths(ledger, months)
+          .filter((item) => item.date <= asOfISO && isIncome(item))
+          .reduce((sum, item) => sum + item.amount, 0),
+      ),
+    [asOfISO, ledger, months],
+  );
+  const periodTitle = wherePeriodTitle(resolvedPeriod);
   const merchants = useMemo(
-    () => topMerchantsForPeriod(ledger, totals.months, null, null),
-    [ledger, totals.months],
+    () =>
+      earningView
+        ? topEarnersForPeriod(ledger, months, null, null, asOfISO)
+        : topMerchantsForPeriod(ledger, months, null, null, asOfISO),
+    [asOfISO, earningView, ledger, months],
   );
   const maxMerchant = Math.max(...merchants.map((item) => item.amount), 1);
   const categories = useMemo(() => {
-    const txs = txsInMonths(ledger, totals.months).filter(isSpending);
+    const txs = txsInMonths(ledger, months).filter((item) => item.date <= asOfISO && isSpending(item));
     const map = new Map<string, number>();
     for (const item of txs) map.set(item.category, (map.get(item.category) ?? 0) + item.amount);
     const sum = [...map.values()].reduce((total, value) => total + value, 0) || 1;
@@ -67,11 +110,13 @@ export default function WhereBreakdownScreen() {
         share: amount / sum,
       }))
       .sort((left, right) => right.amount - left.amount);
-  }, [ledger, totals.months]);
+  }, [asOfISO, ledger, months]);
   const maxCategory = Math.max(...categories.map((item) => item.amount), 1);
   const windowLabel =
-    totals.months.length > 0
-      ? `${formatMonthName(totals.months[0]!)} – ${formatMonthName(totals.months[totals.months.length - 1]!)}`
+    months.length > 0
+      ? months.length === 1
+        ? `${formatMonthName(months[0]!)} ${months[0]!.slice(0, 4)}`
+        : `${formatMonthName(months[months.length - 1]!)} – ${formatMonthName(months[0]!)}`
       : 'No months on file yet';
 
   return (
@@ -81,25 +126,33 @@ export default function WhereBreakdownScreen() {
         <Text style={styles.backText}>Snapshot</Text>
       </Pressable>
 
-      <Text style={styles.title}>Where your money goes</Text>
+      <Text style={styles.title}>{earningView ? 'Where your money comes from' : 'Where your money goes'}</Text>
       <Text style={styles.subtitle}>
-        Every place you spent in {periodTitle}, ranked by amount — plus the type buckets for context.
+        {earningView
+          ? `Every source you earned from in ${periodTitle}, ranked by amount.`
+          : `Every place you spent in ${periodTitle}, ranked by amount — plus the type buckets for context.`}
       </Text>
 
       <Reveal style={styles.hero}>
-        <Text style={styles.heroScore}>{formatGBP(spendingPence)}</Text>
-        <Text style={styles.heroOutOf}>total spent · {periodTitle}</Text>
+        <Text style={styles.heroScore}>{formatGBP(earningView ? earningPence : spendingPence)}</Text>
+        <Text style={styles.heroOutOf}>
+          {earningView ? 'total earned' : 'total spent'} · {periodTitle}
+        </Text>
         <Text style={styles.heroSentence}>
-          {merchants.length} places · {totals.monthCount} months ({windowLabel}).
+          {merchants.length} {earningView ? 'sources' : 'places'} · {months.length} months ({windowLabel}).
         </Text>
       </Reveal>
 
-      <Text style={styles.section}>All places</Text>
+      <Text style={styles.section}>{earningView ? 'All sources' : 'All places'}</Text>
       <Text style={styles.body}>
-        Ranked by spend. Tap a place for its transactions. Bars scale to the largest merchant. Transfers and repayments stay excluded.
+        {earningView
+          ? 'Ranked by earnings. Tap a source for its transactions. Bars scale to the largest source. Income only.'
+          : 'Ranked by spend. Tap a place for its transactions. Bars scale to the largest merchant. Transfers and repayments stay excluded.'}
       </Text>
       {merchants.length === 0 ? (
-        <Text style={styles.body}>No spending places in this period yet.</Text>
+        <Text style={styles.body}>
+          {earningView ? 'No earning sources in this period yet.' : 'No spending places in this period yet.'}
+        </Text>
       ) : (
         merchants.map((item) => {
           const barWidth = Math.round((item.amount / maxMerchant) * 100);
@@ -110,11 +163,11 @@ export default function WhereBreakdownScreen() {
               style={styles.categoryRow}
             >
               <View style={styles.categoryTop}>
-                <IconBubble name={iconForSpendLabel(item.label)} />
+                <IconBubble name={earningView ? 'arrow-down-circle-outline' : iconForSpendLabel(item.label)} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.statLabel}>{item.label}</Text>
                   <Text style={styles.meta}>
-                    {item.visits} visits · {Math.round(item.share * 100)}% of spend
+                    {item.visits} visits · {Math.round(item.share * 100)}% of {earningView ? 'earnings' : 'spend'}
                   </Text>
                 </View>
                 <Money amount={item.amount} size={15} />
@@ -127,31 +180,35 @@ export default function WhereBreakdownScreen() {
         })
       )}
 
-      <Text style={styles.section}>By type</Text>
-      <Text style={styles.body}>
-        Essentials, agreements, everyday, and subscriptions for the same period — the coarser buckets behind the place list.
-      </Text>
-      {categories.length === 0 ? (
-        <Text style={styles.body}>No category totals in this period yet.</Text>
-      ) : (
-        categories.map((item) => {
-          const barWidth = Math.round((item.amount / maxCategory) * 100);
-          return (
-            <View key={item.key} style={styles.categoryRow}>
-              <View style={styles.categoryTop}>
-                <IconBubble name={iconForCategoryKey(item.key)} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.statLabel}>{item.label}</Text>
-                  <Text style={styles.meta}>{Math.round(item.share * 100)}% of spend</Text>
+      {earningView ? null : (
+        <>
+          <Text style={styles.section}>By type</Text>
+          <Text style={styles.body}>
+            Essentials, agreements, everyday, and subscriptions for the same period — the coarser buckets behind the place list.
+          </Text>
+          {categories.length === 0 ? (
+            <Text style={styles.body}>No category totals in this period yet.</Text>
+          ) : (
+            categories.map((item) => {
+              const barWidth = Math.round((item.amount / maxCategory) * 100);
+              return (
+                <View key={item.key} style={styles.categoryRow}>
+                  <View style={styles.categoryTop}>
+                    <IconBubble name={iconForCategoryKey(item.key)} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.statLabel}>{item.label}</Text>
+                      <Text style={styles.meta}>{Math.round(item.share * 100)}% of spend</Text>
+                    </View>
+                    <Money amount={item.amount} size={15} />
+                  </View>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${barWidth}%` }]} />
+                  </View>
                 </View>
-                <Money amount={item.amount} size={15} />
-              </View>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${barWidth}%` }]} />
-              </View>
-            </View>
-          );
-        })
+              );
+            })
+          )}
+        </>
       )}
     </RevealScrollView>
   );

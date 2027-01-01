@@ -1,6 +1,6 @@
 import { merchantKey } from '../merchants';
 import type { Ledger, Transaction } from '../types';
-import { analysisWindow, isSpending, roundHalfUpPounds, sumIncome, sumSpending, txsInMonths } from './analysis';
+import { analysisWindow, isIncome, isSpending, roundHalfUpPounds, sumIncome, sumSpending, txsInMonths } from './analysis';
 
 export type Granularity = 'day' | 'week' | 'month' | 'year';
 
@@ -92,15 +92,12 @@ export function buildAverages(
   };
 }
 
-export function topMerchantsForPeriod(
-  ledger: Ledger,
-  months: string[],
-  accountIds: string[] | null = null,
-  limit: number | null = 10,
-) {
-  const txs = txsInMonths(ledger, months, accountIds).filter(isSpending);
+function rankMerchants(
+  transactions: Transaction[],
+  limit: number | null,
+): { key: string; label: string; amount: number; visits: number; share: number }[] {
   const map = new Map<string, { label: string; amount: number; visits: number }>();
-  for (const item of txs) {
+  for (const item of transactions) {
     const key = merchantKey(item.merchant);
     const existing = map.get(key) ?? { label: item.merchant, amount: 0, visits: 0 };
     existing.amount += item.amount;
@@ -112,6 +109,32 @@ export function topMerchantsForPeriod(
     .map(([key, value]) => ({ key, label: value.label, amount: value.amount, visits: value.visits, share: value.amount / sum }))
     .sort((left, right) => right.amount - left.amount);
   return limit == null ? ranked : ranked.slice(0, limit);
+}
+
+export function topMerchantsForPeriod(
+  ledger: Ledger,
+  months: string[],
+  accountIds: string[] | null = null,
+  limit: number | null = 10,
+  asOfISO?: string,
+) {
+  const txs = txsInMonths(ledger, months, accountIds)
+    .filter(isSpending)
+    .filter((item) => !asOfISO || item.date <= asOfISO);
+  return rankMerchants(txs, limit);
+}
+
+export function topEarnersForPeriod(
+  ledger: Ledger,
+  months: string[],
+  accountIds: string[] | null = null,
+  limit: number | null = 10,
+  asOfISO?: string,
+) {
+  const txs = txsInMonths(ledger, months, accountIds)
+    .filter(isIncome)
+    .filter((item) => !asOfISO || item.date <= asOfISO);
+  return rankMerchants(txs, limit);
 }
 
 export type { Transaction };

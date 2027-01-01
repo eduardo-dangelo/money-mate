@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -23,6 +23,63 @@ const PRESS_HIGHLIGHT_MS = 180;
 const PRESS_HIGHLIGHT_EASE = Easing.inOut(Easing.quad);
 const PRESS_HIGHLIGHT_CLEAR = 'rgba(196, 181, 253, 0)';
 
+export function toGrayscale(color: string): string {
+  const value = color.trim();
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let a = 1;
+  if (value.startsWith('#')) {
+    const raw = value.slice(1);
+    if (raw.length === 3) {
+      r = parseInt(raw[0] + raw[0], 16);
+      g = parseInt(raw[1] + raw[1], 16);
+      b = parseInt(raw[2] + raw[2], 16);
+    } else if (raw.length === 6 || raw.length === 8) {
+      r = parseInt(raw.slice(0, 2), 16);
+      g = parseInt(raw.slice(2, 4), 16);
+      b = parseInt(raw.slice(4, 6), 16);
+      if (raw.length === 8) a = parseInt(raw.slice(6, 8), 16) / 255;
+    } else {
+      return colors.muted;
+    }
+  } else {
+    const match = value.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+    if (!match) return colors.muted;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+    a = match[4] == null ? 1 : Number(match[4]);
+  }
+  const gray = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  if (a < 1) return `rgba(${gray}, ${gray}, ${gray}, ${a})`;
+  const hex = gray.toString(16).padStart(2, '0');
+  return `#${hex}${hex}${hex}`;
+}
+
+function desaturateIcons(node: ReactNode): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    if (child.type === Ionicons) {
+      const color = (child.props as { color?: string }).color;
+      return cloneElement(child as ReactElement<{ color?: string }>, {
+        color: toGrayscale(typeof color === 'string' ? color : colors.lavender),
+      });
+    }
+    if (
+      child.type === IconBubble ||
+      child.type === InitialsBubble ||
+      typeof (child.props as { provider?: unknown }).provider === 'string' ||
+      typeof (child.props as { item?: { kind?: unknown } }).item?.kind === 'string'
+    ) {
+      return cloneElement(child as ReactElement<{ muted?: boolean }>, { muted: true });
+    }
+    const nested = (child.props as { children?: ReactNode }).children;
+    if (nested == null) return child;
+    return cloneElement(child as ReactElement<{ children?: ReactNode }>, { children: desaturateIcons(nested) });
+  });
+}
+
 export function AppMark({ size = 36 }: { size?: number }) {
   return (
     <View style={[styles.mark, { width: size, height: size, borderRadius: size * 0.28 }]}>
@@ -35,6 +92,12 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+function pressableBorderRadius(style: PressableProps['style']): number | undefined {
+  if (typeof style === 'function') return undefined;
+  const flat = StyleSheet.flatten(style);
+  return typeof flat?.borderRadius === 'number' ? flat.borderRadius : undefined;
+}
+
 export function HighlightPressable({
   children,
   disabled,
@@ -44,9 +107,10 @@ export function HighlightPressable({
   ...rest
 }: PressableProps) {
   const highlight = useSharedValue(0);
+  const radius = pressableBorderRadius(style);
   const highlightStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(highlight.value, [0, 1], [PRESS_HIGHLIGHT_CLEAR, colors.pressed]),
-    borderRadius: 0,
+    borderRadius: radius ?? 0,
   }));
 
   return (
@@ -63,10 +127,13 @@ export function HighlightPressable({
         highlight.set(withTiming(0, { duration: PRESS_HIGHLIGHT_MS, easing: PRESS_HIGHLIGHT_EASE }));
         onPressOut?.(event);
       }}
-      style={style}
+      style={(state) => [
+        radius != null ? { borderRadius: radius, overflow: 'hidden' as const } : null,
+        typeof style === 'function' ? style(state) : style,
+      ]}
     >
       <Animated.View pointerEvents="none" style={[styles.pressHighlight, highlightStyle]} />
-      {children as ReactNode}
+      {disabled ? desaturateIcons(children as ReactNode) : (children as ReactNode)}
     </Pressable>
   );
 }
@@ -122,15 +189,24 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   );
 }
 
-export function IconBubble({ name, tint }: { name: keyof typeof Ionicons.glyphMap; tint?: string }) {
+export function IconBubble({
+  muted,
+  name,
+  tint,
+}: {
+  muted?: boolean;
+  name: keyof typeof Ionicons.glyphMap;
+  tint?: string;
+}) {
+  const color = tint ?? colors.lavender;
   return (
     <View style={styles.bubble}>
-      <Ionicons color={tint ?? colors.lavender} name={name} size={18} />
+      <Ionicons color={muted ? toGrayscale(color) : color} name={name} size={18} />
     </View>
   );
 }
 
-export function InitialsBubble({ label, tint }: { label: string; tint?: string }) {
+export function InitialsBubble({ label, muted, tint }: { label: string; muted?: boolean; tint?: string }) {
   const initials = label
     .replace(/[^a-zA-Z0-9 ]/g, ' ')
     .trim()
@@ -140,7 +216,9 @@ export function InitialsBubble({ label, tint }: { label: string; tint?: string }
     .join('');
   return (
     <View style={styles.bubble}>
-      <Text style={[styles.bubbleText, tint ? { color: tint } : null]}>{initials || '?'}</Text>
+      <Text style={[styles.bubbleText, tint ? { color: tint } : null, muted ? { color: toGrayscale(tint ?? colors.lavender) } : null]}>
+        {initials || '?'}
+      </Text>
     </View>
   );
 }
@@ -162,7 +240,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     top: 0,
-    borderRadius: 0,
+  },
+  titleIconButton: {
+    alignItems: 'center',
+    borderRadius: 16,
+    height: 32,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    width: 32,
   },
   card: {
     backgroundColor: colors.card,
@@ -236,3 +321,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 });
+
+export const titleIconButtonStyle = styles.titleIconButton;

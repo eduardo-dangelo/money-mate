@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeInRight } from 'react-native-reanimated';
 import type { DocumentType, Ledger } from '../domain/types';
 import { fonts } from '../theme/fonts';
-import { colors } from '../theme/tokens';
+import { colors, radii } from '../theme/tokens';
 import { BankLogo } from './BankLogo';
 import { Reveal } from './StaggerEnter';
 import { HighlightPressable, IconBubble } from './ui';
@@ -76,19 +76,23 @@ export function buildAccountSources(ledger: Ledger): AccountSourceItem[] {
   return [...banks, ...files, ...manuals];
 }
 
-export function AccountSourceIcon({ item }: { item: AccountSourceItem }) {
-  if (item.kind === 'bank') return <BankLogo provider={item.title} />;
-  if (item.kind === 'manual') return <IconBubble name="create-outline" tint={colors.amber} />;
-  return <IconBubble name="document-text-outline" />;
+export function AccountSourceIcon({ item, muted }: { item: AccountSourceItem; muted?: boolean }) {
+  if (item.kind === 'bank') return <BankLogo muted={muted} provider={item.title} />;
+  if (item.kind === 'manual') return <IconBubble muted={muted} name="create-outline" tint={colors.amber} />;
+  return <IconBubble muted={muted} name="document-text-outline" />;
 }
 
 /** Row of source logo chips with a light right→left cascade-in. */
 export function AccountSourcesChips({
+  hiddenIds = [],
   onPress,
+  onToggle,
   playId = 0,
   sources,
 }: {
-  onPress: () => void;
+  hiddenIds?: string[];
+  onPress?: () => void;
+  onToggle?: (sourceId: string) => void;
   /** Bump to replay the cascade (remounts the chips). */
   playId?: number;
   sources: AccountSourceItem[];
@@ -96,19 +100,28 @@ export function AccountSourcesChips({
   if (sources.length === 0) return null;
   return (
     <View style={styles.chips}>
-      {sources.map((item, index) => (
-        <Animated.View
-          key={`${playId}-${item.id}`}
-          entering={FadeInRight.duration(CHIP_ENTER_MS)
-            .delay(index * CHIP_STAGGER_MS)
-            .easing(Easing.out(Easing.cubic))
-            .withInitialValues({ opacity: 0, translateX: CHIP_SLIDE_X })}
-        >
-          <HighlightPressable onPress={onPress}>
-            <AccountSourceIcon item={item} />
-          </HighlightPressable>
-        </Animated.View>
-      ))}
+      {sources.map((item, index) => {
+        const hidden = hiddenIds.includes(item.id);
+        return (
+          <Animated.View
+            key={`${playId}-${item.id}`}
+            entering={FadeInRight.duration(CHIP_ENTER_MS)
+              .delay(index * CHIP_STAGGER_MS)
+              .easing(Easing.out(Easing.cubic))
+              .withInitialValues({ opacity: 0, translateX: CHIP_SLIDE_X })}
+          >
+            <HighlightPressable
+              accessibilityLabel={hidden ? `Show ${item.title}` : `Hide ${item.title}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !hidden }}
+              onPress={() => (onToggle ? onToggle(item.id) : onPress?.())}
+              style={[styles.chip, hidden && styles.chipHidden]}
+            >
+              <AccountSourceIcon item={item} muted={hidden} />
+            </HighlightPressable>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }
@@ -186,6 +199,8 @@ export function AccountSourcesSections({
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: radii.control, height: 40, overflow: 'hidden', width: 40 },
+  chipHidden: { opacity: 0.35 },
   list: { gap: 18 },
   section: { gap: 8 },
   sectionTitle: {

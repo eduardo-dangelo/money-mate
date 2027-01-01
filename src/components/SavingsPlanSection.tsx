@@ -8,7 +8,7 @@ import { SlotMachineNumber } from './SlotMachineNumber';
 import { StandingOrdersCard } from './StandingOrdersCard';
 import { Reveal } from './StaggerEnter';
 import { TripPlannerCard } from './TripPlannerCard';
-import { Card } from './ui';
+import { Card, HighlightPressable, titleIconButtonStyle } from './ui';
 import { useLedger } from '../data/LedgerContext';
 import { analysisWindow, isIncome, isSpending } from '../domain/engine/analysis';
 import { saveSimulation, simpleSpendingLimit, suggestedSavingsTarget } from '../domain/engine/budget';
@@ -151,9 +151,14 @@ export function SavingsPlanSection({
                 <Ionicons color={colors.lavender} name="wallet-outline" size={18} />
                 <Text style={styles.cardTitle}>Savings calculator</Text>
               </View>
-              <Pressable accessibilityLabel="Savings calculator tip" onPress={() => {}}>
+              <HighlightPressable
+                accessibilityLabel="Savings calculator tip"
+                accessibilityRole="button"
+                onPress={() => {}}
+                style={titleIconButtonStyle}
+              >
                 <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-              </Pressable>
+              </HighlightPressable>
             </View>
 
             <View style={styles.filters}>

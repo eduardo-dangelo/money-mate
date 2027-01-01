@@ -7,7 +7,7 @@ import { formatGBP, gbp } from '../domain/money';
 import { fonts } from '../theme/fonts';
 import { colors } from '../theme/tokens';
 import { cardEntering, Reveal } from './StaggerEnter';
-import { Card, IconBubble } from './ui';
+import { Card, HighlightPressable, IconBubble, titleIconButtonStyle } from './ui';
 
 const DUE_SOON_DAYS = 3;
 const PREVIEW_COUNT = 3;
@@ -76,9 +76,14 @@ export function StandingOrdersCard() {
             <Ionicons color={colors.lavender} name="calendar-outline" size={18} />
             <Text style={styles.title}>Scheduled</Text>
           </View>
-          <Pressable accessibilityLabel="Scheduled tip" onPress={() => {}}>
+          <HighlightPressable
+            accessibilityLabel="Scheduled tip"
+            accessibilityRole="button"
+            onPress={() => {}}
+            style={titleIconButtonStyle}
+          >
             <Ionicons color={colors.muted} name="information-circle-outline" size={20} />
-          </Pressable>
+          </HighlightPressable>
         </View>
         <Text style={styles.sub}>{upcoming.length} upcoming payments · soonest first · sample data</Text>
 
