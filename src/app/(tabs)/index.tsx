@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import {
   useCallback,
@@ -20,6 +21,7 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
+  Vibration,
   View,
   type GestureResponderEvent,
   type StyleProp,
@@ -79,6 +81,14 @@ const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 const AnimatedLine = Reanimated.createAnimatedComponent(Line);
 const AnimatedRect = Reanimated.createAnimatedComponent(Rect);
+
+function tickSelectionHaptic() {
+  if (Platform.OS === 'ios') {
+    void Haptics.selectionAsync().catch(() => {});
+    return;
+  }
+  Vibration.vibrate(1);
+}
 
 function bandLabel(band: HealthBand | null): string {
   if (band === 'thriving') return 'Thriving';
@@ -184,7 +194,10 @@ function sparklineBounds(
   earliestMonth: string | null,
 ): { fromMonth: string; toMonth: string } | null {
   if (!earliestMonth) return null;
-  if (range === 'month') return { fromMonth: anchorMonth, toMonth: anchorMonth };
+  if (range === 'month') {
+    const month = monthKey(anchorMonth);
+    return { fromMonth: month, toMonth: month };
+  }
   const year = anchorMonth.slice(0, 4);
   if (range === 'quarter') {
     const startMonth = (sparkQuarterNumber(anchorMonth) - 1) * 3 + 1;
@@ -490,21 +503,6 @@ export default function SnapshotScreen() {
 
   const health = useMemo(() => buildHealth(ledger, asOfISO), [asOfISO, ledger]);
   const fu = useMemo(() => buildFuMoney(ledger, asOfISO), [asOfISO, ledger]);
-  const balanceMonths = useMemo(
-    () => listMonths(ledger).filter((month) => month <= monthKey(asOfISO)),
-    [asOfISO, ledger],
-  );
-  const earliestBalanceMonth = balanceMonths[balanceMonths.length - 1] ?? null;
-  const latestBalanceMonth = balanceMonths[0] ?? null;
-  const anchorMonth = balanceMonths.includes(sparkAnchorMonth)
-    ? sparkAnchorMonth
-    : (latestBalanceMonth ?? monthKey(asOfISO));
-  const displayAnchorMonth = chartPreviewAnchor ?? anchorMonth;
-  const sparkOptions = useMemo(
-    () => sparkPeriodOptions(sparkRange, balanceMonths),
-    [balanceMonths, sparkRange],
-  );
-
   const hiddenBalanceAccountIds = useMemo(
     () => accountIdsHiddenBySources(ledger, hiddenAccountSourceIds),
     [hiddenAccountSourceIds, ledger],
@@ -531,6 +529,20 @@ export default function SnapshotScreen() {
       }),
     };
   }, [hiddenAccountSourceIds, hiddenBalanceAccountIds, ledger]);
+  const balanceMonths = useMemo(
+    () => listMonths(visibleLedger).filter((month) => month <= monthKey(asOfISO)),
+    [asOfISO, visibleLedger],
+  );
+  const earliestBalanceMonth = balanceMonths[balanceMonths.length - 1] ?? null;
+  const latestBalanceMonth = balanceMonths[0] ?? null;
+  const anchorMonth = balanceMonths.includes(sparkAnchorMonth)
+    ? sparkAnchorMonth
+    : (latestBalanceMonth ?? monthKey(asOfISO));
+  const displayAnchorMonth = chartPreviewAnchor ?? anchorMonth;
+  const sparkOptions = useMemo(
+    () => sparkPeriodOptions(sparkRange, balanceMonths),
+    [balanceMonths, sparkRange],
+  );
   const hiddenAccountSourceKey = hiddenAccountSourceIds.slice().sort().join(',');
   const stripCache = balanceStripCache(balanceLedger, asOfISO);
   const stripKey = (periodAnchor: string) => `${sparkRange}:${periodAnchor}`;
@@ -628,6 +640,8 @@ export default function SnapshotScreen() {
     0,
   );
   const closeChartPeriodTotalsDetail = () => {
+    if (chartPeriodTotalsDetail === null) return;
+    tickSelectionHaptic();
     setChartPeriodTotalsDetail(null);
     setChartPeriodTotalsExpandedGroups({});
     setChartPeriodTotalsExpandedCategories({});
@@ -641,17 +655,10 @@ export default function SnapshotScreen() {
     setChartPeriodTotalsStatementPaymentId(null);
     setChartPeriodTopDrillKey(null);
   }, []);
-  const selectChartRangeFromModal = useCallback((nextRange: SparklineRange) => {
-    setChartPreviewAnchor(null);
-    setSparkRange(nextRange);
-    setChartPeriodTotalsExpandedGroups({});
-    setChartPeriodTotalsExpandedCategories({});
-    setChartPeriodTotalsStatementPaymentId(null);
-    setChartPeriodTopDrillKey(null);
-  }, []);
   const showChartPeriodTotalsDetail = useCallback(
     (side: 'in' | 'out') => {
       if (chartPeriodTotalsDetail === side) return;
+      tickSelectionHaptic();
       setChartPeriodTotalsExpandedGroups({});
       setChartPeriodTotalsExpandedCategories({});
       setChartPeriodTotalsStatementPaymentId(null);
@@ -664,6 +671,8 @@ export default function SnapshotScreen() {
   const chartPeriodTotalsExpandedCount = chartPeriodTotalsExpandedGroup ? 1 : 0;
   const chartPeriodTotalsAnyExpanded = chartPeriodTotalsExpandedCount > 0;
   const collapseChartPeriodTotalsGroup = () => {
+    if (!chartPeriodTotalsExpandedGroup) return;
+    tickSelectionHaptic();
     setChartPeriodTotalsExpandedGroups({});
     setChartPeriodTotalsExpandedCategories({});
     setChartPeriodTotalsStatementPaymentId(null);
@@ -677,10 +686,14 @@ export default function SnapshotScreen() {
         ) ?? null)
       : null;
   const collapseChartPeriodTotalsCategory = () => {
+    if (!chartPeriodTotalsExpandedCategory) return;
+    tickSelectionHaptic();
     setChartPeriodTotalsExpandedCategories({});
     setChartPeriodTotalsStatementPaymentId(null);
   };
   const collapseChartPeriodTotalsStatement = () => {
+    if (chartPeriodTotalsStatementPaymentId === null) return;
+    tickSelectionHaptic();
     setChartPeriodTotalsStatementPaymentId(null);
   };
   const chartPeriodTotalsStatementPayment =
@@ -805,6 +818,8 @@ export default function SnapshotScreen() {
   const chartPeriodTopFullListTxCount = chartPeriodTopFullList.reduce((sum, item) => sum + item.visits, 0);
   const chartPeriodTopDrillListMax = Math.max(96, Math.round(windowHeight * 0.7) - 220);
   const closeChartPeriodTopFullList = () => {
+    if (!chartPeriodTopFullListOpen) return;
+    tickSelectionHaptic();
     setChartPeriodTopFullListOpen(false);
     if (Platform.OS !== 'ios') setChartPeriodTopDrillKey(null);
   };
@@ -812,10 +827,13 @@ export default function SnapshotScreen() {
     if (!chartPeriodTopFullListOpen) setChartPeriodTopDrillKey(null);
   };
   const openChartPeriodTopFullList = (drillKey: string | null = null) => {
+    tickSelectionHaptic();
     setChartPeriodTopDrillKey(drillKey);
     setChartPeriodTopFullListOpen(true);
   };
   const collapseChartPeriodTopDrill = () => {
+    if (!chartPeriodTopDrillKey) return;
+    tickSelectionHaptic();
     setChartPeriodTopDrillKey(null);
   };
   const accountSources = useMemo(() => buildAccountSources(ledger), [ledger]);
@@ -850,19 +868,26 @@ export default function SnapshotScreen() {
   const selectChartPeriodTopViewAtX = useCallback(
     (x: number) => {
       if (chartPeriodTopBarWidth <= 0) return;
+      const nextView = x < chartPeriodTopBarWidth / 2 ? 'earn' : 'spend';
       setChartPeriodTopDrillKey(null);
-      setChartPeriodTopView(x < chartPeriodTopBarWidth / 2 ? 'earn' : 'spend');
+      if (chartPeriodTopView === nextView) return;
+      tickSelectionHaptic();
+      setChartPeriodTopView(nextView);
     },
-    [chartPeriodTopBarWidth],
+    [chartPeriodTopBarWidth, chartPeriodTopView],
   );
   const selectChartPeriodTopModalViewAtX = useCallback(
     (x: number) => {
+      const nextView = x < chartPeriodTotalsCardWidth / 2 ? 'earn' : 'spend';
       setChartPeriodTopDrillKey(null);
-      setChartPeriodTopView(x < chartPeriodTotalsCardWidth / 2 ? 'earn' : 'spend');
+      if (chartPeriodTopView === nextView) return;
+      tickSelectionHaptic();
+      setChartPeriodTopView(nextView);
     },
-    [chartPeriodTotalsCardWidth],
+    [chartPeriodTopView, chartPeriodTotalsCardWidth],
   );
   const cycleChartPeriodTopView = useCallback(() => {
+    tickSelectionHaptic();
     setChartPeriodTopDrillKey(null);
     setChartPeriodTopView((current) => (current === 'spend' ? 'earn' : 'spend'));
   }, []);
@@ -922,14 +947,15 @@ export default function SnapshotScreen() {
       <AccountsSourcesBlock
         hiddenIds={hiddenAccountSourceIds}
         onOpenSettings={() => setAccountsOpen(true)}
-        onToggleSource={(sourceId) =>
+        onToggleSource={(sourceId) => {
+          tickSelectionHaptic();
           setHiddenAccountSourceIds((current) => {
             if (current.includes(sourceId)) return current.filter((id) => id !== sourceId);
             const visibleCount = accountSources.filter((source) => !current.includes(source.id)).length;
             if (visibleCount <= 1) return [];
             return [...current, sourceId];
-          })
-        }
+          });
+        }}
         playId={accountsPlayId}
         sources={accountSources}
       />
@@ -946,6 +972,7 @@ export default function SnapshotScreen() {
         icon="calculator-outline"
         infoLabel="Chart period totals tip"
         onInfo={() => setChartPeriodTotalsTip(true)}
+        onPress={() => showChartPeriodTotalsDetail('in')}
         title="Totals"
       />
       <View style={styles.avgFigures}>
@@ -995,6 +1022,7 @@ export default function SnapshotScreen() {
         icon="pie-chart-outline"
         infoLabel="Chart period top spending tip"
         onInfo={() => setChartPeriodWhereTip(true)}
+        onPress={() => openChartPeriodTopFullList()}
         title={chartPeriodTopView === 'earn' ? 'Your top earning' : 'Your top spending'}
       />
       {chartPeriodTopRows.length === 0 ? (
@@ -1594,7 +1622,6 @@ export default function SnapshotScreen() {
                   range={sparkRange}
                   windowLabel={sparkWindowLabel(sparkRange, displayAnchorMonth)}
                 />
-                <SparkRangeSegment onRangeChange={selectChartRangeFromModal} range={sparkRange} />
               </View>
             ) : null}
             <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.totalsDetailAccordion}>
@@ -1844,7 +1871,6 @@ export default function SnapshotScreen() {
                   range={sparkRange}
                   windowLabel={sparkWindowLabel(sparkRange, displayAnchorMonth)}
                 />
-                <SparkRangeSegment onRangeChange={selectChartRangeFromModal} range={sparkRange} />
               </View>
             ) : null}
             <Reanimated.View layout={DAY_DETAIL_RESIZE} style={styles.totalsDetailAccordion}>
@@ -2681,6 +2707,7 @@ function HomeBalanceTimeline({
   }, []);
   const openDayDetail = useCallback(
     (trigger: string) => {
+      tickSelectionHaptic();
       const index = scrubIndexRef.current ?? pointsRef.current.length - 1;
       const period =
         pointsRef.current[index]?.period ?? pointsRef.current[pointsRef.current.length - 1]?.period ?? asOfISO;
@@ -2774,6 +2801,7 @@ function HomeBalanceTimeline({
       } else {
         scrubX.set(withTiming(target.x, SCRUB_SNAP_TIMING));
         scrubLineY.set(withTiming(target.y, SCRUB_SNAP_TIMING));
+        tickSelectionHaptic();
       }
       scrubIndexRef.current = next;
       setScrubIndex(next);
@@ -2817,13 +2845,15 @@ function HomeBalanceTimeline({
   }, [cancelHoldTimer, redrawHistoryFromIndex, setScrubSlotLive, setScrubSlotPlayId, setScrubSlotText]);
 
   const closeDayDetail = useCallback(() => {
+    if (dayDetailPeriod === null) return;
+    tickSelectionHaptic();
     const releasedIndex = frozenScrubIndexRef.current;
     debugHold('day detail closed, unfreezing from index', releasedIndex);
     frozenScrubIndexRef.current = null;
     setFrozenScrubIndex(null);
     setDayDetailPeriod(null);
     redrawHistoryFromIndex(releasedIndex);
-  }, [redrawHistoryFromIndex]);
+  }, [dayDetailPeriod, redrawHistoryFromIndex]);
   const stepDayDetail = useCallback(
     (step: 1 | -1) => {
       const list = points;
@@ -2842,11 +2872,13 @@ function HomeBalanceTimeline({
         );
         const neighbour = currentOption < 0 ? undefined : periodOptions[currentOption - step];
         if (!neighbour) return;
+        tickSelectionHaptic();
         setDayDetailWrapStep(step);
         setDayDetailWrapFromKey(rangeKey);
         onSelectAnchor(neighbour.anchorMonth);
         return;
       }
+      tickSelectionHaptic();
       frozenScrubIndexRef.current = targetIndex;
       setFrozenScrubIndex(targetIndex);
       dayDetailReelDirection.set(step);
@@ -2982,6 +3014,7 @@ function HomeBalanceTimeline({
         return;
       }
       periodDragCommitted.set(true);
+      tickSelectionHaptic();
       slideAnimatingRef.current = true;
       const slide = translationX > 0 ? 1 : -1;
       chartSlideDirection.set(slide);
@@ -3202,7 +3235,11 @@ function HomeBalanceTimeline({
                       return next;
                     });
                   }}
-                  onPress={() => onRangeChange(option.id)}
+                  onPress={() => {
+                    if (active) return;
+                    tickSelectionHaptic();
+                    onRangeChange(option.id);
+                  }}
                   style={styles.sparkSegmentBtn}
                 >
                   <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
@@ -3586,7 +3623,10 @@ function HomeBalanceTimeline({
                   <Pressable
                     key={option.anchorMonth}
                     onPress={() => {
-                      onSelectAnchor(option.anchorMonth);
+                      if (!active) {
+                        tickSelectionHaptic();
+                        onSelectAnchor(option.anchorMonth);
+                      }
                       setPeriodPickerOpen(false);
                     }}
                     style={[styles.periodPickerRow, active && styles.periodPickerRowOn]}
@@ -4340,74 +4380,6 @@ function DayDetailReelNumber({
   );
 }
 
-const SPARK_RANGES: { id: SparklineRange; label: string }[] = [
-  { id: 'month', label: 'M' },
-  { id: 'quarter', label: 'Q' },
-  { id: 'year', label: 'Y' },
-];
-
-/** Same M/Q/Y control as the balance chart, including the sliding selection highlight. */
-function SparkRangeSegment({
-  onRangeChange,
-  range,
-}: {
-  onRangeChange: (range: SparklineRange) => void;
-  range: SparklineRange;
-}) {
-  const rangeIndex = Math.max(
-    SPARK_RANGES.findIndex((option) => option.id === range),
-    0,
-  );
-  const [segmentLayouts, setSegmentLayouts] = useState<{ width: number; x: number }[]>([]);
-  const segmentIndicatorX = useSharedValue(0);
-  const segmentIndicatorW = useSharedValue(0);
-  const segmentIndicatorReadyRef = useRef(false);
-  const segmentIndicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: segmentIndicatorX.get() }],
-    width: segmentIndicatorW.get(),
-  }));
-  useEffect(() => {
-    const layout = segmentLayouts[rangeIndex];
-    if (!layout) return;
-    if (!segmentIndicatorReadyRef.current) {
-      segmentIndicatorX.set(layout.x);
-      segmentIndicatorW.set(layout.width);
-      segmentIndicatorReadyRef.current = true;
-      return;
-    }
-    segmentIndicatorX.set(withTiming(layout.x, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
-    segmentIndicatorW.set(withTiming(layout.width, { duration: 200, easing: Easing.out(Easing.poly(5)) }));
-  }, [rangeIndex, segmentIndicatorW, segmentIndicatorX, segmentLayouts]);
-
-  return (
-    <View style={styles.sparkSegment}>
-      <Reanimated.View pointerEvents="none" style={[styles.sparkSegmentIndicator, segmentIndicatorStyle]} />
-      {SPARK_RANGES.map((option, index) => {
-        const active = range === option.id;
-        return (
-          <Pressable
-            key={option.id}
-            onLayout={(event) => {
-              const { width, x } = event.nativeEvent.layout;
-              setSegmentLayouts((current) => {
-                const previous = current[index];
-                if (previous && previous.width === width && previous.x === x) return current;
-                const next = current.slice();
-                next[index] = { width, x };
-                return next;
-              });
-            }}
-            onPress={() => onRangeChange(option.id)}
-            style={styles.sparkSegmentBtn}
-          >
-            <Text style={[styles.chipText, active && styles.chipTextOn]}>{option.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /** Same period chip as the balance chart: tap opens the picker, drag steps one period. */
 function PeriodSelectChip({
   anchorMonth,
@@ -4473,6 +4445,7 @@ function PeriodSelectChip({
         const step = targetOption(event.translationX);
         if (!step || Math.abs(event.translationX) < PERIOD_DRAG_STEP_PX) return;
         periodDragCommitted.set(true);
+        tickSelectionHaptic();
         periodReelDirection.set(step.target < step.previousIndex ? 1 : -1);
         setPeriodReelId((id) => id + 1);
         onSelectAnchor(step.nextOption.anchorMonth);
@@ -4533,7 +4506,10 @@ function PeriodSelectChip({
                   <Pressable
                     key={option.anchorMonth}
                     onPress={() => {
-                      onSelectAnchor(option.anchorMonth);
+                      if (!active) {
+                        tickSelectionHaptic();
+                        onSelectAnchor(option.anchorMonth);
+                      }
                       setPeriodPickerOpen(false);
                     }}
                     style={[styles.periodPickerRow, active && styles.periodPickerRowOn]}
@@ -4583,18 +4559,34 @@ function SectionTitle({
   title,
   onInfo,
   infoLabel,
+  onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   onInfo?: () => void;
   infoLabel?: string;
+  onPress?: () => void;
 }) {
+  const titleContent = (
+    <>
+      <Ionicons color={colors.lavender} name={icon} size={18} />
+      <Text style={styles.sectionTitle}>{title}</Text>
+    </>
+  );
   return (
     <View style={styles.cardHead}>
-      <View style={styles.titleRow}>
-        <Ionicons color={colors.lavender} name={icon} size={18} />
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
+      {onPress ? (
+        <Pressable
+          accessibilityLabel={title}
+          accessibilityRole="button"
+          onPress={onPress}
+          style={styles.titleRow}
+        >
+          {titleContent}
+        </Pressable>
+      ) : (
+        <View style={styles.titleRow}>{titleContent}</View>
+      )}
       {onInfo ? (
         <HighlightPressable
           accessibilityLabel={infoLabel}
