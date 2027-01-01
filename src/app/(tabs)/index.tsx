@@ -109,6 +109,7 @@ const SPARKLINE_IN_CARD = true;
 
 /** Subtle cascade for Where your money goes spender rows (mirrors StaggerEnter). */
 const WHERE_SPENDER_ENTER_MS = 400;
+const CHART_PERIOD_TOP_ROTATE_MS = 30_000;
 const WHERE_SPENDER_STAGGER_MS = 80;
 const WHERE_SPENDER_RISE_Y = 12;
 
@@ -903,6 +904,14 @@ export default function SnapshotScreen() {
         }),
     [cycleChartPeriodTopView],
   );
+  useEffect(() => {
+    if (!chartPeriodTotals || chartPeriodTopFullListOpen) return;
+    const rotateTimer = setInterval(() => {
+      setChartPeriodTopDrillKey(null);
+      setChartPeriodTopView((current) => (current === 'spend' ? 'earn' : 'spend'));
+    }, CHART_PERIOD_TOP_ROTATE_MS);
+    return () => clearInterval(rotateTimer);
+  }, [chartPeriodTopFullListOpen, chartPeriodTopView, chartPeriodTotals]);
 
   if (ledger.documents.length === 0 && ledger.connections.length === 0) {
     return (
